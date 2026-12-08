@@ -13,8 +13,8 @@ Legend: `[x]` done and verified in nested session · `[ ]` not done · `[~]` blo
 - [x] 2b `ui/views/mediaView.js` — compact pill (art + play state) and expanded 380×108 details: art, title/artist, progress bar (position polled once a second only while expanded), prev/play-pause/next, player switch chip when >1 player. Verified with `t_media.sh`: compact on play, expand/collapse, buttons reach fake player, progress 0.233 at 42s/180s, switch chip, polling stops on collapse, disable/enable with players running, idle when players quit
 
 ## Step 3 — Volume and brightness OSD
-- [~] Blocked: needs a decision on replacing GNOME's OSD vs only restyling it (see CLAUDE.md "Open decisions")
-- [ ] 3a `providers/osd.js` — intercept `Main.osdWindowManager`
+- Decision (2026-12-09): replace with safeguard — see CLAUDE.md "Decided"
+- [x] 3a `providers/osd.js` — patches `Main.osdWindowManager.show/hideAll` (checked against GNOME 46 `ui/osdWindow.js`; callers `status/volume.js`, `shellDBus.js` ShowOSD, `windowManager.js`, `switcherPopup.js`). Only calls with a numeric level become an `osd` activity (kind from icon: volume/brightness/keyboard-brightness/microphone; 1.5 s timeout); others always go to GNOME. Safeguard: no patch if `show` isn't a 5-arg function (logs one warning); errors fall through to GNOME; disable restores the prototype methods. Runs observe-only (`replace: false`, GNOME OSD still shows) until 3b. Verified with `t_osd.sh`: volume via `show()`, brightness via D-Bus `ShowOSD`, caps-lock-style label OSD reaches GNOME only, `hideAll` clears, disable restores, sabotaged signature leaves GNOME untouched
 - [ ] 3b `ui/views/osdView.js`
 
 ## Step 4 — Developer task alerts
@@ -43,6 +43,7 @@ Not verifiable from the automated nested session; none of these are marked as pa
 - [ ] Real mouse clicks: island background toggles media details, and clicks on the media buttons do NOT also toggle the island (tests call the handlers directly)
 - [ ] Media layout looks right: art rounding, label ellipsizing, progress bar, insensitive buttons
 - [ ] Album art from `https://` URLs (Spotify, browsers) loads; it goes through GIO like GNOME's own media widget
+- [ ] Real volume keys / brightness keys / caps lock produce the expected island vs GNOME OSD (tests call `show()` and `ShowOSD` directly)
 - [ ] MPRIS with real players (Firefox, Spotify, Rhythmbox): metadata/art URL formats and multiple browser tabs
 
 ## Notes

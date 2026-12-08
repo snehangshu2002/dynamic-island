@@ -126,10 +126,13 @@ On Wayland the main session can't reload extensions without logging out, so alwa
 - No telemetry and no network calls unless the user enables a feature that needs them
 - `metadata.json` lists only GNOME Shell versions that were actually tested
 
+## Decided
+
+- OSD (2026-12-09): replace GNOME's volume/brightness OSD with the island, with a safeguard. Patch `Main.osdWindowManager.show` only if its shape matches what was checked (GNOME 46); take over only calls that carry a numeric level; anything else, or any error, falls through to GNOME's own OSD. `disable()` restores the original.
+
 ## Open decisions
 
 - Final project name and UUID
-- Whether to replace GNOME's OSD fully or only restyle it (full replacement is fragile across versions)
 - Which GNOME versions to officially support (proposal: the current release and the one before)
 - Shell hook distribution: manual source line in `.zshrc` vs. a setup command in prefs
 

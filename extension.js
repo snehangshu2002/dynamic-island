@@ -7,6 +7,7 @@ import {ActivityQueue} from './core/activityQueue.js';
 import {Island} from './ui/island.js';
 import {MediaView} from './ui/views/mediaView.js';
 import {MprisProvider} from './providers/mpris.js';
+import {OsdProvider} from './providers/osd.js';
 
 export default class DynamicIslandExtension extends Extension {
     enable() {
@@ -32,6 +33,8 @@ export default class DynamicIslandExtension extends Extension {
         this._signals.connect(this._queue, 'changed', () => this._onQueueChanged());
 
         this._mpris = new MprisProvider(this._queue);
+        // Observe-only until the OSD view exists, so volume/brightness feedback never disappears.
+        this._osd = new OsdProvider(this._queue, {replace: false});
     }
 
     _onQueueChanged() {
@@ -75,6 +78,8 @@ export default class DynamicIslandExtension extends Extension {
 
     disable() {
         // Providers first: they remove their activities from the queue on the way out.
+        this._osd?.destroy();
+        this._osd = null;
         this._mpris?.destroy();
         this._mpris = null;
         this._signals?.destroy();
