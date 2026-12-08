@@ -3,9 +3,10 @@ import Clutter from 'gi://Clutter';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {SignalTracker} from './core/signals.js';
-import {ActivityQueue} from './core/activityQueue.js';
+import {ActivityQueue, Priority} from './core/activityQueue.js';
 import {Island} from './ui/island.js';
 import {MediaView} from './ui/views/mediaView.js';
+import {OsdView} from './ui/views/osdView.js';
 import {MprisProvider} from './providers/mpris.js';
 import {OsdProvider} from './providers/osd.js';
 
@@ -27,14 +28,20 @@ export default class DynamicIslandExtension extends Extension {
                 getPosition: (bus, cb) => this._mpris?.getPosition(bus, cb),
                 nextPlayer: () => this._mpris?.nextPlayer(),
             }),
+            osd: new OsdView(),
         };
 
         this._signals.connect(this._island, 'button-press-event', () => this._onIslandClicked());
         this._signals.connect(this._queue, 'changed', () => this._onQueueChanged());
 
         this._mpris = new MprisProvider(this._queue);
-        // Observe-only until the OSD view exists, so volume/brightness feedback never disappears.
-        this._osd = new OsdProvider(this._queue, {replace: false});
+        this._osd = new OsdProvider(this._queue, {
+            replace: true,
+            // Hand the OSD back to GNOME when the island is hidden (fullscreen) or busy with
+            // something more important, so volume/brightness feedback is never lost.
+            canShow: () => (this._island?.visible ?? false) &&
+                (this._queue.current?.priority ?? 0) <= Priority.OSD,
+        });
     }
 
     _onQueueChanged() {

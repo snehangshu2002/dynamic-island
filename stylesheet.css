@@ -79,3 +79,33 @@
 .di-media-button:insensitive {
     color: rgba(255, 255, 255, 0.3);
 }
+
+.di-osd {
+    spacing: 10px;
+}
+
+.di-osd-icon {
+    color: #fff;
+}
+
+.di-osd-bar {
+    height: 6px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.di-osd-fill {
+    border-radius: 3px;
+    background-color: #fff;
+}
+
+.di-osd-fill-over {
+    background-color: #ff9f0a;
+}
+
+.di-osd-value {
+    min-width: 3em;
+    text-align: right;
+    font-feature-settings: "tnum";
+    font-size: 0.9em;
+}

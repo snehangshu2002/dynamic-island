@@ -24,10 +24,13 @@ function kindFromIcon(icon) {
 
 // Intercepts level OSDs (volume, brightness) and turns them into island activities.
 // No UI here. With `replace: false` it only observes and GNOME's OSD still shows.
+// `canShow()` lets the caller hand an OSD back to GNOME when the island can't be seen
+// (it is hidden over fullscreen windows, where GNOME's OSD still appears).
 export class OsdProvider {
-    constructor(queue, {replace}) {
+    constructor(queue, {replace, canShow = () => true}) {
         this._queue = queue;
         this._replace = replace;
+        this._canShow = canShow;
         this._manager = Main.osdWindowManager;
         this.active = false;
 
@@ -62,7 +65,7 @@ export class OsdProvider {
 
     // Returns true when the island takes this OSD; false sends it to GNOME's own.
     _onShow(icon, label, level, maxLevel) {
-        if (typeof level !== 'number' || !Number.isFinite(level))
+        if (typeof level !== 'number' || !Number.isFinite(level) || !this._canShow())
             return false;
         const max = typeof maxLevel === 'number' && maxLevel > 0 ? maxLevel : 1;
         this._queue.push({
@@ -99,5 +102,6 @@ export class OsdProvider {
         this._queue?.remove(ACTIVITY_ID);
         this._queue = null;
         this._manager = null;
+        this._canShow = null;
     }
 }

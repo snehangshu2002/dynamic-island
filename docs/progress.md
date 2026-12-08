@@ -14,8 +14,8 @@ Legend: `[x]` done and verified in nested session · `[ ]` not done · `[~]` blo
 
 ## Step 3 — Volume and brightness OSD
 - Decision (2026-12-09): replace with safeguard — see CLAUDE.md "Decided"
-- [x] 3a `providers/osd.js` — patches `Main.osdWindowManager.show/hideAll` (checked against GNOME 46 `ui/osdWindow.js`; callers `status/volume.js`, `shellDBus.js` ShowOSD, `windowManager.js`, `switcherPopup.js`). Only calls with a numeric level become an `osd` activity (kind from icon: volume/brightness/keyboard-brightness/microphone; 1.5 s timeout); others always go to GNOME. Safeguard: no patch if `show` isn't a 5-arg function (logs one warning); errors fall through to GNOME; disable restores the prototype methods. Runs observe-only (`replace: false`, GNOME OSD still shows) until 3b. Verified with `t_osd.sh`: volume via `show()`, brightness via D-Bus `ShowOSD`, caps-lock-style label OSD reaches GNOME only, `hideAll` clears, disable restores, sabotaged signature leaves GNOME untouched
-- [ ] 3b `ui/views/osdView.js`
+- [x] 3a `providers/osd.js` — patches `Main.osdWindowManager.show/hideAll` (checked against GNOME 46 `ui/osdWindow.js`; callers `status/volume.js`, `shellDBus.js` ShowOSD, `windowManager.js`, `switcherPopup.js`). Only calls with a numeric level become an `osd` activity (kind from icon: volume/brightness/keyboard-brightness/microphone; 1.5 s timeout); others always go to GNOME. Safeguard: no patch if `show` isn't a 5-arg function (logs one warning); errors fall through to GNOME; disable restores the prototype methods. Now in replace mode (since 3b). Verified with `t_osd.sh`: volume via `show()`, brightness via D-Bus `ShowOSD`, caps-lock-style label OSD reaches GNOME only, `hideAll` clears, disable restores, sabotaged signature leaves GNOME untouched
+- [x] 3b `ui/views/osdView.js` — auto-expands to 280×44: icon, level bar (orange past 100% when over-amplified), percentage; closes after the 1.5 s timeout and gives the island back to media. Provider switched to `replace: true`, GNOME's OSD stays hidden. Extra fallbacks: GNOME shows the OSD when the island is hidden (fullscreen) or a higher-priority activity (task finished, OTP) is on screen. Bar value is set directly like GNOME's own OSD (an eased bar stuck at the previous value during held-key bursts in the nested session). Verified with `t_osdview.sh`: volume, held-key updates, timeout, over-amplified, brightness via `ShowOSD`, media interrupt/return, both fallbacks, disable/enable
 
 ## Step 4 — Developer task alerts
 - [ ] 4a `providers/tasks.js` — session D-Bus interface `Start/Progress/Finish`
@@ -43,6 +43,8 @@ Not verifiable from the automated nested session; none of these are marked as pa
 - [ ] Real mouse clicks: island background toggles media details, and clicks on the media buttons do NOT also toggle the island (tests call the handlers directly)
 - [ ] Media layout looks right: art rounding, label ellipsizing, progress bar, insensitive buttons
 - [ ] Album art from `https://` URLs (Spotify, browsers) loads; it goes through GIO like GNOME's own media widget
+- [ ] OSD look: bar, percentage alignment, orange over-amplified state; no flicker when holding volume keys
+- [ ] Volume keys during fullscreen video show GNOME's own OSD
 - [ ] Real volume keys / brightness keys / caps lock produce the expected island vs GNOME OSD (tests call `show()` and `ShowOSD` directly)
 - [ ] MPRIS with real players (Firefox, Spotify, Rhythmbox): metadata/art URL formats and multiple browser tabs
 
