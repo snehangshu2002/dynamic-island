@@ -1,0 +1,14 @@
+.di-island {
+    background-color: #000;
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.di-island:expanded {
+    border-radius: 28px;
+}
+
+.di-island-content {
+    padding: 0 14px;
+    color: #fff;
+}

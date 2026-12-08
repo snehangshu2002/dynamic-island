@@ -1,0 +1,9 @@
+{
+  "uuid": "dynamic-island@snehangshu2002.github.io",
+  "name": "Dynamic Island (TBD)",
+  "description": "A pill-shaped island at the top of the screen for media, OSD pop-ups, developer task alerts and phone OTPs.",
+  "shell-version": ["46"],
+  "settings-schema": "org.gnome.shell.extensions.dynamic-island",
+  "url": "https://github.com/snehangshu2002/dynamic-island",
+  "version-name": "0.1.0"
+}

@@ -1,0 +1,140 @@
+# CLAUDE.md — Dynamic Island for GNOME
+
+## Project overview
+
+A GNOME Shell extension that adds a pill-shaped "dynamic island" at the top-center of the screen. It stays small while idle and expands to show live activity: media, system pop-ups, developer task alerts and phone OTPs.
+
+**Positioning:** GNOME already has several island extensions (music, volume, battery, clipboard). This one stands out with **developer task alerts** and **one-tap OTP copy from the phone**. Don't add features that make it look like every other island before those two work well.
+
+- Project name: `TBD` (placeholder `dynamic-island`; the names "Island", "Isle" and "Dynamic Island" are already taken on extensions.gnome.org)
+- UUID: `dynamic-island@<your-domain-or-github>`
+- Target: GNOME Shell 46+ (ESM extension format), Wayland first, X11 should still work
+- Language: GJS (JavaScript, ES modules), St/Clutter for UI, CSS for styling
+- License: GPL-2.0-or-later (matches GNOME Shell)
+
+## MVP scope (v0.1)
+
+Build in this order. Each step should work on its own before starting the next.
+
+1. **Island shell:** an idle pill at top-center that expands/collapses with smooth animation and handles fullscreen (hide) and multi-monitor (primary only for now).
+2. **Now playing (MPRIS):** album art, title/artist, play/pause/next/prev, progress bar, switch between active players.
+3. **Volume and brightness OSD:** replace GNOME's default OSD pop-ups with an island animation.
+4. **Developer task alerts:** a long-running terminal command shows a spinner and elapsed time, then a success or failure flash when it finishes.
+5. **OTP copy (via GSConnect):** detect OTPs in mirrored phone notifications, show them in the island and copy with one click.
+
+**Out of scope for v0.1:** weather, cricket scores, cab ETA, Docker/system monitors, file drop zone, AI assistant, settings beyond the basics. Keep these in `docs/ideas.md`.
+
+## Architecture
+
+```
+dynamic-island@.../
+├── metadata.json          # uuid, name, shell-version, settings-schema
+├── extension.js           # enable()/disable() only; wires everything up
+├── prefs.js               # Adw preferences window
+├── stylesheet.css
+├── schemas/               # GSettings schema (.gschema.xml)
+├── ui/
+│   ├── island.js          # Pill container, expand/collapse states, animation
+│   └── views/             # One view per activity (mediaView.js, osdView.js, taskView.js, otpView.js)
+├── providers/             # Data sources; NO UI code here
+│   ├── mpris.js           # D-Bus MPRIS watcher
+│   ├── osd.js             # Intercepts Main.osdWindowManager
+│   ├── tasks.js           # D-Bus service for terminal task events
+│   └── otp.js             # Watches notifications from GSConnect
+├── core/
+│   ├── activityQueue.js   # Priority + timeout logic for what the island shows
+│   └── signals.js         # Helper for tracking/disconnecting signals
+└── tools/
+    └── shell-hook.sh      # bash/zsh hook that reports commands to the extension
+```
+
+**Core rule:** providers emit activities and the island renders them. A provider never touches UI; a view never talks to D-Bus.
+
+### Activity model
+
+Each provider pushes an activity object to `activityQueue`:
+
+```js
+{ id, source, priority, view, data, timeoutMs, sticky }
+```
+
+Priority (high → low): OTP > task finished > OSD > task running > media. Higher priority temporarily interrupts lower and then gives control back. Only one expanded activity at a time; others can show as a small indicator in the collapsed pill.
+
+### Developer task alerts design
+
+- The extension exports a session D-Bus interface, for example `io.github.<user>.DynamicIsland.Tasks`, with methods `Start(id, command)`, `Progress(id, fraction)`, `Finish(id, exitCode, durationSec)`.
+- `tools/shell-hook.sh` uses `preexec`/`precmd` (zsh) or `DEBUG` trap/`PROMPT_COMMAND` (bash) to call `gdbus call` only for commands that run longer than a threshold (default 10s).
+- Optional CLI wrapper `island run <cmd>` for explicit use (training scripts, builds).
+- Never parse terminal output. Exit code + duration only.
+
+### OTP design
+
+- Depends on GSConnect being installed and the phone being paired. If it's missing, the feature disables itself quietly. Never crash or nag.
+- Listen to the message tray for notifications whose source is GSConnect, extract a 4–8 digit code with a regex near keywords (OTP, code, verification).
+- Never log or store OTP values. Clear the clipboard entry after a configurable timeout (default 60s) only if it still holds the OTP.
+
+## Coding conventions
+
+- ES modules (`import ... from 'gi://St'`, `resource:///org/gnome/shell/...`). No legacy `imports.*`.
+- Every `connect()`, timeout, D-Bus proxy and monkey-patch created in `enable()` must be undone in `disable()`. Track them through `core/signals.js`.
+- Don't create objects or connect signals at module top level; only inside `enable()`.
+- No synchronous subprocess or file I/O on the main loop. Use async `Gio` APIs.
+- Use `GLib.timeout_add` / `GLib.source_remove`, never `setTimeout` leftovers that survive disable.
+- Animations: `actor.ease({...})` with durations of 200–350 ms. Never animate on every frame manually.
+- Styling lives in `stylesheet.css` with class prefix `di-`. No inline styles except computed sizes.
+- Keep files under ~300 lines; split views when they grow.
+- Comments explain *why*, not *what*.
+
+## Development workflow
+
+```bash
+# Link into the extensions folder
+ln -s "$PWD" ~/.local/share/gnome-shell/extensions/dynamic-island@<id>
+
+# Compile settings schema after changes
+glib-compile-schemas schemas/
+
+# Test in a nested session (GNOME 46–48)
+dbus-run-session -- gnome-shell --nested --wayland
+# GNOME 49+: nested mode was replaced by the devkit; check `gnome-shell --help` for your version
+
+# Enable / disable
+gnome-extensions enable dynamic-island@<id>
+gnome-extensions disable dynamic-island@<id>
+
+# Logs
+journalctl -f -o cat /usr/bin/gnome-shell
+
+# Package for upload
+gnome-extensions pack --extra-source=ui --extra-source=providers --extra-source=core
+```
+
+On Wayland the main session can't reload extensions without logging out, so always test in a nested session first.
+
+## Testing checklist (before every commit)
+
+- [ ] Enable → disable → enable repeatedly with no errors in the journal
+- [ ] Lock and unlock the screen (extensions get disabled/re-enabled)
+- [ ] No leftover actors or signals after disable (check with Looking Glass, `Alt+F2` → `lg`)
+- [ ] Fullscreen video hides the island
+- [ ] Works with no media player, no GSConnect and no shell hook installed
+
+## extensions.gnome.org review rules to respect
+
+- Clean up everything in `disable()`
+- No minified or obfuscated code; no bundled binaries
+- No telemetry and no network calls unless the user enables a feature that needs them
+- `metadata.json` lists only GNOME Shell versions that were actually tested
+
+## Open decisions
+
+- Final project name and UUID
+- Whether to replace GNOME's OSD fully or only restyle it (full replacement is fragile across versions)
+- Which GNOME versions to officially support (proposal: the current release and the one before)
+- Shell hook distribution: manual source line in `.zshrc` vs. a setup command in prefs
+
+## Working with Claude on this repo
+
+- Ask before adding a new feature outside the MVP list.
+- Prefer small, reviewable changes: one provider or view per change.
+- When touching GNOME internals (`Main.*`, OSD, message tray), name the GNOME version you checked against, because these APIs change between releases.
