@@ -1,0 +1,32 @@
+#!/bin/bash
+# Runs a test body inside a throwaway nested GNOME Shell (46) session.
+# Config/data/cache dirs are temporary, so the real session's settings are never touched.
+# Usage: tests/nested/run.sh tests/nested/t_shell.sh
+set -u
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$HERE/../.." && pwd)
+UUID=dynamic-island@snehangshu2002.github.io
+T=$(mktemp -d "${TMPDIR:-/tmp}/di-nested.XXXX")
+mkdir -p "$T/config" "$T/data/gnome-shell/extensions" "$T/cache"
+ln -s "$REPO" "$T/data/gnome-shell/extensions/$UUID"
+ln -s "$HERE/helper@di-test" "$T/data/gnome-shell/extensions/helper@di-test"
+export XDG_CONFIG_HOME=$T/config XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
+export BODY=$(realpath "$1") LOG=$T/shell.log T HERE UUID
+echo "TMP=$T"
+timeout "${DI_TIMEOUT:-150}" dbus-run-session -- bash -c '
+  gnome-shell --nested --wayland --wayland-display=di-nested-$$ >"$LOG" 2>&1 &
+  SP=$!
+  for i in $(seq 60); do
+    gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.freedesktop.DBus.Properties.Get org.gnome.Shell ShellVersion >/dev/null 2>&1 && break
+    sleep 0.5
+  done
+  sleep 2
+  gnome-extensions enable helper@di-test; sleep 1
+  ev() { gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval "$1"; }
+  wait_active() { for i in $(seq 20); do gnome-extensions info $UUID | grep -q ACTIVE && return; sleep 0.5; done; echo "NOT ACTIVE"; }
+  export -f ev wait_active
+  source "$BODY"
+  kill $SP; wait $SP
+' 2>"$T/session.err"
+echo "=== extension-related log lines ==="
+grep -n -i -E "dynamic-island|JS ERROR|JS WARNING|Exception|TypeError|ReferenceError" "$LOG" | head -80
