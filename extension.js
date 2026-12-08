@@ -9,6 +9,7 @@ import {MediaView} from './ui/views/mediaView.js';
 import {OsdView} from './ui/views/osdView.js';
 import {MprisProvider} from './providers/mpris.js';
 import {OsdProvider} from './providers/osd.js';
+import {TasksProvider} from './providers/tasks.js';
 
 export default class DynamicIslandExtension extends Extension {
     enable() {
@@ -40,12 +41,18 @@ export default class DynamicIslandExtension extends Extension {
             // Hand the OSD back to GNOME when the island is hidden (fullscreen) or busy with
             // something more important, so volume/brightness feedback is never lost.
             canShow: () => (this._island?.visible ?? false) &&
-                (this._queue.current?.priority ?? 0) <= Priority.OSD,
+                (this._displayed()?.priority ?? 0) <= Priority.OSD,
         });
+        this._tasks = new TasksProvider(this._queue, this._settings);
+    }
+
+    // Highest-priority activity that has a view; others wait their turn instead of blanking the island.
+    _displayed() {
+        return this._queue?.all.find(a => this._views?.[a.view]) ?? null;
     }
 
     _onQueueChanged() {
-        const activity = this._queue.current;
+        const activity = this._displayed();
         const view = activity ? this._views[activity.view] : null;
 
         if (view !== this._activeView) {
@@ -85,6 +92,8 @@ export default class DynamicIslandExtension extends Extension {
 
     disable() {
         // Providers first: they remove their activities from the queue on the way out.
+        this._tasks?.destroy();
+        this._tasks = null;
         this._osd?.destroy();
         this._osd = null;
         this._mpris?.destroy();

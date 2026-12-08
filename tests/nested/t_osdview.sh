@@ -18,6 +18,6 @@ kill $A; sleep 1
 echo "-- fallback: island hidden (fullscreen) -> GNOME OSD"; ev "$X e._island.visible=false; $vol, 0.8, 1); const r=JSON.stringify([e._queue.all.length, m._osdWindows.map(w=>w.visible)]); e._island.visible=true; r"
 sleep 2
 echo "-- fallback: higher-priority activity on island -> GNOME OSD"
-ev "$X m.hideAll(); e._queue.push({id:'hi',source:'test',priority:50,view:'none',data:{},timeoutMs:0,sticky:true}); $vol, 0.9, 1); const r=JSON.stringify([e._queue.all.map(a=>a.id), m._osdWindows.map(w=>w.visible)]); e._queue.remove('hi'); r"
+ev "$X const St=imports.gi.St; e._views.stub={autoExpand:true, expandedSize:[200,40], actor:new St.Widget(), update(){}, setExpanded(){}, destroy(){this.actor.destroy();}}; m.hideAll(); e._queue.push({id:'hi',source:'test',priority:50,view:'stub',data:{},timeoutMs:0,sticky:true}); $vol, 0.9, 1); const r=JSON.stringify([e._queue.all.map(a=>a.id), m._osdWindows.map(w=>w.visible)]); e._queue.remove('hi'); r"
 echo "-- disable/enable"; gnome-extensions disable $U; sleep 0.5; ev "$X JSON.stringify([Object.hasOwn(m,'show'), Main.layoutManager.uiGroup.get_children().filter(a=>a.style_class==='di-island').length])"
 gnome-extensions enable $U; wait_active; sleep 0.5; ev "$X m.hideAll(); 'ok'"; sleep 1; ev "$X $vol, 0.5, 1); 'ok'"; sleep 0.6; ev "$state"
