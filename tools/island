@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# island — explicitly report a command to the Dynamic Island extension.
+#
+#   island run [--] <command> [args...]   run it, show it on the island, exit with its code
+#   island progress <fraction>            from inside `island run`, report 0.0–1.0 progress
+#
+# Unlike the shell hook, `island run` shows the task at once (you asked for it). The finish
+# flash still follows the extension's "Task alert threshold". Only the command line, exit
+# code and duration are sent; output is never read. If the extension isn't running, the
+# command just runs normally. Install: symlink into a directory on your PATH, e.g.
+#   ln -s ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io/tools/island ~/.local/bin/island
+
+__di_call() {
+    # `--` stops gdbus reading negative numbers as options.
+    gdbus call --session --timeout 2 \
+        --dest io.github.snehangshu2002.DynamicIsland \
+        --object-path /io/github/snehangshu2002/DynamicIsland/Tasks \
+        --method "io.github.snehangshu2002.DynamicIsland.Tasks.$1" -- "${@:2}" >/dev/null 2>&1
+}
+
+# GVariant text for a string, so gdbus never re-interprets quotes.
+__di_gv() {
+    local s=${1//\\/\\\\}
+    s=${s//\'/\\\'}
+    printf "'%s'" "$s"
+}
+
+__di_now_us() {
+    if [ -n "${EPOCHREALTIME:-}" ]; then
+        printf '%s' "${EPOCHREALTIME//[!0-9]/}"
+    else
+        printf '%s' "$(( $(date +%s%N) / 1000 ))"
+    fi
+}
+
+usage() {
+    sed -n '4,5p' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 2
+}
+
+cmd_run() {
+    [ "${1:-}" = "--" ] && shift
+    [ $# -eq 0 ] && usage
+    command -v gdbus >/dev/null 2>&1 || exec "$@"
+
+    local id="run-$$-$(__di_now_us)"
+    local label="$*"
+    label=${label:0:200}
+    local t0
+    t0=$(__di_now_us)
+
+    # Synchronous so Start always lands before Finish; fails fast if nobody owns the name.
+    __di_call Start "'$id'" "$(__di_gv "$label")"
+
+    # Ctrl-C reaches the command through the terminal's process group; keep the wrapper alive
+    # long enough to report how it ended. A no-op trap (not '') so the child keeps SIGINT.
+    trap ':' INT QUIT
+    DI_TASK_ID=$id "$@"
+    local code=$?
+    trap - INT QUIT
+
+    local us=$(( $(__di_now_us) - t0 ))
+    local sec
+    sec=$((us / 1000000)).$(printf '%06d' $((us % 1000000)))
+    __di_call Finish "'$id'" "$code" "$sec"
+    exit "$code"
+}
+
+cmd_progress() {
+    local f=${1:-}
+    [[ $f =~ ^(0|1)?(\.[0-9]+)?$ && -n $f && $f != . ]] || usage
+    # Outside `island run` there is nothing to report to; succeed quietly.
+    [ -n "${DI_TASK_ID:-}" ] || exit 0
+    __di_call Progress "'$DI_TASK_ID'" "$f"
+    exit 0
+}
+
+case "${1:-}" in
+    run) shift; cmd_run "$@" ;;
+    progress) shift; cmd_progress "$@" ;;
+    *) usage ;;
+esac

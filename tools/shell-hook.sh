@@ -54,6 +54,8 @@ __di_watch() {
 }
 
 __di_begin() {
+    # `island run` reports itself; don't show the same command twice.
+    case $1 in island\ run\ *|*/island\ run\ *) return 0 ;; esac
     __di_n=$((__di_n + 1))
     __di_id="$$-$__di_n"
     __di_now_us; __di_t0=$REPLY
