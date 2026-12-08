@@ -6,11 +6,11 @@ Legend: `[x]` done and verified in nested session · `[ ]` not done · `[~]` blo
 
 ## Step 1 — Island shell
 - [x] 1a `ui/island.js` + `core/activityQueue.js` wiring: pill at top-center of primary monitor, queue push expands (360×84, re-centered), timeout collapses, enable/disable/enable leaves exactly one/zero `di-island` actors
-- [ ] 1b Remove the temporary click toggle in `extension.js` (do this with 2b, once a real view exists)
+- [x] 1b Temporary click toggle removed. `extension.js` now keeps a view registry: views with `autoExpand` open on push; others (media) sit compact and a click on the island background opens/closes them. Activities with no registered view leave the island idle
 
 ## Step 2 — Now playing (MPRIS)
 - [x] 2a `providers/mpris.js` — watches `org.mpris.MediaPlayer2.*` names (ListNames + NameOwnerChanged), pushes one sticky `media` activity (title, artist, art URL, status, length, capabilities) for the playing or most recently played player; `playPause/next/previous/getPosition/nextPlayer` for the view. Verified with `tests/nested/fake_mpris.py` + `t_mpris.sh`: pre-existing player, new playing player takes over, controls reach the player, position read, manual switch, disable/enable, activity removed when last player quits
-- [ ] 2b `ui/views/mediaView.js` — album art, title/artist, play/pause/next/prev, progress bar
+- [x] 2b `ui/views/mediaView.js` — compact pill (art + play state) and expanded 380×108 details: art, title/artist, progress bar (position polled once a second only while expanded), prev/play-pause/next, player switch chip when >1 player. Verified with `t_media.sh`: compact on play, expand/collapse, buttons reach fake player, progress 0.233 at 42s/180s, switch chip, polling stops on collapse, disable/enable with players running, idle when players quit
 
 ## Step 3 — Volume and brightness OSD
 - [~] Blocked: needs a decision on replacing GNOME's OSD vs only restyling it (see CLAUDE.md "Open decisions")
@@ -40,6 +40,9 @@ Not verifiable from the automated nested session; none of these are marked as pa
 - [ ] Expand/collapse animation looks smooth (280 ms ease-out-quad)
 - [ ] Multi-monitor: island stays on primary, re-centers on monitor changes
 - [ ] X11 session works
+- [ ] Real mouse clicks: island background toggles media details, and clicks on the media buttons do NOT also toggle the island (tests call the handlers directly)
+- [ ] Media layout looks right: art rounding, label ellipsizing, progress bar, insensitive buttons
+- [ ] Album art from `https://` URLs (Spotify, browsers) loads; it goes through GIO like GNOME's own media widget
 - [ ] MPRIS with real players (Firefox, Spotify, Rhythmbox): metadata/art URL formats and multiple browser tabs
 
 ## Notes

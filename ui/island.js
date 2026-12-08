@@ -50,12 +50,12 @@ class Island extends St.Widget {
         this._content.set_child(actor);
     }
 
-    expand() {
-        this._animateTo(EXPANDED_SIZE, true);
+    expand(size = EXPANDED_SIZE) {
+        this._animateTo(size, true);
     }
 
-    collapse() {
-        this._animateTo(IDLE_SIZE, false);
+    collapse(size = IDLE_SIZE) {
+        this._animateTo(size, false);
     }
 
     _animateTo([width, height], expanded) {

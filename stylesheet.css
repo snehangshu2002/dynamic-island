@@ -12,3 +12,70 @@
     padding: 0 14px;
     color: #fff;
 }
+
+.di-media-compact {
+    spacing: 8px;
+}
+
+.di-media-compact-art {
+    border-radius: 4px;
+}
+
+.di-media {
+    spacing: 12px;
+    padding: 10px 0;
+}
+
+.di-media-art {
+    border-radius: 10px;
+}
+
+.di-media-info {
+    spacing: 4px;
+}
+
+.di-media-title {
+    font-weight: bold;
+}
+
+.di-media-artist {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.9em;
+}
+
+.di-media-player {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.8em;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.di-media-progress {
+    height: 3px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.di-media-progress-fill {
+    border-radius: 2px;
+    background-color: #fff;
+}
+
+.di-media-controls {
+    spacing: 18px;
+}
+
+.di-media-button {
+    color: #fff;
+    padding: 2px;
+    border-radius: 999px;
+}
+
+.di-media-button:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.di-media-button:insensitive {
+    color: rgba(255, 255, 255, 0.3);
+}

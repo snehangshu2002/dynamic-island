@@ -1,8 +1,11 @@
+import Clutter from 'gi://Clutter';
+
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {SignalTracker} from './core/signals.js';
 import {ActivityQueue} from './core/activityQueue.js';
 import {Island} from './ui/island.js';
+import {MediaView} from './ui/views/mediaView.js';
 import {MprisProvider} from './providers/mpris.js';
 
 export default class DynamicIslandExtension extends Extension {
@@ -11,26 +14,63 @@ export default class DynamicIslandExtension extends Extension {
         this._signals = new SignalTracker();
         this._queue = new ActivityQueue();
         this._island = new Island(this._settings);
+        this._activeView = null;
+        this._userExpanded = false;
 
-        // Temporary until views exist: click toggles so the animation can be tested by hand.
-        this._signals.connect(this._island, 'button-press-event', () => {
-            if (this._island.expanded)
-                this._island.collapse();
-            else
-                this._island.expand();
-        });
+        // Views reach providers only through these callbacks, so they stay free of D-Bus.
+        this._views = {
+            media: new MediaView({
+                playPause: bus => this._mpris?.playPause(bus),
+                next: bus => this._mpris?.next(bus),
+                previous: bus => this._mpris?.previous(bus),
+                getPosition: (bus, cb) => this._mpris?.getPosition(bus, cb),
+                nextPlayer: () => this._mpris?.nextPlayer(),
+            }),
+        };
 
+        this._signals.connect(this._island, 'button-press-event', () => this._onIslandClicked());
         this._signals.connect(this._queue, 'changed', () => this._onQueueChanged());
 
         this._mpris = new MprisProvider(this._queue);
     }
 
     _onQueueChanged() {
-        // Views get wired in as each MVP step lands.
-        if (this._queue.current)
-            this._island.expand();
-        else
+        const activity = this._queue.current;
+        const view = activity ? this._views[activity.view] : null;
+
+        if (view !== this._activeView) {
+            this._activeView?.setExpanded(false);
+            this._activeView = view;
+            this._userExpanded = false;
+        }
+        view?.update(activity.data);
+        this._applyState();
+    }
+
+    _onIslandClicked() {
+        // Buttons inside a view stop the event, so this only fires on the island's background.
+        const view = this._activeView;
+        if (!view || view.autoExpand)
+            return Clutter.EVENT_PROPAGATE;
+        this._userExpanded = !this._userExpanded;
+        this._applyState();
+        return Clutter.EVENT_STOP;
+    }
+
+    _applyState() {
+        const view = this._activeView;
+        if (!view) {
+            this._island.setContent(null);
             this._island.collapse();
+            return;
+        }
+        const expanded = view.autoExpand || this._userExpanded;
+        view.setExpanded(expanded);
+        this._island.setContent(expanded ? view.actor : view.compactActor);
+        if (expanded)
+            this._island.expand(view.expandedSize);
+        else
+            this._island.collapse(view.compactSize);
     }
 
     disable() {
@@ -39,6 +79,11 @@ export default class DynamicIslandExtension extends Extension {
         this._mpris = null;
         this._signals?.destroy();
         this._signals = null;
+        this._island?.setContent(null);
+        for (const view of Object.values(this._views ?? {}))
+            view.destroy();
+        this._views = null;
+        this._activeView = null;
         this._queue?.destroy();
         this._queue = null;
         this._island?.destroy();
