@@ -6,7 +6,7 @@ tasks="$X JSON.stringify(e._queue.all.filter(a=>a.source==='tasks').map(a=>[a.id
 gnome-extensions enable $U; wait_active; sleep 1
 ev "$X e._settings.set_int('task-threshold-sec', 1); 'threshold=1s'"
 echo "-- bus name owned"; gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.freedesktop.DBus.NameHasOwner io.github.snehangshu2002.DynamicIsland
-echo "-- start: hidden before threshold"; call Start t1 "make -j8 build"; ev "$tasks"
+echo "-- start: shown at once (clients wait the threshold themselves)"; call Start t1 "make -j8 build"; ev "$tasks"
 sleep 1.4; echo "-- after threshold: running"; ev "$tasks"
 echo "-- progress 0.42"; call Progress t1 0.42; ev "$tasks"
 echo "-- finish ok after 2.5s"; call Finish t1 0 2.5; ev "$tasks"

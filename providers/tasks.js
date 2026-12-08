@@ -31,15 +31,20 @@ const MAX_ID_LEN = 64;
 const MAX_COMMAND_LEN = 200;
 const SUCCESS_SHOW_MS = 4000;
 const FAILURE_SHOW_MS = 8000;
+// A client's delayed Start can land after its Finish; ignore Starts for ids finished this recently.
+const FINISHED_MEMORY_US = 60 * GLib.USEC_PER_SEC;
+const MAX_FINISHED_MEMORY = 64;
 
 // Session D-Bus service for terminal task events. No UI. Exit code and duration only:
-// command output is never read. Tasks show as running only after `task-threshold-sec`,
-// and a finish is only flashed for tasks that ran at least that long.
+// command output is never read. Clients call Start only once a command has run for the
+// threshold (so short commands cost no D-Bus traffic) and the task shows at once; Finish is
+// only flashed if the reported duration reaches `task-threshold-sec`.
 export class TasksProvider {
     constructor(queue, settings) {
         this._queue = queue;
         this._settings = settings;
-        this._tasks = new Map(); // id -> {command, startedUs, progress, timerId, shown}
+        this._tasks = new Map(); // id -> {command, startedUs, progress}
+        this._finished = new Map(); // id -> monotonic time of Finish
 
         this._dbusImpl = Gio.DBusExportedObject.wrapJSObject(IFACE_XML, this);
         this._dbusImpl.export(Gio.DBus.session, OBJECT_PATH);
@@ -63,7 +68,7 @@ export class TasksProvider {
 
     // D-Bus methods (names must match the XML).
     Start(id, command) {
-        if (!this._validId(id))
+        if (!this._validId(id) || this._recentlyFinished(id))
             return;
         this._dropTask(id);
         if (this._tasks.size >= MAX_TASKS)
@@ -73,18 +78,18 @@ export class TasksProvider {
             command: String(command).slice(0, MAX_COMMAND_LEN),
             startedUs: GLib.get_monotonic_time(),
             progress: null,
-            timerId: 0,
-            shown: false,
         };
         this._tasks.set(id, task);
+        this._pushRunning(id, task);
+    }
 
-        const delayMs = Math.max(0, Math.round(this._thresholdUs / 1000));
-        task.timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delayMs, () => {
-            task.timerId = 0;
-            task.shown = true;
-            this._pushRunning(id, task);
-            return GLib.SOURCE_REMOVE;
-        });
+    _recentlyFinished(id) {
+        const now = GLib.get_monotonic_time();
+        for (const [fid, at] of this._finished) {
+            if (now - at > FINISHED_MEMORY_US)
+                this._finished.delete(fid);
+        }
+        return this._finished.has(id);
     }
 
     Progress(id, fraction) {
@@ -92,8 +97,7 @@ export class TasksProvider {
         if (!task || !Number.isFinite(fraction))
             return;
         task.progress = Math.min(1, Math.max(0, fraction));
-        if (task.shown)
-            this._pushRunning(id, task);
+        this._pushRunning(id, task);
     }
 
     Finish(id, exitCode, durationSec) {
@@ -101,6 +105,9 @@ export class TasksProvider {
         if (!task)
             return;
         this._dropTask(id);
+        this._finished.set(id, GLib.get_monotonic_time());
+        if (this._finished.size > MAX_FINISHED_MEMORY)
+            this._finished.delete(this._finished.keys().next().value);
 
         // Prefer the caller's duration (it saw the real start); fall back to ours.
         const ourSec = (GLib.get_monotonic_time() - task.startedUs) / GLib.USEC_PER_SEC;
@@ -145,12 +152,8 @@ export class TasksProvider {
     }
 
     _dropTask(id) {
-        const task = this._tasks.get(id);
-        if (!task)
+        if (!this._tasks.delete(id))
             return;
-        if (task.timerId)
-            GLib.source_remove(task.timerId);
-        this._tasks.delete(id);
         this._queue.remove(this._activityId(id));
     }
 
@@ -160,6 +163,7 @@ export class TasksProvider {
         // Finished flashes are not in _tasks; clear any still on screen.
         for (const a of this._queue.all.filter(act => act.source === 'tasks'))
             this._queue.remove(a.id);
+        this._finished.clear();
         Gio.bus_unown_name(this._nameId);
         this._dbusImpl.unexport();
         this._dbusImpl = null;
