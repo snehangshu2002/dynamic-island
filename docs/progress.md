@@ -9,7 +9,7 @@ Legend: `[x]` done and verified in nested session · `[ ]` not done · `[~]` blo
 - [ ] 1b Remove the temporary click toggle in `extension.js` (do this with 2b, once a real view exists)
 
 ## Step 2 — Now playing (MPRIS)
-- [ ] 2a `providers/mpris.js` — watch `org.mpris.MediaPlayer2.*` names, metadata, playback status, position; switch between active players
+- [x] 2a `providers/mpris.js` — watches `org.mpris.MediaPlayer2.*` names (ListNames + NameOwnerChanged), pushes one sticky `media` activity (title, artist, art URL, status, length, capabilities) for the playing or most recently played player; `playPause/next/previous/getPosition/nextPlayer` for the view. Verified with `tests/nested/fake_mpris.py` + `t_mpris.sh`: pre-existing player, new playing player takes over, controls reach the player, position read, manual switch, disable/enable, activity removed when last player quits
 - [ ] 2b `ui/views/mediaView.js` — album art, title/artist, play/pause/next/prev, progress bar
 
 ## Step 3 — Volume and brightness OSD
@@ -40,6 +40,7 @@ Not verifiable from the automated nested session; none of these are marked as pa
 - [ ] Expand/collapse animation looks smooth (280 ms ease-out-quad)
 - [ ] Multi-monitor: island stays on primary, re-centers on monitor changes
 - [ ] X11 session works
+- [ ] MPRIS with real players (Firefox, Spotify, Rhythmbox): metadata/art URL formats and multiple browser tabs
 
 ## Notes
 - The nested log always shows one `JS ERROR: ... Error removing file /run/user/1000/gnome-shell-disable-extensions`. It comes from GNOME Shell 46's own startup code, not this extension.

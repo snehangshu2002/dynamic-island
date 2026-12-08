@@ -3,6 +3,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {SignalTracker} from './core/signals.js';
 import {ActivityQueue} from './core/activityQueue.js';
 import {Island} from './ui/island.js';
+import {MprisProvider} from './providers/mpris.js';
 
 export default class DynamicIslandExtension extends Extension {
     enable() {
@@ -20,6 +21,8 @@ export default class DynamicIslandExtension extends Extension {
         });
 
         this._signals.connect(this._queue, 'changed', () => this._onQueueChanged());
+
+        this._mpris = new MprisProvider(this._queue);
     }
 
     _onQueueChanged() {
@@ -31,6 +34,9 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     disable() {
+        // Providers first: they remove their activities from the queue on the way out.
+        this._mpris?.destroy();
+        this._mpris = null;
         this._signals?.destroy();
         this._signals = null;
         this._queue?.destroy();
