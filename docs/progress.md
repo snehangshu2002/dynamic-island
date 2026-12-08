@@ -24,7 +24,7 @@ Legend: `[x]` done and verified in nested session · `[ ]` not done · `[~]` blo
 - [x] 4d `tools/island` — `island run [--] <cmd…>` shows the task at once (explicit request), runs the command in the foreground (stdin/tty untouched), reports exit code + duration, and exits with the command's code; finish flash follows the threshold. `island progress <0..1>` from inside a run reports progress (via `DI_TASK_ID`). Ctrl-C reaches the command; the wrapper survives to report it. Without the extension/gdbus the command just runs. The shell hook skips `island run …` lines so they aren't reported twice. Verified with `t_island.sh`: running at once, failure exit 4 passed through, progress 0.25 → 1, short command no flash, stdin passthrough, 127 for missing command, `--`, bad progress value → usage, hook + wrapper reported once, extension off → runs normally (25 ms)
 
 ## Step 5 — OTP copy (GSConnect)
-- [ ] 5a `providers/otp.js` — watch message tray for GSConnect notifications, extract code; quietly off if GSConnect missing
+- [x] 5a `providers/otp.js` — watches `Main.messageTray` `source-added` + existing `getSources()` (GNOME 46 `ui/messageTray.js`), and each GSConnect source's `notification-added`. GSConnect source = `_appId` or `policy.id` equal to `org.gnome.Shell.Extensions.GSConnect` (how GSConnect's own `shell/notification.js` and GNOME 46 `ui/notificationDaemon.js` identify it; `_appId` is private, so recheck on each GNOME bump). `extractOtp()` needs an OTP-ish keyword, takes 4–8 digits or a 3+3 split code, skips amounts/decimals, picks the candidate nearest a keyword. Pushes an `otp` activity (priority OTP, 30 s); never logs text or codes. No GSConnect → no matching source → nothing happens. GNOME's own notification is left alone. Verified with `t_otp.sh` + `fake_notify.py` (direct `org.gtk.Notifications.AddNotification` as GSConnect's app id): bank SMS, split code, `G-` code, amount skipped, no-keyword ignored, other app ignored, updated notification id, disable/enable keeps watching the existing source, 7 parser edge cases; test output and shell log contain no codes
 - [ ] 5b `ui/views/otpView.js` — show code, one-click copy, clear clipboard after timeout if unchanged
 
 ## How to test
@@ -48,6 +48,7 @@ Not verifiable from the automated nested session; none of these are marked as pa
 - [ ] Task view look: spinner renders (light/dark asset), monospace command ellipsizes, ✓/✗ colours
 - [ ] Shell hook in a real terminal (GNOME Terminal/Ptyxis/kitty) for bash and zsh: prompt latency unchanged, no stray output, works alongside oh-my-zsh/starship/bash-preexec (bash: hook steps aside if a DEBUG trap exists)
 - [ ] `island run` with Ctrl-C on a real terminal: command stops, failure flash shows exit 130, wrapper exits 130
+- [ ] Real phone OTPs through GSConnect (bank, Google, app sign-in, non-English SMS) are detected, and no false positives from everyday messages over a few days
 - [ ] Real volume keys / brightness keys / caps lock produce the expected island vs GNOME OSD (tests call `show()` and `ShowOSD` directly)
 - [ ] MPRIS with real players (Firefox, Spotify, Rhythmbox): metadata/art URL formats and multiple browser tabs
 

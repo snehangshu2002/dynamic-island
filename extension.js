@@ -11,6 +11,7 @@ import {TaskView} from './ui/views/taskView.js';
 import {MprisProvider} from './providers/mpris.js';
 import {OsdProvider} from './providers/osd.js';
 import {TasksProvider} from './providers/tasks.js';
+import {OtpProvider} from './providers/otp.js';
 
 export default class DynamicIslandExtension extends Extension {
     enable() {
@@ -46,6 +47,7 @@ export default class DynamicIslandExtension extends Extension {
                 (this._displayed()?.priority ?? 0) <= Priority.OSD,
         });
         this._tasks = new TasksProvider(this._queue, this._settings);
+        this._otp = new OtpProvider(this._queue);
     }
 
     // Highest-priority activity that has a view; others wait their turn instead of blanking the island.
@@ -96,6 +98,8 @@ export default class DynamicIslandExtension extends Extension {
 
     disable() {
         // Providers first: they remove their activities from the queue on the way out.
+        this._otp?.destroy();
+        this._otp = null;
         this._tasks?.destroy();
         this._tasks = null;
         this._osd?.destroy();
