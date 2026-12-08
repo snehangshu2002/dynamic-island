@@ -7,6 +7,7 @@ import {ActivityQueue, Priority} from './core/activityQueue.js';
 import {Island} from './ui/island.js';
 import {MediaView} from './ui/views/mediaView.js';
 import {OsdView} from './ui/views/osdView.js';
+import {TaskView} from './ui/views/taskView.js';
 import {MprisProvider} from './providers/mpris.js';
 import {OsdProvider} from './providers/osd.js';
 import {TasksProvider} from './providers/tasks.js';
@@ -30,6 +31,7 @@ export default class DynamicIslandExtension extends Extension {
                 nextPlayer: () => this._mpris?.nextPlayer(),
             }),
             osd: new OsdView(),
+            task: new TaskView(),
         };
 
         this._signals.connect(this._island, 'button-press-event', () => this._onIslandClicked());
@@ -57,10 +59,12 @@ export default class DynamicIslandExtension extends Extension {
 
         if (view !== this._activeView) {
             this._activeView?.setExpanded(false);
+            this._activeView?.setActive?.(false);
             this._activeView = view;
             this._userExpanded = false;
         }
         view?.update(activity.data);
+        view?.setActive?.(true);
         this._applyState();
     }
 

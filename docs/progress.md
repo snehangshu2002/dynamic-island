@@ -19,7 +19,7 @@ Legend: `[x]` done and verified in nested session · `[ ]` not done · `[~]` blo
 
 ## Step 4 — Developer task alerts
 - [x] 4a `providers/tasks.js` — owns `io.github.snehangshu2002.DynamicIsland` and exports `…DynamicIsland.Tasks` at `/io/github/snehangshu2002/DynamicIsland/Tasks` (also reachable via `org.gnome.Shell`): `Start(s id, s command)`, `Progress(s id, d fraction)`, `Finish(s id, i exitCode, d durationSec)`. Running shows only after `task-threshold-sec`; finish flashes only if the task ran that long (success 4 s, failure 8 s). Limits: 16 tasks, id ≤ 64 chars, command cut to 200 chars. Extension now displays the highest-priority activity *that has a view*, so a task without its view can't blank media. Verified with `t_tasks.sh` (gdbus calls): threshold, progress, success/failure, short task ignored, bad input harmless, truncation, call via `org.gnome.Shell`, media still shown, disable releases the name and timers, re-enable works
-- [ ] 4b `ui/views/taskView.js` — spinner + elapsed time, success/failure flash
+- [x] 4b `ui/views/taskView.js` — running: compact 150×32 pill with GNOME 46 `Animation.Spinner` + elapsed time; click opens 360×76 details (command, "Running for …", progress bar when reported). Finished: auto-expanding 360×64 flash, green ✓ "Done in 2:05" / red ✗ "Failed (exit 1) after 1:02:05". Spinner and 1 s ticker run only while the task is on screen (new optional `setActive()` view hook). Verified with `t_taskview.sh`: compact running, click details + progress, success and failure flash, ticker stops when gone, task-finished outranks OSD (GNOME OSD shows), running task outranks media and hands back, disable/enable while running
 - [ ] 4c `tools/shell-hook.sh` — bash/zsh hook calling `gdbus` for commands over the threshold
 - [ ] 4d `island run <cmd>` wrapper
 
@@ -45,6 +45,7 @@ Not verifiable from the automated nested session; none of these are marked as pa
 - [ ] Album art from `https://` URLs (Spotify, browsers) loads; it goes through GIO like GNOME's own media widget
 - [ ] OSD look: bar, percentage alignment, orange over-amplified state; no flicker when holding volume keys
 - [ ] Volume keys during fullscreen video show GNOME's own OSD
+- [ ] Task view look: spinner renders (light/dark asset), monospace command ellipsizes, ✓/✗ colours
 - [ ] Real volume keys / brightness keys / caps lock produce the expected island vs GNOME OSD (tests call `show()` and `ShowOSD` directly)
 - [ ] MPRIS with real players (Firefox, Spotify, Rhythmbox): metadata/art URL formats and multiple browser tabs
 

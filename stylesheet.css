@@ -109,3 +109,50 @@
     font-feature-settings: "tnum";
     font-size: 0.9em;
 }
+
+.di-task-compact {
+    spacing: 8px;
+}
+
+.di-task-elapsed {
+    font-feature-settings: "tnum";
+    font-size: 0.9em;
+}
+
+.di-task {
+    spacing: 12px;
+}
+
+.di-task-info {
+    spacing: 3px;
+}
+
+.di-task-command {
+    font-family: monospace;
+    font-weight: bold;
+}
+
+.di-task-detail {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.9em;
+    font-feature-settings: "tnum";
+}
+
+.di-task-progress {
+    height: 3px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.di-task-progress-fill {
+    border-radius: 2px;
+    background-color: #fff;
+}
+
+.di-task-success .di-task-status {
+    color: #30d158;
+}
+
+.di-task-failure .di-task-status {
+    color: #ff453a;
+}

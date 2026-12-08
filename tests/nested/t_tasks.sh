@@ -16,9 +16,6 @@ echo "-- failure"; call Start t3 "pytest"; sleep 1.3; call Finish t3 2 1.3; ev "
 echo "-- unknown id / bad input are harmless"; call Progress nope 0.5; call Finish nope 1 9; call Start "" "x"; call Progress t3 nan 2>&1 | head -1; ev "$tasks"
 echo "-- long command truncated"; call Start t4 "$(printf 'x%.0s' $(seq 300))"; sleep 1.3; ev "$X String(e._queue.all.find(a=>a.id==='task:t4').data.command.length)"
 echo "-- via org.gnome.Shell too"; gdbus call --session -d org.gnome.Shell -o /io/github/snehangshu2002/DynamicIsland/Tasks -m io.github.snehangshu2002.DynamicIsland.Tasks.Start t5 "via-shell"; sleep 1.3; ev "$X String(!!e._queue.all.find(a=>a.id==='task:t5'))"
-echo "-- media still shown while task has no view"
-python3 "$HERE/fake_mpris.py" alpha "Song A" Playing > $T/alpha.log 2>&1 & A=$!
-sleep 1.5; ev "$X JSON.stringify([e._queue.current.id, e._displayed().id, e._island._content.get_child()?.style_class])"; kill $A
 echo "-- disable with pending timer + running tasks"; call Start t6 "pending"; gnome-extensions disable $U; sleep 1.5
 gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.freedesktop.DBus.NameHasOwner io.github.snehangshu2002.DynamicIsland
 call Start t7 x 2>&1 | head -1
