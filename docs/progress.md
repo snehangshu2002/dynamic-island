@@ -48,7 +48,8 @@ Not verifiable from the automated nested session; none of these are marked as pa
 - [ ] Album art from `https://` URLs (Spotify, browsers) loads; it goes through GIO like GNOME's own media widget
 - [ ] OSD look: bar, percentage alignment, orange over-amplified state; no flicker when holding volume keys
 - [ ] Volume keys during fullscreen video show GNOME's own OSD
-- [ ] Task view look: spinner renders (light/dark asset), monospace command ellipsizes, ✓/✗ colours
+- [x] Task view on the real desktop (2026-12-09, confirmed by user via `island run`): spinner + ticking timer while running, green ✓ "Done in 12s" and red ✗ "Failed (exit 1)" flashes
+- [ ] Task view: very long command lines ellipsize cleanly
 - [ ] Shell hook in a real terminal (GNOME Terminal/Ptyxis/kitty) for bash and zsh: prompt latency unchanged, no stray output, works alongside oh-my-zsh/starship/bash-preexec (bash: hook steps aside if a DEBUG trap exists)
 - [ ] `island run` with Ctrl-C on a real terminal: command stops, failure flash shows exit 130, wrapper exits 130
 - [ ] OTP view look: code size/letter-spacing, hover on the code, ✓ colour, ✕ placement
