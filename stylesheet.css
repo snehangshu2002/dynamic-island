@@ -413,6 +413,41 @@
     color: #ff453a;
 }
 
+.di-voice-compact {
+    spacing: 8px;
+}
+
+.di-voice-mic {
+    color: #ff9f0a;
+}
+
+.di-voice-state {
+    font-feature-settings: "tnum";
+    font-size: 0.9em;
+}
+
+.di-voice {
+    spacing: 12px;
+}
+
+.di-voice-info {
+    spacing: 3px;
+}
+
+.di-voice-title {
+    font-weight: bold;
+}
+
+.di-voice-detail {
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.9em;
+    font-feature-settings: "tnum";
+}
+
+.di-voice-error .di-voice-status {
+    color: #ff453a;
+}
+
 .di-otp {
     spacing: 8px;
 }

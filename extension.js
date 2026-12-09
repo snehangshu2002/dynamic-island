@@ -17,6 +17,7 @@ import {Island} from './ui/island.js';
 import {MediaView} from './ui/views/mediaView.js';
 import {OsdView} from './ui/views/osdView.js';
 import {TaskView} from './ui/views/taskView.js';
+import {VoiceView} from './ui/views/voiceView.js';
 import {OtpView} from './ui/views/otpView.js';
 import {AlertView} from './ui/views/alertView.js';
 import {TimerView} from './ui/views/timerView.js';
@@ -25,6 +26,7 @@ import {DashboardView} from './ui/views/dashboard/dashboardView.js';
 import {MprisProvider} from './providers/mpris.js';
 import {OsdProvider} from './providers/osd.js';
 import {TasksProvider} from './providers/tasks.js';
+import {VoiceProvider} from './providers/voice.js';
 import {OtpProvider} from './providers/otp.js';
 import {LockKeysProvider} from './providers/lockKeys.js';
 import {DndProvider} from './providers/dnd.js';
@@ -113,6 +115,7 @@ export default class DynamicIslandExtension extends Extension {
                 setNotes: extra('setNotes'),
             }),
             task: new TaskView(),
+            voice: new VoiceView(),
             otp: new OtpView({
                 dismiss: () => this._otp?.dismiss(),
                 clearAfterSec: () => this._settings?.get_int('otp-clipboard-clear-sec') ?? 0,
@@ -155,6 +158,7 @@ export default class DynamicIslandExtension extends Extension {
                 (this._displayed()?.priority ?? 0) <= Priority.OSD,
         });
         this._tasks = new TasksProvider(this._queue, this._settings);
+        this._voice = new VoiceProvider(this._queue, this._settings, `${this.path}/tools/voice-agent.js`);
         this._otp = new OtpProvider(this._queue);
         this._dashboard = new DashboardProvider(this._queue, {
             onNewNotification: item => this._onNewNotification(item),
@@ -682,6 +686,9 @@ export default class DynamicIslandExtension extends Extension {
         this._tweaks = null;
         this._otp?.destroy();
         this._otp = null;
+        // Kills the voice agent (and any claude/whisper it runs) and removes its shortcut.
+        this._voice?.destroy();
+        this._voice = null;
         this._tasks?.destroy();
         this._tasks = null;
         this._osd?.destroy();

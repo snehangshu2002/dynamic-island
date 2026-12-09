@@ -11,6 +11,7 @@ export const Priority = Object.freeze({
     NOTIFICATION: 28,
     OSD: 30,
     TASK_FINISHED: 40,
+    VOICE: 45, // the user asked for it
     OTP: 50,
 });
 

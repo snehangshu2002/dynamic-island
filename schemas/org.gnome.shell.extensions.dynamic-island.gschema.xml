@@ -242,6 +242,22 @@
       <default><![CDATA[['<Super>i']]]></default>
       <summary>Keyboard shortcut that toggles AI chat</summary>
     </key>
+    <key name="enable-voice-agent" type="b">
+      <default>false</default>
+      <summary>Voice agent: speak a request, Claude Code does it (needs tools/voice-setup.sh)</summary>
+    </key>
+    <key name="voice-shortcut" type="as">
+      <default><![CDATA[['<Super><Alt>space']]]></default>
+      <summary>Keyboard shortcut that starts/stops listening (and cancels while it works)</summary>
+    </key>
+    <key name="voice-speak-replies" type="b">
+      <default>true</default>
+      <summary>Read English and Hindi replies aloud with Piper</summary>
+    </key>
+    <key name="voice-model-dir" type="s">
+      <default>''</default>
+      <summary>Folder made by tools/voice-setup.sh; empty means ~/.local/share/dynamic-island/voice</summary>
+    </key>
     <key name="enable-clipboard-history" type="b">
       <default>false</default>
       <summary>Keep the last 15 copied text snippets in memory and list them in the dashboard</summary>

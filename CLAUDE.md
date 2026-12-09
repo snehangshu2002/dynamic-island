@@ -40,6 +40,7 @@ dynamic-island@.../
 │   ├── mpris.js           # D-Bus MPRIS watcher
 │   ├── osd.js             # Intercepts Main.osdWindowManager
 │   ├── tasks.js           # D-Bus service for terminal task events
+│   ├── voice.js           # Voice agent process + shortcut (docs/voice-agent.md)
 │   ├── otp.js             # Watches notifications from GSConnect
 │   ├── sysmon.js          # /proc sampling (CPU, memory, network, disk, processes)
 │   ├── notifications.js   # Message tray list for the dashboard
@@ -55,7 +56,9 @@ dynamic-island@.../
 │   └── signals.js         # Helper for tracking/disconnecting signals
 └── tools/
     ├── shell-hook.sh      # bash/zsh hook that reports commands to the extension
-    └── ai-popup.js        # GTK4 + WebKitGTK 6 popup for Gemini / ChatGPT (separate process)
+    ├── ai-popup.js        # GTK4 + WebKitGTK 6 popup for Gemini / ChatGPT (separate process)
+    ├── voice-agent.js     # Voice: record → whisper.cpp → claude -p → Piper (separate process)
+    └── voice-setup.sh     # One-time whisper.cpp build + speech model/voice download
 ```
 
 **Core rule:** providers emit activities and the island renders them. A provider never touches UI; a view never talks to D-Bus.
@@ -149,6 +152,8 @@ On Wayland the main session can't reload extensions without logging out, so alwa
 - Extras (2026-12-09): on the user's request the island also gets, beyond the MVP list: a pointer-tracking mascot bot in the idle pill (on by default), AI chat (Gemini/ChatGPT web popup in its own process with no API key by default; local `gemini`/`ollama` CLI or an optional stored API key inside the AI tab; Super+I toggles it), and opt-in dashboard widgets: clipboard history (memory only, OTPs never kept), scratchpad, weather (Open-Meteo, network only when turned on). This overrides "AI assistant" and "weather" being out of scope. AI prompts/replies and clipboard/notes text are never logged. The idle pill now defaults to mascot + date + time (2026-12-09, user's choice); time + CPU + RAM and time-only stay as options. Default mascot: a walking pixel critter. The mascot polls the pointer every 45 ms while on screen, an agreed exception to the no-per-frame-animation rule.
 
 - Banner takeover (2026-12-09): whether the island or GNOME shows a notification's banner is decided once, when it arrives. The screenshot UI no longer blocks the island's peek; only peek off, a real fullscreen window, a hidden island or something more important on it leave the banner to GNOME. CRITICAL notifications always use GNOME's banner.
+
+- Voice agent (2026-12-09): on the user's request, a Siri-like voice agent with Claude Code (`claude -p`) as the agent; no local LLM (Ollama and VoiceStudio were dropped as too heavy). Super+Alt+Space toggles listening; whisper.cpp small (multilingual: English, Hindi, Bengali) does speech-to-text; Piper speaks English/Hindi replies, other languages are shown only. It runs your own Claude Code permissions (no permission flags). It is off by default, runs as a separate process, and its only network use is Claude itself. Speech files (~0.65 GB) come from `tools/voice-setup.sh`, never from the extension. Design: `docs/voice-agent.md`.
 
 ## Open decisions
 

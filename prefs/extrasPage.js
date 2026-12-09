@@ -78,6 +78,23 @@ export function buildExtrasPage(settings) {
         return row;
     };
 
+    // Accelerator entry for an 'as' key; invalid text snaps back to the stored value.
+    const addShortcut = (grp, key, title) => {
+        const row = new Adw.EntryRow({title, use_markup: false, show_apply_button: true});
+        const sync = () => (row.text = settings.get_strv(key)[0] ?? '');
+        sync();
+        const id = settings.connect(`changed::${key}`, sync);
+        row.connect('destroy', () => settings.disconnect(id));
+        row.connect('apply', () => {
+            const text = row.text.trim();
+            if (text === '' || Gtk.accelerator_parse(text)[0])
+                settings.set_strv(key, text ? [text] : []);
+            else
+                sync();
+        });
+        grp.add(row);
+    };
+
     const mascot = group('Mascot Bot', 'A small companion in the idle island. Its eyes follow the pointer; click it to open AI chat.');
     addSwitch(mascot, 'mascot-enabled', 'Show the mascot');
     addCombo(mascot, 'mascot-shape', 'Shape', null, SHAPES);
@@ -89,19 +106,13 @@ export function buildExtrasPage(settings) {
     addCombo(ai, 'ai-backend', 'Backend', null, BACKENDS);
     addCombo(ai, 'ai-web-service', 'Web popout opens', null, SERVICES);
     addEntry(ai, 'ai-ollama-model', 'Ollama model');
-    const shortcut = new Adw.EntryRow({title: 'Shortcut (e.g. <Super>i)', use_markup: false, show_apply_button: true});
-    const syncShortcut = () => (shortcut.text = settings.get_strv('ai-shortcut')[0] ?? '');
-    syncShortcut();
-    const sid = settings.connect('changed::ai-shortcut', syncShortcut);
-    shortcut.connect('destroy', () => settings.disconnect(sid));
-    shortcut.connect('apply', () => {
-        const text = shortcut.text.trim();
-        if (text === '' || Gtk.accelerator_parse(text)[0])
-            settings.set_strv('ai-shortcut', text ? [text] : []);
-        else
-            syncShortcut();
-    });
-    ai.add(shortcut);
+    addShortcut(ai, 'ai-shortcut', 'Shortcut (e.g. <Super>i)');
+
+    const voice = group('Voice Agent', 'Press the shortcut, speak (English, Hindi or Bengali), press it again. Claude Code does the work with your own Claude Code permissions; the reply shows here and is read aloud. Run tools/voice-setup.sh once first.');
+    addSwitch(voice, 'enable-voice-agent', 'Voice agent');
+    addShortcut(voice, 'voice-shortcut', 'Shortcut (e.g. <Super><Alt>space)');
+    addSwitch(voice, 'voice-speak-replies', 'Speak replies', 'English and Hindi; other languages are shown only');
+    addEntry(voice, 'voice-model-dir', 'Voice files folder (empty = default)');
 
     const keys = group('AI API keys (optional)', 'Only for the API key backend. Stored in dconf as plain text; leave empty to never use them.');
     addEntry(keys, 'ai-gemini-api-key', 'Gemini API key', true);
