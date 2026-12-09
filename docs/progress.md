@@ -25,7 +25,10 @@ Legend: `[x]` done and verified in nested session · `[ ]` not done · `[~]` blo
 
 ## Step 5 — OTP copy (GSConnect)
 - [x] 5a `providers/otp.js` — watches `Main.messageTray` `source-added` + existing `getSources()` (GNOME 46 `ui/messageTray.js`), and each GSConnect source's `notification-added`. GSConnect source = `_appId` or `policy.id` equal to `org.gnome.Shell.Extensions.GSConnect` (how GSConnect's own `shell/notification.js` and GNOME 46 `ui/notificationDaemon.js` identify it; `_appId` is private, so recheck on each GNOME bump). `extractOtp()` needs an OTP-ish keyword, takes 4–8 digits or a 3+3 split code, skips amounts/decimals, picks the candidate nearest a keyword. Pushes an `otp` activity (priority OTP, 30 s); never logs text or codes. No GSConnect → no matching source → nothing happens. GNOME's own notification is left alone. Verified with `t_otp.sh` + `fake_notify.py` (direct `org.gtk.Notifications.AddNotification` as GSConnect's app id): bank SMS, split code, `G-` code, amount skipped, no-keyword ignored, other app ignored, updated notification id, disable/enable keeps watching the existing source, 7 parser edge cases; test output and shell log contain no codes
-- [ ] 5b `ui/views/otpView.js` — show code, one-click copy, clear clipboard after timeout if unchanged
+- [x] 5b `ui/views/otpView.js` — auto-expands to 320×72: "Code from <app>", the code as one big tap-to-copy button, ✕ to dismiss. Copy → `St.Clipboard` CLIPBOARD, ✓ for 1.2 s, then the island is handed back. After `otp-clipboard-clear-sec` (default 60, 0 = never) the clipboard is emptied only if it still holds that code; on disable (e.g. screen lock) a pending clear happens immediately. Verified with `t_otpview.sh` (fake GSConnect notifications; prints only true/false): shows code, copy puts it on the clipboard, auto-dismiss, cleared after 2 s, untouched if the user copied something else, ✕ dismisses without copying, OTP outranks a running task which then returns, 0 keeps it, disable with pending clear wipes it, re-enable works; no codes in the shell log
+
+## Status
+All five MVP steps implemented and verified in a nested GNOME Shell 46 session (2026-12-09). Full run of all 12 `tests/nested/t_*.sh`: every test reached ACTIVE, no JS errors/warnings from the extension except the deliberate safeguard warning in `t_osd.sh`. Everything under "Needs manual check" is still unverified.
 
 ## How to test
 `tests/nested/run.sh tests/nested/<test>.sh` starts a throwaway nested shell with temporary
@@ -48,6 +51,8 @@ Not verifiable from the automated nested session; none of these are marked as pa
 - [ ] Task view look: spinner renders (light/dark asset), monospace command ellipsizes, ✓/✗ colours
 - [ ] Shell hook in a real terminal (GNOME Terminal/Ptyxis/kitty) for bash and zsh: prompt latency unchanged, no stray output, works alongside oh-my-zsh/starship/bash-preexec (bash: hook steps aside if a DEBUG trap exists)
 - [ ] `island run` with Ctrl-C on a real terminal: command stops, failure flash shows exit 130, wrapper exits 130
+- [ ] OTP view look: code size/letter-spacing, hover on the code, ✓ colour, ✕ placement
+- [ ] Paste after copy in real apps (browser, GTK, Electron, XWayland) gets the code; the auto-clear empties it there too
 - [ ] Real phone OTPs through GSConnect (bank, Google, app sign-in, non-English SMS) are detected, and no false positives from everyday messages over a few days
 - [ ] Real volume keys / brightness keys / caps lock produce the expected island vs GNOME OSD (tests call `show()` and `ShowOSD` directly)
 - [ ] MPRIS with real players (Firefox, Spotify, Rhythmbox): metadata/art URL formats and multiple browser tabs

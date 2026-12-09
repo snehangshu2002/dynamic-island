@@ -156,3 +156,52 @@
 .di-task-failure .di-task-status {
     color: #ff453a;
 }
+
+.di-otp {
+    spacing: 8px;
+}
+
+.di-otp-origin {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.85em;
+}
+
+.di-otp-copy {
+    border-radius: 10px;
+    padding: 2px 6px;
+    margin-left: -6px;
+}
+
+.di-otp-copy:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.di-otp-copy-box {
+    spacing: 10px;
+}
+
+.di-otp-code {
+    font-family: monospace;
+    font-size: 1.6em;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: #fff;
+}
+
+.di-otp-copy-icon {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.di-otp:copied .di-otp-copy-icon {
+    color: #30d158;
+}
+
+.di-otp-close {
+    color: rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    padding: 4px;
+}
+
+.di-otp-close:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+}

@@ -8,6 +8,7 @@ import {Island} from './ui/island.js';
 import {MediaView} from './ui/views/mediaView.js';
 import {OsdView} from './ui/views/osdView.js';
 import {TaskView} from './ui/views/taskView.js';
+import {OtpView} from './ui/views/otpView.js';
 import {MprisProvider} from './providers/mpris.js';
 import {OsdProvider} from './providers/osd.js';
 import {TasksProvider} from './providers/tasks.js';
@@ -33,6 +34,10 @@ export default class DynamicIslandExtension extends Extension {
             }),
             osd: new OsdView(),
             task: new TaskView(),
+            otp: new OtpView({
+                dismiss: () => this._otp?.dismiss(),
+                clearAfterSec: () => this._settings?.get_int('otp-clipboard-clear-sec') ?? 0,
+            }),
         };
 
         this._signals.connect(this._island, 'button-press-event', () => this._onIslandClicked());
