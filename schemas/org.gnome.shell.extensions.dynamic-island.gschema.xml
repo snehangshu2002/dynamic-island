@@ -35,5 +35,21 @@
       <default>false</default>
       <summary>Fade the island out when there is nothing to show</summary>
     </key>
+    <key name="alert-lock-keys" type="b">
+      <default>true</default>
+      <summary>Show Caps Lock and Num Lock changes</summary>
+    </key>
+    <key name="alert-dnd" type="b">
+      <default>true</default>
+      <summary>Show when Do Not Disturb is turned on or off</summary>
+    </key>
+    <key name="alert-power" type="b">
+      <default>true</default>
+      <summary>Show charger plugged/unplugged, fully charged and low battery</summary>
+    </key>
+    <key name="alert-removable" type="b">
+      <default>true</default>
+      <summary>Show when a USB drive or SD card is connected or removed</summary>
+    </key>
   </schema>
 </schemalist>

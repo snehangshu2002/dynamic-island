@@ -58,7 +58,7 @@ Each provider pushes an activity object to `activityQueue`:
 { id, source, priority, view, data, timeoutMs, sticky }
 ```
 
-Priority (high → low): OTP > task finished > OSD > task running > media. Higher priority temporarily interrupts lower and then gives control back. Only one expanded activity at a time; others can show as a small indicator in the collapsed pill.
+Priority (high → low): OTP > task finished > OSD > system alert (lock keys, Do Not Disturb, power, removable drive) > task running > media. Higher priority temporarily interrupts lower and then gives control back. Only one expanded activity at a time; others can show as a small indicator in the collapsed pill.
 
 ### Developer task alerts design
 

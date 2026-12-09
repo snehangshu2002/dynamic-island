@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 export const Priority = Object.freeze({
     MEDIA: 10,
     TASK_RUNNING: 20,
+    ALERT: 25,
     OSD: 30,
     TASK_FINISHED: 40,
     OTP: 50,

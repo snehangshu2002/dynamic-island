@@ -210,3 +210,29 @@
 .di-otp-close:hover {
     background-color: rgba(255, 255, 255, 0.15);
 }
+
+.di-alert {
+    spacing: 10px;
+}
+
+.di-alert-icon {
+    color: #fff;
+}
+
+.di-alert-title {
+    font-weight: bold;
+}
+
+.di-alert-detail {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.9em;
+    font-feature-settings: "tnum";
+}
+
+.di-alert-good .di-alert-icon {
+    color: #30d158;
+}
+
+.di-alert-warn .di-alert-icon {
+    color: #ff9f0a;
+}

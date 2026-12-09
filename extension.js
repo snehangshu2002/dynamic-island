@@ -9,10 +9,15 @@ import {MediaView} from './ui/views/mediaView.js';
 import {OsdView} from './ui/views/osdView.js';
 import {TaskView} from './ui/views/taskView.js';
 import {OtpView} from './ui/views/otpView.js';
+import {AlertView} from './ui/views/alertView.js';
 import {MprisProvider} from './providers/mpris.js';
 import {OsdProvider} from './providers/osd.js';
 import {TasksProvider} from './providers/tasks.js';
 import {OtpProvider} from './providers/otp.js';
+import {LockKeysProvider} from './providers/lockKeys.js';
+import {DndProvider} from './providers/dnd.js';
+import {PowerProvider} from './providers/power.js';
+import {RemovableProvider} from './providers/removable.js';
 
 // Pointer leaving the island briefly (e.g. while it reshapes) shouldn't snap it shut.
 const HOVER_LEAVE_MS = 250;
@@ -45,6 +50,7 @@ export default class DynamicIslandExtension extends Extension {
                 },
             }),
             osd: new OsdView(),
+            alert: new AlertView(),
             task: new TaskView(),
             otp: new OtpView({
                 dismiss: () => this._otp?.dismiss(),
@@ -68,6 +74,12 @@ export default class DynamicIslandExtension extends Extension {
         });
         this._tasks = new TasksProvider(this._queue, this._settings);
         this._otp = new OtpProvider(this._queue);
+        this._alertProviders = [
+            new LockKeysProvider(this._queue, this._settings),
+            new DndProvider(this._queue, this._settings),
+            new PowerProvider(this._queue, this._settings),
+            new RemovableProvider(this._queue, this._settings),
+        ];
         this._applyState();
     }
 
@@ -195,6 +207,8 @@ export default class DynamicIslandExtension extends Extension {
 
     disable() {
         // Providers first: they remove their activities from the queue on the way out.
+        this._alertProviders?.forEach(p => p.destroy());
+        this._alertProviders = null;
         this._otp?.destroy();
         this._otp = null;
         this._tasks?.destroy();

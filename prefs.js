@@ -18,8 +18,10 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         const page = new Adw.PreferencesPage();
         const group = new Adw.PreferencesGroup({title: 'General'});
         const look = new Adw.PreferencesGroup({title: 'Behaviour'});
+        const alerts = new Adw.PreferencesGroup({title: 'System alerts'});
         page.add(group);
         page.add(look);
+        page.add(alerts);
 
         const addSpin = (key, title, subtitle, max) => {
             const row = new Adw.SpinRow({
@@ -31,10 +33,10 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
             group.add(row);
         };
 
-        const addSwitch = (key, title, subtitle) => {
+        const addSwitch = (key, title, subtitle, target = look) => {
             const row = new Adw.SwitchRow({title, subtitle});
             settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
-            look.add(row);
+            target.add(row);
         };
 
         addSpin('top-margin', 'Top margin', 'Pixels from the top of the screen', 64);
@@ -60,6 +62,11 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
 
         addSwitch('expand-on-hover', 'Expand on hover', 'Show details while the pointer is over the island');
         addSwitch('auto-hide-idle', 'Hide when idle', 'Fade the island out when there is nothing to show');
+
+        addSwitch('alert-lock-keys', 'Caps Lock and Num Lock', 'When either is turned on or off', alerts);
+        addSwitch('alert-dnd', 'Do Not Disturb', 'When it is turned on or off', alerts);
+        addSwitch('alert-power', 'Battery and charger', 'Charger plugged or unplugged, fully charged, battery at 20% and 10%', alerts);
+        addSwitch('alert-removable', 'USB drives and SD cards', 'When one is connected or removed', alerts);
 
         window.add(page);
     }
