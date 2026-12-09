@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Shell from 'gi://Shell';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -40,6 +41,7 @@ export default class DynamicIslandExtension extends Extension {
         this._hoverExpanded = false;
         this._hoverLeaveId = 0;
         this._pinned = false;
+        this._grab = null;
 
         // Views reach providers only through these callbacks, so they stay free of D-Bus.
         this._views = {
@@ -74,7 +76,7 @@ export default class DynamicIslandExtension extends Extension {
         this._signals.connect(this._island, 'button-press-event', (_a, event) => this._onIslandClicked(event));
         this._signals.connect(this._island, 'notify::hover', () => this._onHoverChanged());
         this._signals.connect(this._queue, 'changed', () => this._onQueueChanged());
-        this._signals.connect(global.stage, 'captured-event', (_s, event) => this._onStageEvent(event));
+        this._signals.connect(this._island, 'captured-event', (_a, event) => this._onGrabbedEvent(event));
         for (const key of ['expand-on-hover', 'auto-hide-idle'])
             this._signals.connect(this._settings, `changed::${key}`, () => this._onHoverChanged());
 
@@ -114,8 +116,11 @@ export default class DynamicIslandExtension extends Extension {
     _secondary(primary) {
         if (!primary)
             return null;
+        // The idle dashboard is what the island shows when nothing else is going on, so it
+        // never gets a pill of its own beside another activity: two pills read as two islands.
         return this._queue.all.find(a =>
-            a.view !== primary.view && this._views[a.view]?.compactActor) ?? null;
+            a.view !== primary.view && this._views[a.view]?.compactActor &&
+            a.priority !== Priority.IDLE) ?? null;
     }
 
     _onQueueChanged() {
@@ -169,7 +174,7 @@ export default class DynamicIslandExtension extends Extension {
         if (!view || view.autoExpand)
             return Clutter.EVENT_PROPAGATE;
         // A dashboard is used, not glanced at: clicking its graphs or calendar must not close
-        // it. It closes from outside instead (_onStageEvent).
+        // it. It closes from outside instead (_onGrabbedEvent).
         if (view.stayOpenOnClick && this._userExpanded)
             return Clutter.EVENT_STOP;
         this._userExpanded = !this._userExpanded;
@@ -177,19 +182,42 @@ export default class DynamicIslandExtension extends Extension {
         return Clutter.EVENT_STOP;
     }
 
-    // Clicking anywhere outside the island closes details the user opened. Never eats the
-    // click. A tray icon's menu (opened from the dashboard) handles its own clicks.
-    _onStageEvent(event) {
-        if (!this._userExpanded || event.type() !== Clutter.EventType.BUTTON_PRESS)
+    // While the user has the island open it holds a modal grab, like GNOME's own popup menus
+    // (GNOME 46 popupMenu.js). Without it a click on an already-focused app window goes
+    // straight to the client and the island never hears about it. The outside click is
+    // eaten, as with any shell popup; Escape closes too.
+    _syncGrab() {
+        const want = this._userExpanded && !this._pinned && Boolean(this._activeView);
+        if (want && !this._grab) {
+            this._grab = Main.pushModal(this._island, {actionMode: Shell.ActionMode.POPUP});
+        } else if (!want && this._grab) {
+            const grab = this._grab;
+            this._grab = null;
+            Main.popModal(grab);
+        }
+    }
+
+    _onGrabbedEvent(event) {
+        if (!this._grab)
             return Clutter.EVENT_PROPAGATE;
-        const target = global.stage.get_event_actor(event);
-        const island = this._island;
-        if (!island || island.contains(target) || island.secondaryActor?.contains(target) ||
-            Main.panel.menuManager.activeMenu)
+        const type = event.type();
+        const escape = type === Clutter.EventType.KEY_PRESS &&
+            event.get_key_symbol() === Clutter.KEY_Escape;
+        const press = type === Clutter.EventType.BUTTON_PRESS ||
+            type === Clutter.EventType.TOUCH_BEGIN;
+        if (!escape && !press)
             return Clutter.EVENT_PROPAGATE;
+        if (press) {
+            const target = global.stage.get_event_actor(event);
+            const island = this._island;
+            if (island.contains(target) || island.secondaryActor?.contains(target))
+                return Clutter.EVENT_PROPAGATE;
+        }
         this._userExpanded = false;
         this._applyState();
-        return Clutter.EVENT_PROPAGATE;
+        // Stop it: under the grab an outside press is delivered to the island itself, and
+        // letting it bubble would reopen it through _onIslandClicked.
+        return Clutter.EVENT_STOP;
     }
 
     _setPinned(pinned) {
@@ -244,6 +272,7 @@ export default class DynamicIslandExtension extends Extension {
             island.expand(view.expandedSize);
         else
             island.collapse(view.compactSize);
+        this._syncGrab();
     }
 
     disable() {
@@ -265,6 +294,11 @@ export default class DynamicIslandExtension extends Extension {
         this._signals?.destroy();
         this._signals = null;
         this._hoverLeaveId = 0;
+        this._userExpanded = false;
+        if (this._grab) {
+            Main.popModal(this._grab);
+            this._grab = null;
+        }
         this._island?.setContent(null);
         this._island?.setSecondary(null);
         for (const view of Object.values(this._views ?? {}))

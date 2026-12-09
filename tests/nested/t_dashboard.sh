@@ -1,5 +1,5 @@
 # Dashboard wired into the island: idle pill, real clicks open/keep/close it, System tab turns
-# on detailed sampling, tray icons move in and back, clock hides, split pill with media,
+# on detailed sampling, tray icons move in and back, clock hides, no dashboard pill beside media,
 # disable with icons in the tray puts them back alive.
 U=$UUID
 X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island; const v=e._views?.dashboard;'
@@ -39,9 +39,9 @@ echo "-- hide clock"
 ev "$X e._settings.set_boolean('tweak-hide-clock', true); 'ok'" >/dev/null; sleep 0.3
 ev "String(Main.panel.statusArea.dateMenu.container.visible)"
 
-echo "-- media playing: media takes the island, dashboard pill sits beside it"
+echo "-- media playing: media takes the island, no dashboard pill beside it (expect sec:false, splitShown:false)"
 python3 "$HERE/fake_mpris.py" alpha "Song A" Playing > $T/alpha.log 2>&1 & A=$!
-sleep 6.5; ev "$X JSON.stringify({main:e._displayed()?.view, sec: i.secondaryContent === v.compactActor})"
+sleep 6.5; ev "$X JSON.stringify({main:e._displayed()?.view, sec: i.secondaryContent === v.compactActor, splitShown: i.secondaryActor.shown})"
 kill $A; sleep 1.5; ev "$state"
 
 echo "-- disable with icons in the tray: they go back to the top bar, alive"
