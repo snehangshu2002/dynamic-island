@@ -8,6 +8,7 @@ import {AudioVisualizer} from './visualizer.js';
 
 const EXPANDED_ART_SIZE = 48;
 const COMPACT_ART_SIZE = 20;
+const BADGE_ART_SIZE = 22;
 const FALLBACK_ICON = 'audio-x-generic-symbolic';
 const PEEK_MS = 5000;
 // Feeds of short videos change "track" every few seconds; peeking on each would never stop.
@@ -28,7 +29,8 @@ function escapeCssUrl(url) {
 export class MediaView {
     constructor(actions) {
         this.expandedSize = [340, 136];
-        this.compactSize = [160, 32];
+        this.compactSize = [132, 32];
+        this.badgeSize = [34, 34];
 
         this._actions = actions;
         this._data = null;
@@ -44,6 +46,7 @@ export class MediaView {
         this._tintColor = null;
 
         this._buildCompact();
+        this._buildBadge();
         this._buildExpanded();
     }
 
@@ -96,6 +99,16 @@ export class MediaView {
         this._compactViz = new AudioVisualizer({x_expand: true, x_align: Clutter.ActorAlign.END});
         this.compactActor.add_child(this._compactArt);
         this.compactActor.add_child(this._compactViz);
+    }
+
+    _buildBadge() {
+        this.badgeActor = new St.Bin({
+            style_class: 'di-media-badge',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        [this._badgeArt, this._badgeFallback] = this._makeArtBox('di-media-badge-art', BADGE_ART_SIZE, 14);
+        this.badgeActor.set_child(this._badgeArt);
     }
 
     _buildExpanded() {
@@ -272,6 +285,7 @@ export class MediaView {
             this._artUrl = data.artUrl;
             this._setArtImage(this._art, this._artFallback, data.artUrl);
             this._setArtImage(this._compactArt, this._compactFallback, data.artUrl);
+            this._setArtImage(this._badgeArt, this._badgeFallback, data.artUrl);
             // Clear first so a slow load never leaves the previous cover's colour behind.
             this._applyTint(null);
             this._tint.load(data.artUrl, color => this._applyTint(color));
@@ -394,5 +408,6 @@ export class MediaView {
         this.setExpanded(false);
         this.actor.destroy();
         this.compactActor.destroy();
+        this.badgeActor.destroy();
     }
 }

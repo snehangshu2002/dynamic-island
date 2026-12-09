@@ -27,7 +27,9 @@ export class TaskView {
         this._data = null;
         this._tickId = 0;
         this._active = false;
+        this.badgeSize = [34, 34];
         this._buildCompact();
+        this._buildBadge();
         this._buildExpanded();
     }
 
@@ -60,6 +62,16 @@ export class TaskView {
         });
         this.compactActor.add_child(this._compactSpinner);
         this.compactActor.add_child(this._compactElapsed);
+    }
+
+    _buildBadge() {
+        this.badgeActor = new St.Bin({
+            style_class: 'di-task-badge',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._badgeSpinner = new Animation.Spinner(SPINNER_SIZE, {animate: false});
+        this.badgeActor.set_child(this._badgeSpinner);
     }
 
     _buildExpanded() {
@@ -125,6 +137,7 @@ export class TaskView {
         if (tick && !this._tickId) {
             this._spinner.play();
             this._compactSpinner.play();
+            this._badgeSpinner.play();
             this._tickId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
                 this._updateElapsed();
                 return GLib.SOURCE_CONTINUE;
@@ -134,6 +147,7 @@ export class TaskView {
             this._tickId = 0;
             this._spinner.stop();
             this._compactSpinner.stop();
+            this._badgeSpinner.stop();
         }
         if (this._running)
             this._updateElapsed();
@@ -155,8 +169,10 @@ export class TaskView {
         }
         // The status icon/spinner may be detached from the bin; destroy both explicitly.
         this._spinner.destroy();
+        this._badgeSpinner.destroy();
         this._statusIcon.destroy();
         this.actor.destroy();
         this.compactActor.destroy();
+        this.badgeActor.destroy();
     }
 }

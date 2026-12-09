@@ -10,15 +10,18 @@ ev "$X e._settings.set_int('task-threshold-sec', 1); 'ok'"
 
 echo "-- 9: idle island passes clicks through"; ev "$state"
 
-echo "-- 1: media compact, then running task takes main pill, media goes to the split pill"
+echo "-- 1: notch mode keeps a single surface (no split pill); pill mode shows 34x34 circular badge with 8px gap"
 python3 "$HERE/fake_mpris.py" alpha "Song A" Playing > $T/alpha.log 2>&1 & A=$!
 sleep 6.5; ev "$state"
-call Start t1 "cargo build"; sleep 1.2; ev "$state"
-ev "$X JSON.stringify({secHoldsMedia: i.secondaryContent === e._views.media.compactActor, mainHoldsTask: i.content === e._views.task.compactActor})"
-echo "-- 1: OSD on top -> task moves to the split pill and keeps ticking"
+call Start t1 "cargo build"; sleep 1.2
+echo "notch mode (expect splitShown:false):"; ev "$state"
+ev "$X e._settings.set_string('island-style', 'pill'); 'ok'" >/dev/null; sleep 0.5
+echo "pill mode collapsed (expect splitShown:true, splitW:34, gap:8):"; ev "$state"
+ev "$X JSON.stringify({secHoldsMediaBadge: i.secondaryContent === e._views.media.badgeActor, mainHoldsTask: i.content === e._views.task.compactActor})"
+echo "-- 1: OSD expanded on top -> split pill hides immediately"
 ev "$X Main.osdWindowManager.show(-1, new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.5, 1); 'ok'"; sleep 0.6
-ev "$state"; ev "$X JSON.stringify({taskInSplit: i.secondaryContent === e._views.task.compactActor, tick: e._views.task._tickId > 0})"
-sleep 2; echo "-- OSD gone: task back in main, media in split"; ev "$state"
+ev "$state"
+sleep 2; echo "-- OSD gone: task back in main, media badge back in split"; ev "$state"
 
 echo "-- 2+4: grow faster than shrink (default), then snappy"
 ev "$X e._settings.set_string('animation-style','default'); e._onIslandClicked(null); JSON.stringify([i.get_transition('width')?.duration ?? null, i.get_transition('width')?.progress_mode ?? null])"
@@ -65,4 +68,5 @@ call Start t3 "long"; sleep 1.2; ev "$state"; ev "$count"
 gnome-extensions disable $U; sleep 0.5; ev "$count"
 gnome-extensions enable $U; wait_active; sleep 1; ev "$count"
 for n in 1 2 3; do gnome-extensions disable $U; gnome-extensions enable $U; done; sleep 1; ev "$count"
+ev "$X e._settings.reset('island-style'); 'ok'" >/dev/null
 kill $B

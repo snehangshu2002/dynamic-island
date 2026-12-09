@@ -9,6 +9,7 @@ const MPRIS_PATH = '/org/mpris/MediaPlayer2';
 const PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
 const ROOT_IFACE = 'org.mpris.MediaPlayer2';
 const ACTIVITY_ID = 'media';
+const PAUSED_GRACE_MS = 10000;
 
 // Watches MPRIS players on the session bus and pushes one 'media' activity for the
 // player the island should show. No UI here: views call the control methods below.
@@ -17,6 +18,9 @@ export class MprisProvider {
         this._queue = queue;
         this._players = new Map(); // busName -> {proxy, identity, lastPlayed, signalId}
         this._preferred = null;
+        this._graceId = 0;
+        this._graceExpired = false;
+        this._graceBus = null;
         this._cancellable = new Gio.Cancellable();
         this._bus = Gio.DBus.session;
 
@@ -103,6 +107,11 @@ export class MprisProvider {
         this._players.delete(busName);
         if (this._preferred === busName)
             this._preferred = null;
+        if (this._graceBus === busName || this._players.size === 0) {
+            this._cancelGrace();
+            this._graceBus = null;
+            this._graceExpired = false;
+        }
         this._update();
     }
 
@@ -112,8 +121,31 @@ export class MprisProvider {
             entry.lastPlayed = GLib.get_monotonic_time();
             // A player that starts playing takes over, like the panel's media widget does.
             this._preferred = null;
+            this._graceExpired = false;
+            this._cancelGrace();
         }
         this._update();
+    }
+
+    _cancelGrace() {
+        if (this._graceId) {
+            GLib.source_remove(this._graceId);
+            this._graceId = 0;
+        }
+    }
+
+    _startGrace(busName) {
+        if (this._graceId && this._graceBus === busName)
+            return;
+        this._cancelGrace();
+        this._graceBus = busName;
+        this._graceExpired = false;
+        this._graceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PAUSED_GRACE_MS, () => {
+            this._graceId = 0;
+            this._graceExpired = true;
+            this._update();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _status(entry) {
@@ -165,8 +197,26 @@ export class MprisProvider {
     _update() {
         const busName = this._pickPlayer();
         if (!busName) {
+            this._cancelGrace();
+            this._graceBus = null;
+            this._graceExpired = false;
             this._queue.remove(ACTIVITY_ID);
             return;
+        }
+        const entry = this._players.get(busName);
+        const playing = this._status(entry) === 'Playing';
+        if (playing) {
+            this._cancelGrace();
+            this._graceBus = null;
+            this._graceExpired = false;
+        } else {
+            if (this._graceBus !== busName)
+                this._graceExpired = false;
+            if (this._graceExpired) {
+                this._queue.remove(ACTIVITY_ID);
+                return;
+            }
+            this._startGrace(busName);
         }
         this._queue.push({
             id: ACTIVITY_ID,
@@ -253,6 +303,7 @@ export class MprisProvider {
     }
 
     destroy() {
+        this._cancelGrace();
         this._cancellable.cancel();
         this._bus.signal_unsubscribe(this._nameOwnerId);
         for (const entry of this._players.values()) {

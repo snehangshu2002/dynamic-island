@@ -11,7 +11,7 @@ import {SplitPill} from './splitPill.js';
 
 const IDLE_SIZE = [120, 32];
 const EXPANDED_SIZE = [360, 84];
-const SPLIT_GAP = 12;
+const SPLIT_GAP = 8;
 const NUDGE_PX = 6;
 const HIDE_MS = 250;
 const CONTENT_RISE_PX = 4;

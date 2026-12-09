@@ -91,8 +91,10 @@ export class NotifBannerView {
         else
             this._icon.icon_name = FALLBACK_ICON;
 
-        this._app.text = data?.app ?? '';
-        this._app.visible = Boolean(data?.app);
+        const app = (data?.app ?? '').trim();
+        const title = (data?.title ?? '').trim();
+        this._app.text = app;
+        this._app.visible = Boolean(app) && app.toLowerCase() !== title.toLowerCase();
         this._title.text = data?.title ?? '';
         this._body.text = data?.body ?? '';
         this._body.visible = Boolean(data?.body);

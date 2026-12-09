@@ -115,6 +115,7 @@ export default class DynamicIslandExtension extends Extension {
         this._signals.connect(this._island, 'captured-event', (_a, event) => this._onGrabbedEvent(event));
         this._signals.connect(this._settings, 'changed::expand-on-hover', () => this._onHoverChanged());
         this._signals.connect(this._settings, 'changed::auto-hide-idle', () => this._applyState());
+        this._signals.connect(this._settings, 'changed::island-style', () => this._applyState());
         this._signals.connect(this._settings, 'changed::enable-file-shelf', () =>
             this._views?.dashboard?.setShelfEnabled(this._settings.get_boolean('enable-file-shelf')));
         this._signals.connect(this._settings, 'changed::monitor-mode', () => this._syncMirrors());
@@ -286,17 +287,25 @@ export default class DynamicIslandExtension extends Extension {
         return this._pager?.displayed() ?? null;
     }
 
-    _secondary(primary) {
-        if (!primary)
+    _secondary(primary, expanded = false) {
+        if (!primary || expanded)
             return null;
-        // Hide other swappable pages when user explicitly paged between activities, EXCEPT
-        // when Dashboard is open (so Media/Timer can sit in the split pill alongside it).
-        const swappedAway = this._pager.picking && primary.priority !== Priority.IDLE
+        // Notch mode is always one unified surface; SplitPill only appears in Pill mode.
+        if (this._settings?.get_string('island-style') !== 'pill')
+            return null;
+        // SplitPill only pairs two collapsed live activities (never beside idle Dashboard).
+        if (primary.priority <= Priority.IDLE)
+            return null;
+        const swappedAway = this._pager.picking
             ? new Set(this._pager.pages().map(a => a.id))
             : null;
-        return this._queue.all.find(a =>
-            a.view !== primary.view && this._views[a.view]?.compactActor &&
-            a.priority !== Priority.IDLE && !swappedAway?.has(a.id)) ?? null;
+        return this._queue.all.find(a => {
+            const v = this._views[a.view];
+            return a.view !== primary.view &&
+                a.priority > Priority.IDLE &&
+                (v?.badgeActor || v?.compactActor) &&
+                !swappedAway?.has(a.id);
+        }) ?? null;
     }
 
     _openDashboard(tabId = null) {
@@ -314,7 +323,7 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     _onSplitClicked() {
-        const sec = this._secondary(this._displayed());
+        const sec = this._secondary(this._displayed(), this._isExpanded());
         if (!sec || !this._pager?.select(sec.id))
             return;
         this._swapping = true;
@@ -328,14 +337,12 @@ export default class DynamicIslandExtension extends Extension {
     _onQueueChanged() {
         this._pager.sync();
         const primary = this._displayed();
-        const secondary = this._secondary(primary);
         const view = primary ? this._views[primary.view] : null;
-        const secView = secondary ? this._views[secondary.view] : null;
 
         if (view !== this._activeView) {
             const old = this._activeView;
             old?.setExpanded(false);
-            if (old !== secView)
+            if (old !== this._secondaryView)
                 old?.setActive?.(false);
             this._activeView = view;
             if (!this._swapping)
@@ -349,19 +356,9 @@ export default class DynamicIslandExtension extends Extension {
                 this._hoverExpanded = false;
             }
         }
-        if (secView !== this._secondaryView) {
-            if (this._secondaryView && this._secondaryView !== view)
-                this._secondaryView.setActive?.(false);
-            this._secondaryView = secView;
-        }
 
         view?.update(primary.data);
         view?.setActive?.(true);
-        if (secView) {
-            secView.update(secondary.data);
-            secView.setExpanded(false);
-            secView.setActive?.(true);
-        }
         const timerAct = this._queue.all.find(a => a.id === 'timer');
         this._views.dashboard?.setTimerState?.(timerAct?.data ?? null);
         this._updateMirrors();
@@ -553,8 +550,20 @@ export default class DynamicIslandExtension extends Extension {
         const island = this._island;
         const primary = this._displayed();
         const view = this._activeView;
-        const sec = this._secondaryView;
         const expanded = this._isExpanded();
+        const secAct = this._secondary(primary, expanded);
+        const sec = secAct ? this._views[secAct.view] : null;
+        if (sec !== this._secondaryView) {
+            if (this._secondaryView && this._secondaryView !== view)
+                this._secondaryView.setActive?.(false);
+            this._secondaryView = sec;
+        }
+        if (sec) {
+            sec.update(secAct.data);
+            sec.setExpanded(false);
+            sec.setActive?.(true);
+        }
+
         const isIdle = !primary || primary.priority === Priority.IDLE;
         const autoHide = this._settings.get_boolean('auto-hide-idle');
         const idleHidden = isIdle && !expanded && !this._edgeRevealed && autoHide;
@@ -566,14 +575,15 @@ export default class DynamicIslandExtension extends Extension {
 
         view?.setExpanded(expanded);
         const mainActor = view ? (expanded ? view.actor : view.compactActor) : null;
-        const secActor = sec?.compactActor ?? null;
+        const secActor = sec ? (sec.badgeActor ?? sec.compactActor) : null;
+        const secSize = sec ? (sec.badgeActor ? sec.badgeSize : sec.compactSize) : null;
 
         if (secActor && island.content === secActor)
             island.setContent(null);
         if (mainActor && island.secondaryContent === mainActor)
             island.setSecondary(null);
 
-        island.setSecondary(secActor, secActor ? sec.compactSize : null);
+        island.setSecondary(secActor, secActor ? secSize : null);
         island.setContent(mainActor);
         island.setGlow(view?.glow ?? null);
         const [count, index] = this._pager.position();

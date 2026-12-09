@@ -5,10 +5,10 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const FADE_MS = 220;
-const DEFAULT_HEIGHT = 32;
+const DEFAULT_HEIGHT = 34;
 
-// The small second pill beside the island that shows another activity's compact view
-// (e.g. a running task next to media). Supports an optional click handler to swap or focus.
+// The small circular second pill beside the island (Pill mode only) showing another
+// live activity's badge view (e.g. a running task next to media). Supports click to swap.
 // The Island owns its position, so both stay centred as one group.
 export const SplitPill = GObject.registerClass(
 class SplitPill extends St.Widget {
@@ -24,9 +24,11 @@ class SplitPill extends St.Widget {
             visible: false,
         });
         this._content = new St.Bin({
-            style_class: 'di-island-content',
+            style_class: 'di-island-secondary-content',
             x_expand: true,
             y_expand: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
         });
         this.add_child(this._content);
         this._shown = false;

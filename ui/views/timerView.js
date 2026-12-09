@@ -27,11 +27,13 @@ export function formatCountdown(sec) {
 export class TimerView {
     constructor(actions = {}) {
         this.compactSize = [115, 32];
+        this.badgeSize = [34, 34];
         this._actions = actions;
         this._data = null;
         this._fraction = 0;
 
         this._buildCompact();
+        this._buildBadge();
         this._buildExpanded();
     }
 
@@ -68,6 +70,23 @@ export class TimerView {
 
         this.compactActor.add_child(this._ring);
         this.compactActor.add_child(this._compactTime);
+    }
+
+    _buildBadge() {
+        this.badgeActor = new St.Bin({
+            style_class: 'di-timer-badge',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._badgeRing = new St.DrawingArea({
+            style_class: 'di-timer-ring',
+            width: RING_SIZE,
+            height: RING_SIZE,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._badgeRing.connect('repaint', () => this._drawRing(this._badgeRing));
+        this.badgeActor.set_child(this._badgeRing);
     }
 
     _buildExpanded() {
@@ -180,9 +199,9 @@ export class TimerView {
         return btn;
     }
 
-    _drawRing() {
-        const cr = this._ring.get_context();
-        const [w, h] = this._ring.get_surface_size();
+    _drawRing(area = this._ring) {
+        const cr = area.get_context();
+        const [w, h] = area.get_surface_size();
         try {
             const cx = w / 2;
             const cy = h / 2;
@@ -223,6 +242,7 @@ export class TimerView {
 
         this._compactTime.text = finished ? 'Done' : formatted;
         this._ring.queue_repaint();
+        this._badgeRing.queue_repaint();
 
         this._runningBox.visible = !finished;
         this._finishedBtn.visible = finished;
@@ -254,5 +274,6 @@ export class TimerView {
         this._actions = null;
         this.actor.destroy();
         this.compactActor.destroy();
+        this.badgeActor.destroy();
     }
 }
