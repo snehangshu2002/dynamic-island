@@ -4,12 +4,22 @@ import Gio from 'gi://Gio';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+// Same order and keys as the 'animation-style' choices in the schema.
+const ANIMATION_STYLES = [
+    ['smooth', 'Smooth'],
+    ['default', 'Default'],
+    ['bouncy', 'Bouncy'],
+    ['snappy', 'Snappy'],
+];
+
 export default class DynamicIslandPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         const page = new Adw.PreferencesPage();
         const group = new Adw.PreferencesGroup({title: 'General'});
+        const look = new Adw.PreferencesGroup({title: 'Behaviour'});
         page.add(group);
+        page.add(look);
 
         const addSpin = (key, title, subtitle, max) => {
             const row = new Adw.SpinRow({
@@ -21,9 +31,35 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
             group.add(row);
         };
 
+        const addSwitch = (key, title, subtitle) => {
+            const row = new Adw.SwitchRow({title, subtitle});
+            settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+            look.add(row);
+        };
+
         addSpin('top-margin', 'Top margin', 'Pixels from the top of the screen', 64);
         addSpin('task-threshold-sec', 'Task alert threshold', 'Seconds a command must run before it is tracked', 3600);
         addSpin('otp-clipboard-clear-sec', 'Clear OTP from clipboard', 'Seconds; 0 keeps it', 600);
+
+        const style = new Adw.ComboRow({
+            title: 'Animation style',
+            model: Gtk.StringList.new(ANIMATION_STYLES.map(([, label]) => label)),
+        });
+        const syncStyle = () => {
+            const i = ANIMATION_STYLES.findIndex(([id]) => id === settings.get_string('animation-style'));
+            style.selected = Math.max(0, i);
+        };
+        syncStyle();
+        settings.connect('changed::animation-style', syncStyle);
+        style.connect('notify::selected', () => {
+            const id = ANIMATION_STYLES[style.selected]?.[0];
+            if (id && id !== settings.get_string('animation-style'))
+                settings.set_string('animation-style', id);
+        });
+        look.add(style);
+
+        addSwitch('expand-on-hover', 'Expand on hover', 'Show details while the pointer is over the island');
+        addSwitch('auto-hide-idle', 'Hide when idle', 'Fade the island out when there is nothing to show');
 
         window.add(page);
     }

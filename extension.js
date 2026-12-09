@@ -14,6 +14,9 @@ import {OsdProvider} from './providers/osd.js';
 import {TasksProvider} from './providers/tasks.js';
 import {OtpProvider} from './providers/otp.js';
 
+// Pointer leaving the island briefly (e.g. while it reshapes) shouldn't snap it shut.
+const HOVER_LEAVE_MS = 250;
+
 export default class DynamicIslandExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
@@ -21,7 +24,11 @@ export default class DynamicIslandExtension extends Extension {
         this._queue = new ActivityQueue();
         this._island = new Island(this._settings);
         this._activeView = null;
+        this._secondaryView = null;
         this._userExpanded = false;
+        this._hoverExpanded = false;
+        this._hoverLeaveId = 0;
+        this._pinned = false;
 
         // Views reach providers only through these callbacks, so they stay free of D-Bus.
         this._views = {
@@ -31,6 +38,11 @@ export default class DynamicIslandExtension extends Extension {
                 previous: bus => this._mpris?.previous(bus),
                 getPosition: (bus, cb) => this._mpris?.getPosition(bus, cb),
                 nextPlayer: () => this._mpris?.nextPlayer(),
+                // The view's autoExpand can change on its own (track-change peek).
+                relayout: () => {
+                    if (this._island)
+                        this._applyState();
+                },
             }),
             osd: new OsdView(),
             task: new TaskView(),
@@ -40,19 +52,23 @@ export default class DynamicIslandExtension extends Extension {
             }),
         };
 
-        this._signals.connect(this._island, 'button-press-event', () => this._onIslandClicked());
+        this._signals.connect(this._island, 'button-press-event', (_a, event) => this._onIslandClicked(event));
+        this._signals.connect(this._island, 'notify::hover', () => this._onHoverChanged());
         this._signals.connect(this._queue, 'changed', () => this._onQueueChanged());
+        for (const key of ['expand-on-hover', 'auto-hide-idle'])
+            this._signals.connect(this._settings, `changed::${key}`, () => this._onHoverChanged());
 
         this._mpris = new MprisProvider(this._queue);
         this._osd = new OsdProvider(this._queue, {
             replace: true,
-            // Hand the OSD back to GNOME when the island is hidden (fullscreen) or busy with
-            // something more important, so volume/brightness feedback is never lost.
-            canShow: () => (this._island?.visible ?? false) &&
+            // Hand the OSD back to GNOME when the island can't be seen (fullscreen, screenshot UI)
+            // or is busy with something more important, so volume/brightness feedback is never lost.
+            canShow: () => (this._island?.canBeSeen ?? false) &&
                 (this._displayed()?.priority ?? 0) <= Priority.OSD,
         });
         this._tasks = new TasksProvider(this._queue, this._settings);
         this._otp = new OtpProvider(this._queue);
+        this._applyState();
     }
 
     // Highest-priority activity that has a view; others wait their turn instead of blanking the island.
@@ -60,22 +76,60 @@ export default class DynamicIslandExtension extends Extension {
         return this._queue?.all.find(a => this._views?.[a.view]) ?? null;
     }
 
+    // Next activity whose view differs from the main one and has a compact form, for the split pill.
+    _secondary(primary) {
+        if (!primary)
+            return null;
+        return this._queue.all.find(a =>
+            a.view !== primary.view && this._views[a.view]?.compactActor) ?? null;
+    }
+
     _onQueueChanged() {
-        const activity = this._displayed();
-        const view = activity ? this._views[activity.view] : null;
+        const primary = this._displayed();
+        const secondary = this._secondary(primary);
+        const view = primary ? this._views[primary.view] : null;
+        const secView = secondary ? this._views[secondary.view] : null;
 
         if (view !== this._activeView) {
-            this._activeView?.setExpanded(false);
-            this._activeView?.setActive?.(false);
+            const old = this._activeView;
+            old?.setExpanded(false);
+            if (old !== secView)
+                old?.setActive?.(false);
             this._activeView = view;
             this._userExpanded = false;
+            if (view) {
+                this._island.nudge();
+            } else {
+                // An idle island stops tracking hover, so no 'leave' will arrive to reset it.
+                this._setPinned(false);
+                this._hoverExpanded = false;
+            }
         }
-        view?.update(activity.data);
+        if (secView !== this._secondaryView) {
+            if (this._secondaryView && this._secondaryView !== view)
+                this._secondaryView.setActive?.(false);
+            this._secondaryView = secView;
+        }
+
+        view?.update(primary.data);
         view?.setActive?.(true);
+        if (secView) {
+            secView.update(secondary.data);
+            secView.setExpanded(false);
+            secView.setActive?.(true);
+        }
         this._applyState();
     }
 
-    _onIslandClicked() {
+    _onIslandClicked(event) {
+        // Right-click pins the current view open; it unpins when the island goes idle.
+        if (event?.get_button() === Clutter.BUTTON_SECONDARY) {
+            if (!this._activeView)
+                return Clutter.EVENT_PROPAGATE;
+            this._setPinned(!this._pinned);
+            this._applyState();
+            return Clutter.EVENT_STOP;
+        }
         // Buttons inside a view stop the event, so this only fires on the island's background.
         const view = this._activeView;
         if (!view || view.autoExpand)
@@ -85,20 +139,58 @@ export default class DynamicIslandExtension extends Extension {
         return Clutter.EVENT_STOP;
     }
 
-    _applyState() {
-        const view = this._activeView;
-        if (!view) {
-            this._island.setContent(null);
-            this._island.collapse();
+    _setPinned(pinned) {
+        this._pinned = pinned;
+        this._island.setPinned(pinned);
+    }
+
+    _onHoverChanged() {
+        const want = this._settings.get_boolean('expand-on-hover') && this._island.hover;
+        if (this._hoverLeaveId) {
+            this._signals.removeTimeout(this._hoverLeaveId);
+            this._hoverLeaveId = 0;
+        }
+        if (!want && this._hoverExpanded) {
+            this._hoverLeaveId = this._signals.timeout(HOVER_LEAVE_MS, () => {
+                this._hoverLeaveId = 0;
+                this._hoverExpanded = false;
+                this._applyState();
+                return false;
+            });
             return;
         }
-        const expanded = view.autoExpand || this._userExpanded;
-        view.setExpanded(expanded);
-        this._island.setContent(expanded ? view.actor : view.compactActor);
-        if (expanded)
-            this._island.expand(view.expandedSize);
+        this._hoverExpanded = want;
+        this._applyState();
+    }
+
+    _applyState() {
+        const island = this._island;
+        const view = this._activeView;
+        const sec = this._secondaryView;
+
+        island.setInteractive(Boolean(view));
+        island.setHidden('idle', !view && this._settings.get_boolean('auto-hide-idle'));
+
+        const expanded = Boolean(view) &&
+            (view.autoExpand || this._userExpanded || this._hoverExpanded || this._pinned);
+        view?.setExpanded(expanded);
+        const mainActor = view ? (expanded ? view.actor : view.compactActor) : null;
+        const secActor = sec?.compactActor ?? null;
+
+        // An actor has one parent: free it from the other pill before placing it.
+        if (secActor && island.content === secActor)
+            island.setContent(null);
+        if (mainActor && island.secondaryContent === mainActor)
+            island.setSecondary(null);
+
+        island.setSecondary(secActor, secActor ? sec.compactSize : null);
+        island.setContent(mainActor);
+        if (!view)
+            island.collapse();
+        else if (expanded)
+            island.expand(view.expandedSize);
         else
-            this._island.collapse(view.compactSize);
+            island.collapse(view.compactSize);
     }
 
     disable() {
@@ -113,11 +205,14 @@ export default class DynamicIslandExtension extends Extension {
         this._mpris = null;
         this._signals?.destroy();
         this._signals = null;
+        this._hoverLeaveId = 0;
         this._island?.setContent(null);
+        this._island?.setSecondary(null);
         for (const view of Object.values(this._views ?? {}))
             view.destroy();
         this._views = null;
         this._activeView = null;
+        this._secondaryView = null;
         this._queue?.destroy();
         this._queue = null;
         this._island?.destroy();

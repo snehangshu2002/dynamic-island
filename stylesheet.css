@@ -8,6 +8,11 @@
     border-radius: 28px;
 }
 
+/* Right-click pin: a faint ring so it's clear the island won't close on its own. */
+.di-island:pinned {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
 .di-island-content {
     padding: 0 14px;
     color: #fff;

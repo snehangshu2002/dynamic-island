@@ -17,5 +17,23 @@
       <default>60</default>
       <summary>Clear a copied OTP from the clipboard after this many seconds (0 = never)</summary>
     </key>
+    <key name="animation-style" type="s">
+      <choices>
+        <choice value="smooth"/>
+        <choice value="default"/>
+        <choice value="bouncy"/>
+        <choice value="snappy"/>
+      </choices>
+      <default>'default'</default>
+      <summary>How the island grows and shrinks</summary>
+    </key>
+    <key name="expand-on-hover" type="b">
+      <default>false</default>
+      <summary>Open an activity's details while the pointer is over the island</summary>
+    </key>
+    <key name="auto-hide-idle" type="b">
+      <default>false</default>
+      <summary>Fade the island out when there is nothing to show</summary>
+    </key>
   </schema>
 </schemalist>
