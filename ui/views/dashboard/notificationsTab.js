@@ -52,14 +52,21 @@ export class NotificationsTab {
 
         this._dnd = new St.Button({style_class: 'di-dash-dnd', x_align: Clutter.ActorAlign.START});
         const box = new St.BoxLayout({style_class: 'di-dash-dnd-box'});
-        this._dndTrack = new St.Widget({
+        // A BoxLayout, not a BinLayout: BinLayout centred the knob despite x_align START, so
+        // the "off" knob sat mid-track and the "on" slide overran the right edge.
+        this._dndTrack = new St.BoxLayout({
             style_class: 'di-dash-switch',
-            layout_manager: new Clutter.BinLayout(),
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this._dndKnob = new St.Widget({style_class: 'di-dash-switch-knob', x_align: Clutter.ActorAlign.START});
+        this._dndKnob = new St.Widget({
+            style_class: 'di-dash-switch-knob',
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
         this._dndTrack.add_child(this._dndKnob);
-        box.add_child(label('Do Not Disturb', 'di-dash-dnd-label'));
+        const dndLabel = label('Do Not Disturb', 'di-dash-dnd-label');
+        dndLabel.y_align = Clutter.ActorAlign.CENTER;
+        box.add_child(dndLabel);
         box.add_child(this._dndTrack);
         this._dnd.child = box;
         this._dndOn = false;
@@ -74,18 +81,42 @@ export class NotificationsTab {
         return header;
     }
 
+    // How far the knob slides: the track's content width minus the knob, read from the
+    // laid-out actors so it stays right under any CSS size or HiDPI scale. Before the first
+    // layout, fall back to the stylesheet's numbers (30px content - 16px knob).
+    _knobTravel() {
+        const track = this._dndTrack;
+        if (track.has_allocation() && this._dndKnob.has_allocation()) {
+            const content = track.get_theme_node().get_content_box(track.get_allocation_box());
+            return Math.max(0, content.get_width() - this._dndKnob.width);
+        }
+        return 14 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
+    }
+
+    _setDnd(on, animate) {
+        this._dndOn = on;
+        if (on)
+            this._dndTrack.add_style_pseudo_class('checked');
+        else
+            this._dndTrack.remove_style_pseudo_class('checked');
+        this._dndButtonA11y();
+        const x = on ? this._knobTravel() : 0;
+        this._dndKnob.remove_all_transitions();
+        if (animate)
+            this._dndKnob.ease({translation_x: x, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        else
+            this._dndKnob.translation_x = x;
+    }
+
+    _dndButtonA11y() {
+        this._dnd.accessible_name = `Do Not Disturb ${this._dndOn ? 'on' : 'off'}`;
+        this._dnd.checked = this._dndOn;
+    }
+
     update(snapshot, nowSec) {
         const dnd = Boolean(snapshot?.dnd);
-        if (dnd !== this._dndOn || this._signature === null) {
-            this._dndOn = dnd;
-            if (dnd) {
-                this._dndTrack.add_style_pseudo_class('checked');
-                this._dndKnob.ease({translation_x: 12, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-            } else {
-                this._dndTrack.remove_style_pseudo_class('checked');
-                this._dndKnob.ease({translation_x: 0, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-            }
-        }
+        if (dnd !== this._dndOn || this._signature === null)
+            this._setDnd(dnd, this._signature !== null);
 
         const items = snapshot?.items ?? [];
         const signature = items.map(i => `${i.id}\u0000${i.app}\u0000${i.title}\u0000${i.body}`).join('\u0001');

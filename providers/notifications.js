@@ -2,7 +2,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {NotificationDestroyedReason} from 'resource:///org/gnome/shell/ui/messageTray.js';
+import {NotificationDestroyedReason, Urgency} from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 const SETTINGS_SCHEMA = 'org.gnome.desktop.notifications';
 const GSCONNECT_APP_ID = 'org.gnome.Shell.Extensions.GSConnect';
@@ -10,6 +10,10 @@ const GSCONNECT_APP_ID = 'org.gnome.Shell.Extensions.GSConnect';
 // Notification properties that change what the list shows. `acknowledged` flips whenever a
 // banner is shown or seen and doesn't affect our items, so it is left out on purpose.
 const WATCHED_PROPS = new Set(['title', 'body', 'use-body-markup', 'gicon', 'icon-name', 'datetime']);
+
+// A transient notification is destroyed by GNOME once its banner hides; when the island took
+// the banner we do the same, after about as long as the island peek stays up.
+const TRANSIENT_EXPIRE_MS = 5000;
 
 const ENTITIES = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'"};
 
@@ -21,16 +25,22 @@ function stripMarkup(text) {
 
 // Mirrors the message tray's notifications as plain data for the dashboard. Source of truth
 // is Main.messageTray (checked against GNOME Shell 46 ui/messageTray.js and ui/calendar.js,
-// whose NotificationSection builds GNOME's own list the same way). No UI here and it never
-// touches GNOME's banners. Notification text is never logged: it can hold OTPs or private
+// whose NotificationSection builds GNOME's own list the same way). No UI here. Its one patch
+// skips GNOME's banner for a notification the island already peeked (see _patchBanners). Notification text is never logged: it can hold OTPs or private
 // messages.
 //
 // The first onUpdate arrives on the next idle after construction, so the consumer gets the
 // initial state without having to call anything.
 export class NotificationsProvider {
-    constructor({onUpdate, onNewNotification = null}) {
+    // onNewNotification(item) returns true when the island peeked it. canReplaceBanner(), if
+    // given, says whether such a notification may skip GNOME's own banner right now.
+    constructor({onUpdate, onNewNotification = null, canReplaceBanner = null}) {
         this._onUpdate = onUpdate;
         this._onNewNotification = onNewNotification;
+        this._canReplaceBanner = canReplaceBanner;
+        this._peeked = new WeakSet(); // notifications the island showed, banner not yet taken
+        this._expireIds = new Set();
+        this._origShowNotification = null;
         this._ready = false;
         this._tray = Main.messageTray;
         this._sources = new Map();   // source -> [signal ids]
@@ -50,6 +60,8 @@ export class NotificationsProvider {
         ];
         for (const source of this._tray.getSources())
             this._watchSource(source);
+        if (canReplaceBanner)
+            this._patchBanners();
         this._ready = true;
         this._schedule();
     }
@@ -113,11 +125,93 @@ export class NotificationsProvider {
         if (source?._appId === GSCONNECT_APP_ID || source?.policy?.id === GSCONNECT_APP_ID)
             return;
         try {
-            this._onNewNotification(this._formatItem(n, source));
+            if (this._onNewNotification(this._formatItem(n, source)) === true)
+                this._peeked.add(n);
         } catch (e) {
             // Message only: never the notification contents.
             console.warn(`dynamic-island: notification banner consumer failed: ${e.message}`);
         }
+    }
+
+    // Checked against GNOME Shell 46 ui/messageTray.js: Source.addNotification() emits
+    // 'notification-added' (where the island peeks) and then 'notification-request-banner',
+    // which queues it in MessageTray._notificationQueue; _updateState() then calls
+    // _showNotification() (no arguments) from State.HIDDEN with that queue non-empty, and
+    // _showNotification() shifts the queue head, acknowledges it, plays its sound and builds
+    // the banner actor. Dropping the head before GNOME sees it keeps the tray in State.HIDDEN,
+    // so nothing can get stuck in SHOWING, and the notification itself stays in its source.
+    _patchBanners() {
+        const tray = this._tray;
+        const show = tray?._showNotification;
+        if (typeof show !== 'function' || show.length !== 0 || !Array.isArray(tray._notificationQueue)) {
+            console.warn('dynamic-island: MessageTray banner API not as expected; leaving GNOME banners untouched');
+            return;
+        }
+        this._origShowNotification = show;
+        const provider = this;
+        tray._showNotification = function () {
+            let dropped = false;
+            try {
+                dropped = provider._takeQueuedBanners(this);
+            } catch (e) {
+                console.warn(`dynamic-island: banner takeover failed, falling back: ${e.message}`);
+            }
+            const next = this._notificationQueue[0];
+            if (!next)
+                return;
+            // GNOME only checked "may I show now" for the head we removed; repeat it for the new one.
+            if (dropped) {
+                const limited = this._busy || Main.layoutManager.primaryMonitor?.inFullscreen;
+                if (limited && !next.forFeedback && next.urgency !== Urgency.CRITICAL)
+                    return;
+            }
+            provider._origShowNotification.call(this);
+        };
+    }
+
+    // Removes queued banners the island already showed; returns whether any were removed.
+    _takeQueuedBanners(tray) {
+        let dropped = false;
+        while (tray._notificationQueue.length > 0) {
+            const n = tray._notificationQueue[0];
+            if (!this._peeked.has(n) || n.urgency === Urgency.CRITICAL || !this._canReplaceBanner?.())
+                break;
+            tray._notificationQueue.shift();
+            dropped = true;
+            // Only the first banner: an in-place update re-requests one, and since the island
+            // doesn't peek updates, GNOME's banner should show that.
+            this._peeked.delete(n);
+            // What GNOME's _updateShowingNotification() does for a shown banner.
+            n.acknowledged = true;
+            if (typeof n.playSound === 'function')
+                n.playSound();
+            if (n.isTransient)
+                this._expireLater(n);
+        }
+        if (dropped)
+            tray.emit('queue-changed');
+        return dropped;
+    }
+
+    _expireLater(n) {
+        const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TRANSIENT_EXPIRE_MS, () => {
+            this._expireIds.delete(id);
+            if (this._notifs.has(n))
+                n.destroy(NotificationDestroyedReason.EXPIRED);
+            return GLib.SOURCE_REMOVE;
+        });
+        this._expireIds.add(id);
+    }
+
+    _unpatchBanners() {
+        if (!this._origShowNotification)
+            return;
+        const tray = this._tray;
+        tray._showNotification = this._origShowNotification;
+        // The instance property shadowed the prototype method; removing it restores lookup.
+        if (tray._showNotification === Object.getPrototypeOf(tray)._showNotification)
+            delete tray._showNotification;
+        this._origShowNotification = null;
     }
 
     _formatItem(n, source) {
@@ -193,7 +287,11 @@ export class NotificationsProvider {
         // First, so the unwatch calls below can't re-arm the debounce.
         this._onUpdate = null;
         this._onNewNotification = null;
+        this._canReplaceBanner = null;
         this._ready = false;
+        this._unpatchBanners();
+        this._expireIds.forEach(id => GLib.source_remove(id));
+        this._expireIds.clear();
         if (this._idleId)
             GLib.source_remove(this._idleId);
         this._idleId = 0;

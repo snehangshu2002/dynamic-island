@@ -760,8 +760,12 @@
 }
 
 .di-dash-dnd {
-    padding: 2px 8px;
+    padding: 3px 4px 3px 10px;
     border-radius: 999px;
+}
+
+.di-dash-dnd:checked {
+    background-color: transparent;
 }
 
 .di-dash-dnd:hover {
@@ -777,23 +781,32 @@
     color: rgba(255, 255, 255, 0.85);
 }
 
+/* iOS/macOS-style switch. St sizes are content-box: 30x16 content + 2px padding = 34x20.
+   The knob's travel (content width - knob) is read from layout in notificationsTab.js. */
 .di-dash-switch {
-    width: 28px;
+    width: 30px;
     height: 16px;
-    border-radius: 999px;
     padding: 2px;
-    background-color: rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.24);
+    transition-duration: 200ms;
 }
 
-.di-dash-switch:checked {
-    background-color: #4da3ff;
+.di-dash-dnd:hover .di-dash-switch {
+    background-color: rgba(255, 255, 255, 0.32);
+}
+
+.di-dash-switch:checked,
+.di-dash-dnd:hover .di-dash-switch:checked {
+    background-color: #0a84ff;
 }
 
 .di-dash-switch-knob {
-    width: 12px;
-    height: 12px;
-    border-radius: 999px;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
     background-color: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .di-dash-notif-list {
@@ -919,62 +932,91 @@
     icon-shadow: none;
 }
 
-#panel .di-topbar-right-clean {
-    spacing: 4px;
+/* Right side. '#panel.di-topbar-panel' adds an id + class of specificity, so these win over
+   the default theme's '#panel .panel-button' rules. #panelRight is Main.panel._rightBox's
+   name in GNOME Shell 46 ui/panel.js. */
+#panel.di-topbar-panel #panelRight {
+    padding-right: 10px;
 }
 
-#panel .di-topbar-right-clean .panel-button {
+#panel.di-topbar-panel #panelRight.di-topbar-right-clean {
+    spacing: 2px;
+}
+
+/* Every right-side button gets the same compact box, so a third-party icon never leaves a
+   wide gap before Quick Settings. */
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button,
+#panel.di-topbar-panel .panel-button.di-topbar-right-clean {
+    padding: 0 6px;
+    -natural-hpadding: 6px;
+    -minimum-hpadding: 4px;
+    margin: 3px 1px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 7px;
     background-color: transparent;
     box-shadow: none;
-    -natural-hpadding: 8px;
-    -minimum-hpadding: 4px;
+    color: rgba(255, 255, 255, 0.94);
     transition-duration: 150ms;
 }
 
-#panel .di-topbar-right-clean .panel-button:hover,
-#panel .di-topbar-right-clean .panel-button:focus,
-#panel .di-topbar-right-clean .panel-button:active,
-#panel .di-topbar-right-clean .panel-button:checked {
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button:hover,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button:focus,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button:active,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button:checked,
+#panel.di-topbar-panel .panel-button.di-topbar-right-clean:hover,
+#panel.di-topbar-panel .panel-button.di-topbar-right-clean:focus,
+#panel.di-topbar-panel .panel-button.di-topbar-right-clean:active,
+#panel.di-topbar-panel .panel-button.di-topbar-right-clean:checked {
     background-color: rgba(255, 255, 255, 0.14);
+    border-radius: 7px;
     box-shadow: none;
 }
 
-#panel .di-topbar-right-clean .panel-status-indicators-box,
-#panel .di-topbar-right-clean .panel-status-menu-box {
-    spacing: 6px;
+/* Inside Quick Settings: even icon rhythm and a crisp percentage label. */
+#panel.di-topbar-panel .di-topbar-right-clean .panel-status-indicators-box,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-status-menu-box {
+    spacing: 10px;
+    color: rgba(255, 255, 255, 0.94);
 }
 
-#panel .di-topbar-right-clean .panel-button .system-status-icon {
-    padding: 0 2px;
-    margin: 0 2px;
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button .system-status-icon {
+    icon-size: 15px;
+    padding: 0;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.94);
 }
 
-#panel .di-topbar-right-clean .panel-button.screen-recording-indicator {
+#panel.di-topbar-panel .di-topbar-right-clean .panel-status-indicators-box StLabel,
+#panel.di-topbar-panel .di-topbar-right-clean .power-status StLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.94);
+}
+
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-recording-indicator {
     border-radius: 999px;
     background-color: #c01c28;
     box-shadow: none;
 }
 
-#panel .di-topbar-right-clean .panel-button.screen-recording-indicator:hover,
-#panel .di-topbar-right-clean .panel-button.screen-recording-indicator:focus,
-#panel .di-topbar-right-clean .panel-button.screen-recording-indicator:active,
-#panel .di-topbar-right-clean .panel-button.screen-recording-indicator:checked {
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-recording-indicator:hover,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-recording-indicator:focus,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-recording-indicator:active,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-recording-indicator:checked {
     background-color: #d61f2d;
     box-shadow: none;
 }
 
-#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator {
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-sharing-indicator {
     border-radius: 999px;
     background-color: #ff7800;
     box-shadow: none;
 }
 
-#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:hover,
-#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:focus,
-#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:active,
-#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:checked {
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:hover,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:focus,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:active,
+#panel.di-topbar-panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:checked {
     background-color: #ff861a;
     box-shadow: none;
 }

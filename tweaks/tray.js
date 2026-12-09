@@ -28,15 +28,21 @@ function trayTweak(getTrayBox) {
             return;
         const kept = keep();
         right.get_children().forEach((actor, index) => {
-            if (kept.includes(actor) || moved.some(m => m.actor === actor))
+            if (kept.includes(actor))
                 return;
-            // Drop the entry if the owning extension/app destroys the indicator while moved.
-            const destroyId = actor.connect('destroy', () => {
-                const i = moved.findIndex(m => m.actor === actor);
-                if (i !== -1)
-                    moved.splice(i, 1);
-            });
-            moved.push({actor, index, destroyId});
+            // Already moved once but back in the bar: its owner re-added it (Panel
+            // _addToPanelBox re-parents into the right box, as AppIndicator icons and
+            // extensions that re-apply their position do). Move it again, keeping the
+            // original slot for restore.
+            if (!moved.some(m => m.actor === actor)) {
+                // Drop the entry if the owning extension/app destroys the indicator while moved.
+                const destroyId = actor.connect('destroy', () => {
+                    const i = moved.findIndex(m => m.actor === actor);
+                    if (i !== -1)
+                        moved.splice(i, 1);
+                });
+                moved.push({actor, index, destroyId});
+            }
             right.remove_child(actor);
             trayBox.add_child(actor);
         });

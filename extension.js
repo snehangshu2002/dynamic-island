@@ -135,6 +135,12 @@ export default class DynamicIslandExtension extends Extension {
         this._otp = new OtpProvider(this._queue);
         this._dashboard = new DashboardProvider(this._queue, {
             onNewNotification: item => this._onNewNotification(item),
+            // GNOME's banner is skipped only while the island can visibly show the peek;
+            // otherwise (peek off, island hidden by fullscreen or the screenshot UI, or
+            // something more important on it) GNOME's own banner appears as usual.
+            canReplaceBanner: () => Boolean(this._settings?.get_boolean('notification-peek') &&
+                this._island?.canBeSeen &&
+                (this._displayed()?.priority ?? 0) <= Priority.NOTIFICATION),
         });
         this._privacy = new PrivacyProvider(state => this._onPrivacyChanged(state));
         this._shelf = new ShelfBridge({
@@ -243,10 +249,11 @@ export default class DynamicIslandExtension extends Extension {
         };
     }
 
+    // Returns true when the island peeks the notification.
     _onNewNotification(item) {
-        if (!this._settings?.get_boolean('notification-peek'))
-            return;
-        this._queue?.push({
+        if (!this._settings?.get_boolean('notification-peek') || !this._queue)
+            return false;
+        this._queue.push({
             id: 'notif-banner',
             source: 'notifications',
             priority: Priority.NOTIFICATION,
@@ -255,6 +262,7 @@ export default class DynamicIslandExtension extends Extension {
             timeoutMs: NOTIF_BANNER_MS,
             sticky: false,
         });
+        return true;
     }
 
     _onPrivacyChanged(state) {
