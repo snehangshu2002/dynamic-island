@@ -135,9 +135,22 @@ export class DashboardView {
         this.trayBox = new St.BoxLayout({style_class: 'di-dash-tray', x_expand: true, x_align: Clutter.ActorAlign.CENTER});
         this._trayRow = new St.BoxLayout({style_class: 'di-dash-tray-row', x_expand: true, visible: false});
         this._trayRow.add_child(this.trayBox);
-        const sync = () => (this._trayRow.visible = this.trayBox.get_n_children() > 0);
-        this._signals.connect(this.trayBox, 'child-added', sync);
-        this._signals.connect(this.trayBox, 'child-removed', sync);
+        // Counts only shown indicators: an owner may hide its icon (Search Light's panel icon
+        // switch) while it sits here, and an all-hidden row would still take up space.
+        this._trayVisIds = new Map();
+        const sync = () => (this._trayRow.visible = this.trayBox.get_children().some(c => c.visible));
+        this._signals.connect(this.trayBox, 'child-added', (_b, child) => {
+            if (!this._trayVisIds.has(child))
+                this._trayVisIds.set(child, child.connect('notify::visible', sync));
+            sync();
+        });
+        this._signals.connect(this.trayBox, 'child-removed', (_b, child) => {
+            const id = this._trayVisIds.get(child);
+            if (id)
+                child.disconnect(id);
+            this._trayVisIds.delete(child);
+            sync();
+        });
         this.actor.add_child(this._trayRow);
     }
 
@@ -303,6 +316,15 @@ export class DashboardView {
         this._expanded = false;
         this._syncDetail();
         this._destroyed = true;
+        // Indicators belong to other extensions and outlive this view.
+        for (const [child, id] of this._trayVisIds) {
+            try {
+                child.disconnect(id);
+            } catch {
+                // Already finalized along with its owner.
+            }
+        }
+        this._trayVisIds.clear();
         this._signals.destroy();
         this._shelf?.destroy();
         this._shelf = null;

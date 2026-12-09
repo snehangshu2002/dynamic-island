@@ -10,6 +10,20 @@ import {TweakSet} from './tweakSet.js';
 // app starts) follow them. Checked against GNOME Shell 46 ui/panel.js: indicators are
 // `statusArea[role].container` children of `Main.panel._rightBox`, added with
 // insert_child_at_index.
+// Clutter shows an actor whenever it gets a parent (show-on-set-parent), which would bring back
+// indicators their owner hid on purpose (Search Light with its panel icon turned off), so the
+// move keeps the actor's own visibility.
+function reparent(actor, box, index = -1) {
+    const showOnParent = actor.show_on_set_parent;
+    actor.show_on_set_parent = false;
+    actor.get_parent()?.remove_child(actor);
+    if (index < 0)
+        box.add_child(actor);
+    else
+        box.insert_child_at_index(actor, index);
+    actor.show_on_set_parent = showOnParent;
+}
+
 function trayTweak(getTrayBox) {
     let moved = [];        // [{actor, index}] in original order
     let addedId = 0;
@@ -43,8 +57,7 @@ function trayTweak(getTrayBox) {
                 });
                 moved.push({actor, index, destroyId});
             }
-            right.remove_child(actor);
-            trayBox.add_child(actor);
+            reparent(actor, trayBox);
         });
     };
 
@@ -88,8 +101,7 @@ function trayTweak(getTrayBox) {
                 // An indicator destroyed meanwhile (its extension turned off) has no parent.
                 if (!parent || !right)
                     continue;
-                parent.remove_child(actor);
-                right.insert_child_at_index(actor, Math.min(index, right.get_n_children()));
+                reparent(actor, right, Math.min(index, right.get_n_children()));
             }
         },
     };
