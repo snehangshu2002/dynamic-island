@@ -156,6 +156,10 @@
       <default>true</default>
       <summary>Transparent top bar on desktop, frosted dark glass when maximized, borderless macOS status icons</summary>
     </key>
+    <key name="tweak-island-quick-settings" type="b">
+      <default>true</default>
+      <summary>Restyle the Quick Settings menu (right side of the top bar) to match the island</summary>
+    </key>
     <key name="mascot-enabled" type="b">
       <default>true</default>
       <summary>Show the mascot bot in the idle island</summary>

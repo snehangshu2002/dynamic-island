@@ -37,6 +37,7 @@ import {TimerProvider} from './providers/timer.js';
 import {PrivacyProvider} from './providers/privacy.js';
 import {TopBarTweaks} from './tweaks/topBar.js';
 import {TopBarLookTweaks} from './tweaks/topBarLook.js';
+import {QuickSettingsLookTweaks} from './tweaks/quickSettingsLook.js';
 import {DesktopTweaks} from './tweaks/desktop.js';
 import {TrayTweaks} from './tweaks/tray.js';
 import {DashboardProvider} from './providers/dashboard.js';
@@ -203,6 +204,7 @@ export default class DynamicIslandExtension extends Extension {
             new TopBarTweaks(this._settings),
             new TopBarLookTweaks(this._settings, solid => this._island?.setBarSolid(solid)),
             new DesktopTweaks(this._settings),
+            new QuickSettingsLookTweaks(this._settings),
             // Must unwind before DashboardView destroys its trayBox.
             new TrayTweaks(this._settings, () => this._views?.dashboard?.trayBox),
         ];

@@ -31,6 +31,7 @@ export function buildDesktopPage(settings) {
     addSwitch(bar, 'tweak-tray-in-island', 'Tray icons in the island', 'Only Wi-Fi, sound and battery stay on the right');
     addSwitch(bar, 'tweak-clock-right', 'Clock on the right', 'Frees the centre for the island');
     addSwitch(bar, 'tweak-hide-keyboard-indicator', 'Hide keyboard layout indicator');
+    addSwitch(bar, 'tweak-island-quick-settings', 'Island-style Quick Settings', 'Black panel and white toggles for the menu on the right');
     addSwitch(bar, 'tweak-hide-notification-dot', 'Hide notification dot', 'The dot or bell next to the clock');
 
     const calendar = group('Calendar menu');

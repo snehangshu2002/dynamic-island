@@ -1602,3 +1602,166 @@
     font-weight: 500;
     color: rgba(255, 255, 255, 0.6);
 }
+
+/* Island-style Quick Settings (tweak-island-quick-settings). Everything is scoped under
+   .di-qs on the menu's actor; GNOME 46 theme selectors carry :hover/:focus/:checked
+   combinations, so each state is restated here to win on specificity. */
+.di-qs .quick-settings {
+    padding: 16px;
+    border-radius: 30px;
+    background-color: #000;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    color: #fff;
+}
+
+.di-qs .quick-settings-grid {
+    spacing-rows: 10px;
+    spacing-columns: 10px;
+}
+
+/* Toggles: dim pills when off, white with black text when on. */
+.di-qs .quick-toggle,
+.di-qs .quick-toggle:focus,
+.di-qs .quick-menu-toggle .quick-toggle-arrow,
+.di-qs .quick-menu-toggle .quick-toggle-arrow:focus {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+}
+
+.di-qs .quick-toggle:hover,
+.di-qs .quick-toggle:focus:hover,
+.di-qs .quick-menu-toggle .quick-toggle-arrow:hover,
+.di-qs .quick-menu-toggle .quick-toggle-arrow:focus:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.di-qs .quick-toggle:active,
+.di-qs .quick-menu-toggle .quick-toggle-arrow:active {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.di-qs .quick-toggle:checked,
+.di-qs .quick-toggle:focus:checked,
+.di-qs .quick-toggle:active:checked,
+.di-qs .quick-menu-toggle .quick-toggle-arrow:checked,
+.di-qs .quick-menu-toggle .quick-toggle-arrow:focus:checked,
+.di-qs .quick-menu-toggle .quick-toggle-arrow:active:checked {
+    color: #000;
+    background-color: #fff;
+}
+
+.di-qs .quick-toggle:hover:checked,
+.di-qs .quick-toggle:focus:hover:checked,
+.di-qs .quick-toggle:active:hover:checked,
+.di-qs .quick-menu-toggle .quick-toggle-arrow:hover:checked,
+.di-qs .quick-menu-toggle .quick-toggle-arrow:focus:hover:checked {
+    color: #000;
+    background-color: rgba(255, 255, 255, 0.86);
+}
+
+.di-qs .quick-toggle .quick-toggle-title {
+    font-size: 13px;
+}
+
+.di-qs .quick-toggle StBoxLayout > .quick-toggle-subtitle {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-qs .quick-toggle:checked StBoxLayout > .quick-toggle-subtitle {
+    color: rgba(0, 0, 0, 0.6);
+}
+
+.di-qs .quick-menu-toggle .quick-toggle-arrow {
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.di-qs .quick-menu-toggle .quick-toggle-arrow:checked {
+    border-color: rgba(0, 0, 0, 0.15);
+}
+
+/* Top row: battery, screenshot, settings, lock, power. Scoped to the system item: the
+   toggles also carry the generic .button class and must keep their white :checked. */
+.di-qs .quick-settings-system-item .icon-button,
+.di-qs .quick-settings-system-item .button {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+}
+
+.di-qs .quick-settings-system-item .icon-button:hover,
+.di-qs .quick-settings-system-item .icon-button:focus:hover,
+.di-qs .quick-settings-system-item .button:hover,
+.di-qs .quick-settings-system-item .button:focus:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.di-qs .quick-settings-system-item .icon-button:active,
+.di-qs .quick-settings-system-item .button:active {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.di-qs .quick-settings-system-item .power-item,
+.di-qs .quick-settings-system-item .power-item:insensitive {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Sliders: white fill and handle on a faint track; icons stay flat. */
+.di-qs .quick-slider .icon-button,
+.di-qs .quick-slider .icon-button:focus {
+    background-color: transparent;
+}
+
+.di-qs .quick-slider .icon-button:hover,
+.di-qs .quick-slider .icon-button:focus:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.di-qs .quick-slider .slider-bin:focus,
+.di-qs .quick-slider .slider-bin:focus:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    box-shadow: none !important;
+}
+
+.di-qs .slider {
+    color: #fff;
+    -barlevel-height: 4px;
+    -barlevel-background-color: rgba(255, 255, 255, 0.18);
+    -barlevel-active-background-color: #fff;
+    -barlevel-overdrive-color: #ff453a;
+    -slider-handle-radius: 8px;
+}
+
+/* Sub-menus (Wi-Fi networks, Bluetooth devices, power modes). */
+.di-qs .quick-toggle-menu {
+    color: #fff;
+    background-color: #141414;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 22px;
+}
+
+.di-qs .quick-toggle-menu .header .icon {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.di-qs .quick-toggle-menu .header .icon.active {
+    color: #000;
+    background-color: #fff;
+}
+
+.di-qs .quick-toggle-menu .popup-menu-item {
+    border-radius: 12px;
+}
+
+.di-qs .quick-toggle-menu .popup-menu-item:hover,
+.di-qs .quick-toggle-menu .popup-menu-item:focus {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.di-qs .quick-toggle-menu .popup-separator-menu-item .popup-separator-menu-item-separator {
+    background-color: rgba(255, 255, 255, 0.1);
+}
