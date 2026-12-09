@@ -55,6 +55,17 @@ class Island extends St.Widget {
         });
         this.add_child(this._content);
 
+        // Page dots: which of the swappable activities is on screen (see core/pager.js).
+        this._dots = new St.BoxLayout({
+            style_class: 'di-island-dots',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.END,
+            x_expand: true,
+            y_expand: true,
+            visible: false,
+        });
+        this.add_child(this._dots);
+
         this._split = new SplitPill();
 
         // Widths are eased, so re-center on every change rather than computing the end x up front.
@@ -119,6 +130,24 @@ class Island extends St.Widget {
         actor.remove_transition('translation-y');
         actor.set({opacity: 0, translation_y: CONTENT_RISE_PX});
         actor.ease({opacity: 255, translation_y: 0, duration, mode});
+    }
+
+    // Shows `count` dots with `index` lit; hidden when there's nothing to swap between.
+    setPages(count, index, show) {
+        // No dots while a brief pop-up (not one of the pages) has the island.
+        const visible = show && count > 1 && index >= 0;
+        this._dots.visible = visible;
+        if (!visible)
+            return;
+        while (this._dots.get_n_children() < count)
+            this._dots.add_child(new St.Widget({style_class: 'di-island-dot'}));
+        this._dots.get_children().forEach((dot, i) => {
+            dot.visible = i < count;
+            if (i === index)
+                dot.add_style_pseudo_class('active');
+            else
+                dot.remove_style_pseudo_class('active');
+        });
     }
 
     // Colour glow behind the content (rgb array, true for the default colour, or null).

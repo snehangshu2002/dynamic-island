@@ -44,6 +44,24 @@
     background-gradient-start: rgba(255, 255, 255, 0.85);
 }
 
+.di-island-dots {
+    spacing: 5px;
+    margin-bottom: 5px;
+}
+
+.di-island-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.28);
+    transition-duration: 200ms;
+}
+
+.di-island-dot:active {
+    width: 14px;
+    background-color: rgba(255, 255, 255, 0.9);
+}
+
 .di-island-content {
     padding: 0 14px;
     color: #fff;

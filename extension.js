@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -6,6 +7,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {SignalTracker} from './core/signals.js';
 import {ActivityQueue, Priority} from './core/activityQueue.js';
+import {Pager} from './core/pager.js';
 import {Island} from './ui/island.js';
 import {MediaView} from './ui/views/mediaView.js';
 import {OsdView} from './ui/views/osdView.js';
@@ -28,12 +30,18 @@ import {DashboardProvider} from './providers/dashboard.js';
 
 // Pointer leaving the island briefly (e.g. while it reshapes) shouldn't snap it shut.
 const HOVER_LEAVE_MS = 250;
+// One swap per scroll gesture: a touchpad sends a stream of small scroll events.
+const SWAP_COOLDOWN_MS = 400;
 
 export default class DynamicIslandExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._signals = new SignalTracker();
         this._queue = new ActivityQueue();
+        this._pager = new Pager(this._queue, a => Boolean(this._views?.[a.view]));
+        this._swapping = false;
+        this._lastSwap = 0;
+        this._scrollAcc = 0;
         this._island = new Island(this._settings);
         this._activeView = null;
         this._secondaryView = null;
@@ -75,6 +83,7 @@ export default class DynamicIslandExtension extends Extension {
 
         this._signals.connect(this._island, 'button-press-event', (_a, event) => this._onIslandClicked(event));
         this._signals.connect(this._island, 'notify::hover', () => this._onHoverChanged());
+        this._signals.connect(this._island, 'scroll-event', (_a, event) => this._onScroll(event));
         this._signals.connect(this._queue, 'changed', () => this._onQueueChanged());
         this._signals.connect(this._island, 'captured-event', (_a, event) => this._onGrabbedEvent(event));
         for (const key of ['expand-on-hover', 'auto-hide-idle'])
@@ -109,7 +118,7 @@ export default class DynamicIslandExtension extends Extension {
 
     // Highest-priority activity that has a view; others wait their turn instead of blanking the island.
     _displayed() {
-        return this._queue?.all.find(a => this._views?.[a.view]) ?? null;
+        return this._pager?.displayed() ?? null;
     }
 
     // Next activity whose view differs from the main one and has a compact form, for the split pill.
@@ -118,12 +127,15 @@ export default class DynamicIslandExtension extends Extension {
             return null;
         // The idle dashboard is what the island shows when nothing else is going on, so it
         // never gets a pill of its own beside another activity: two pills read as two islands.
+        // Neither do pages the user swapped away from; the dots show they're still there.
+        const swappedAway = this._pager.picking ? new Set(this._pager.pages().map(a => a.id)) : null;
         return this._queue.all.find(a =>
             a.view !== primary.view && this._views[a.view]?.compactActor &&
-            a.priority !== Priority.IDLE) ?? null;
+            a.priority !== Priority.IDLE && !swappedAway?.has(a.id)) ?? null;
     }
 
     _onQueueChanged() {
+        this._pager.sync();
         const primary = this._displayed();
         const secondary = this._secondary(primary);
         const view = primary ? this._views[primary.view] : null;
@@ -135,7 +147,9 @@ export default class DynamicIslandExtension extends Extension {
             if (old !== secView)
                 old?.setActive?.(false);
             this._activeView = view;
-            this._userExpanded = false;
+            // Swapping pages keeps the island open; anything else starts collapsed.
+            if (!this._swapping)
+                this._userExpanded = false;
             if (view) {
                 this._island.nudge();
             } else {
@@ -177,9 +191,24 @@ export default class DynamicIslandExtension extends Extension {
         // it. It closes from outside instead (_onGrabbedEvent).
         if (view.stayOpenOnClick && this._userExpanded)
             return Clutter.EVENT_STOP;
-        this._userExpanded = !this._userExpanded;
-        this._applyState();
+        if (this._userExpanded)
+            this._close();
+        else {
+            this._userExpanded = true;
+            this._applyState();
+        }
         return Clutter.EVENT_STOP;
+    }
+
+    // Closing also ends any swap, so the island settles back on its most important activity.
+    _close() {
+        this._userExpanded = false;
+        if (this._pager.picking) {
+            this._pager.reset();
+            this._onQueueChanged();
+        } else {
+            this._applyState();
+        }
     }
 
     // While the user has the island open it holds a modal grab, like GNOME's own popup menus
@@ -197,10 +226,66 @@ export default class DynamicIslandExtension extends Extension {
         }
     }
 
+    // Scroll (wheel or touchpad) on the island swaps between media, a running task and the
+    // dashboard, like paging. Scroll areas inside a view (e.g. notifications) keep the event.
+    _onScroll(event) {
+        let step = 0;
+        switch (event.get_scroll_direction()) {
+        case Clutter.ScrollDirection.UP:
+        case Clutter.ScrollDirection.LEFT:
+            step = -1;
+            break;
+        case Clutter.ScrollDirection.DOWN:
+        case Clutter.ScrollDirection.RIGHT:
+            step = 1;
+            break;
+        case Clutter.ScrollDirection.SMOOTH: {
+            const [dx, dy] = event.get_scroll_delta();
+            this._scrollAcc += Math.abs(dx) > Math.abs(dy) ? dx : dy;
+            if (Math.abs(this._scrollAcc) < 1)
+                return Clutter.EVENT_STOP;
+            step = Math.sign(this._scrollAcc);
+            this._scrollAcc = 0;
+            break;
+        }
+        }
+        if (step)
+            this._swap(step);
+        return Clutter.EVENT_STOP;
+    }
+
+    _swap(step) {
+        const now = GLib.get_monotonic_time() / 1000;
+        if (now - this._lastSwap < SWAP_COOLDOWN_MS)
+            return;
+        if (!this._pager.swap(step))
+            return;
+        this._lastSwap = now;
+        this._swapping = true;
+        try {
+            this._onQueueChanged();
+        } finally {
+            this._swapping = false;
+        }
+    }
+
     _onGrabbedEvent(event) {
         if (!this._grab)
             return Clutter.EVENT_PROPAGATE;
         const type = event.type();
+        if (type === Clutter.EventType.KEY_PRESS) {
+            const key = event.get_key_symbol();
+            if (key === Clutter.KEY_Left || key === Clutter.KEY_Right) {
+                this._swap(key === Clutter.KEY_Left ? -1 : 1);
+                return Clutter.EVENT_STOP;
+            }
+        }
+        if (type === Clutter.EventType.SCROLL) {
+            // Under the grab, scrolls outside the island arrive here too; only the island's own count.
+            const target = global.stage.get_event_actor(event);
+            if (!this._island.contains(target))
+                return Clutter.EVENT_STOP;
+        }
         const escape = type === Clutter.EventType.KEY_PRESS &&
             event.get_key_symbol() === Clutter.KEY_Escape;
         const press = type === Clutter.EventType.BUTTON_PRESS ||
@@ -213,8 +298,7 @@ export default class DynamicIslandExtension extends Extension {
             if (island.contains(target) || island.secondaryActor?.contains(target))
                 return Clutter.EVENT_PROPAGATE;
         }
-        this._userExpanded = false;
-        this._applyState();
+        this._close();
         // Stop it: under the grab an outside press is delivered to the island itself, and
         // letting it bubble would reopen it through _onIslandClicked.
         return Clutter.EVENT_STOP;
@@ -267,6 +351,8 @@ export default class DynamicIslandExtension extends Extension {
         island.setSecondary(secActor, secActor ? sec.compactSize : null);
         island.setContent(mainActor);
         island.setGlow(view?.glow ?? null);
+        const [count, index] = this._pager.position();
+        island.setPages(count, index, expanded);
         if (!view)
             island.collapse();
         else if (expanded)
@@ -307,6 +393,7 @@ export default class DynamicIslandExtension extends Extension {
         this._views = null;
         this._activeView = null;
         this._secondaryView = null;
+        this._pager = null;
         this._queue?.destroy();
         this._queue = null;
         this._island?.destroy();
