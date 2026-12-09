@@ -1,0 +1,141 @@
+import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
+import St from 'gi://St';
+
+const SHINE_MS = 1800;
+const DRIFT_MS = [5200, 7400];
+const DEFAULT_GLOW = [0, 120, 215];
+
+// Light effects drawn inside the island, behind its content: a sweep of light when a new
+// activity takes over, and two slow colour glows (e.g. the album colour) while media plays.
+// Clutter's rectangle clip can't follow rounded corners, so CSS insets this layer by the
+// corner radius; glows fade to transparent before they reach the curved ends.
+export const IslandFx = GObject.registerClass(
+class IslandFx extends St.Widget {
+    _init() {
+        super._init({
+            style_class: 'di-island-fx',
+            x_expand: true,
+            y_expand: true,
+            clip_to_allocation: true,
+        });
+        this._glowColor = null;
+        this._blobs = [0, 1].map(i => {
+            const blob = new St.Widget({style_class: `di-island-blob di-island-blob-${i}`, opacity: 0});
+            this.add_child(blob);
+            return blob;
+        });
+        this._shineHalo = new St.Widget({style_class: 'di-island-shine-halo', opacity: 0});
+        this._shineCore = new St.Widget({style_class: 'di-island-shine-core', opacity: 0});
+        this.add_child(this._shineHalo);
+        this.add_child(this._shineCore);
+        this.connect('notify::allocation', () => this._layout());
+    }
+
+    _layout() {
+        const w = this.width, h = this.height;
+        if (w <= 0 || h <= 0)
+            return;
+        // Diameters and centres relative to the layer's width, chosen so each glow fades out
+        // before the clip edge instead of being cut off in a hard vertical line.
+        [[0.56, 0.3], [0.48, 0.72]].forEach(([size, cx], i) => {
+            const d = Math.round(w * size);
+            const blob = this._blobs[i];
+            blob.set_size(d, d);
+            blob.set_position(Math.round(w * cx - d / 2), Math.round(h / 2 - d / 2));
+        });
+        const halo = Math.round(Math.max(h * 1.6, 60));
+        this._shineHalo.set_size(halo, halo);
+        this._shineHalo.set_position(-halo / 2, Math.round(h / 2 - halo / 2));
+        const core = Math.round(halo * 0.55);
+        this._shineCore.set_size(core, core);
+        this._shineCore.set_position(-core / 2, Math.round(h / 2 - core / 2));
+    }
+
+    // A wide oval of light travels left to right, brightest halfway.
+    shine() {
+        const w = this.width;
+        if (w <= 0)
+            return;
+        for (const [actor, alpha] of [[this._shineHalo, 200], [this._shineCore, 230]]) {
+            actor.remove_all_transitions();
+            actor.set({translation_x: 0, opacity: 0, scale_x: 1.4, scale_y: 0.8});
+            actor.ease({
+                translation_x: w * 1.25,
+                scale_x: 2.6,
+                duration: SHINE_MS,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            });
+            actor.ease({
+                opacity: alpha,
+                duration: SHINE_MS * 0.35,
+                mode: Clutter.AnimationMode.EASE_OUT_SINE,
+                onComplete: () => actor.ease({
+                    opacity: 0,
+                    duration: SHINE_MS * 0.65,
+                    mode: Clutter.AnimationMode.EASE_IN_SINE,
+                }),
+            });
+        }
+    }
+
+    // rgb array, `true` for the default blue, or null for no glow.
+    setGlow(color) {
+        const rgb = color === true ? DEFAULT_GLOW : color;
+        const key = rgb ? rgb.join(',') : null;
+        if (key === this._glowColor)
+            return;
+        const was = this._glowColor !== null;
+        this._glowColor = key;
+        if (rgb) {
+            const [r, g, b] = rgb;
+            const light = rgb.map(c => Math.min(255, Math.round(c * 1.25)));
+            this._blobs[0].style = `background-gradient-start: rgba(${r},${g},${b},0.42);`;
+            this._blobs[1].style =
+                `background-gradient-start: rgba(${light[0]},${light[1]},${light[2]},0.42);`;
+        }
+        this._blobs.forEach((blob, i) => {
+            blob.ease({
+                opacity: rgb ? 255 : 0,
+                duration: 600,
+                mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+            });
+            if (rgb && !was)
+                this._drift(blob, i);
+            else if (!rgb)
+                this._stopDrift(blob);
+        });
+    }
+
+    // Clutter repeats these itself (no per-frame code of ours); they stop with the glow.
+    _drift(blob, i) {
+        const w = Math.max(this.width, 120), h = Math.max(this.height, 32);
+        const dx = (i ? -1 : 1) * w * 0.06, dy = (i ? 1 : -1) * h * 0.25;
+        blob.set({translation_x: -dx, translation_y: -dy});
+        blob.ease({
+            translation_x: dx,
+            duration: DRIFT_MS[i],
+            mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+            repeatCount: -1,
+            autoReverse: true,
+        });
+        blob.ease({
+            translation_y: dy,
+            duration: DRIFT_MS[1 - i] * 0.8,
+            mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+            repeatCount: -1,
+            autoReverse: true,
+        });
+    }
+
+    _stopDrift(blob) {
+        blob.remove_transition('translation-x');
+        blob.remove_transition('translation-y');
+    }
+
+    destroy() {
+        for (const actor of [...this._blobs, this._shineHalo, this._shineCore])
+            actor.remove_all_transitions();
+        super.destroy();
+    }
+});

@@ -1,16 +1,47 @@
 .di-island {
     background-color: #000;
     border-radius: 999px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    /* A hairline edge so the black pill still reads on dark wallpapers and windows. */
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
 .di-island:expanded {
-    border-radius: 28px;
+    border-radius: 30px;
 }
 
-/* Right-click pin: a faint ring so it's clear the island won't close on its own. */
+/* Right-click pin: a brighter ring so it's clear the island won't close on its own. */
 .di-island:pinned {
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.32);
+}
+
+/* Effects layer (islandFx.js). Inset by the corner radius so its rectangular clip stays
+   inside the rounded pill. */
+.di-island-fx {
+    margin: 0 16px;
+}
+
+.di-island:expanded .di-island-fx {
+    margin: 0 30px;
+}
+
+.di-island-blob,
+.di-island-shine-halo,
+.di-island-shine-core {
+    background-gradient-direction: radial;
+    background-gradient-end: rgba(0, 0, 0, 0);
+}
+
+.di-island-blob {
+    background-gradient-start: rgba(0, 120, 215, 0.42);
+}
+
+.di-island-shine-halo {
+    background-gradient-start: rgba(70, 150, 255, 0.7);
+}
+
+.di-island-shine-core {
+    background-gradient-start: rgba(255, 255, 255, 0.85);
 }
 
 .di-island-content {
@@ -40,12 +71,13 @@
 }
 
 .di-media-title {
-    font-weight: bold;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 .di-media-artist {
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 0.9em;
+    color: #a0a0a0;
+    font-size: 11px;
 }
 
 .di-media-player {
@@ -73,12 +105,17 @@
 
 .di-media-button {
     color: #fff;
-    padding: 2px;
+    padding: 4px;
     border-radius: 999px;
+    transition-duration: 150ms;
 }
 
 .di-media-button:hover {
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.di-media-button:active {
+    background-color: rgba(255, 255, 255, 0.2);
 }
 
 .di-media-button:insensitive {
@@ -220,12 +257,13 @@
 }
 
 .di-alert-title {
-    font-weight: bold;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 .di-alert-detail {
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 0.9em;
+    color: #a0a0a0;
+    font-size: 11px;
     font-feature-settings: "tnum";
 }
 
@@ -244,7 +282,8 @@
 }
 
 .di-dash-compact-time {
-    font-weight: bold;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 .di-dash-compact-stat {
@@ -252,8 +291,9 @@
 }
 
 .di-dash-compact-value {
-    font-size: 0.9em;
-    color: rgba(255, 255, 255, 0.85);
+    font-size: 11px;
+    font-weight: 600;
+    color: #cccccc;
     min-width: 2.4em;
     text-align: right;
 }

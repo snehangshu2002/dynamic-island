@@ -21,14 +21,15 @@ ev "$state"; ev "$X JSON.stringify({taskInSplit: i.secondaryContent === e._views
 sleep 2; echo "-- OSD gone: task back in main, media in split"; ev "$state"
 
 echo "-- 2+4: grow faster than shrink (default), then snappy"
-ev "$X e._onIslandClicked(null); JSON.stringify([i.get_transition('width')?.duration ?? null, i.get_transition('width')?.progress_mode ?? null])"
+ev "$X e._settings.set_string('animation-style','default'); e._onIslandClicked(null); JSON.stringify([i.get_transition('width')?.duration ?? null, i.get_transition('width')?.progress_mode ?? null])"
 sleep 0.6; ev "$X e._onIslandClicked(null); JSON.stringify([i.get_transition('width')?.duration ?? null])"
 sleep 0.6; ev "$X e._settings.set_string('animation-style','snappy'); e._onIslandClicked(null); JSON.stringify([i.get_transition('width')?.duration ?? null])"
-sleep 0.5; ev "$X e._onIslandClicked(null); e._settings.reset('animation-style'); 'ok'"; sleep 0.5
+sleep 0.5; ev "$X e._onIslandClicked(null); e._settings.set_string('animation-style','default'); 'ok'"; sleep 0.5
 
 echo "-- 3: nudge when a new activity takes over"
 call Finish t1 0 5; sleep 0.05; ev "$X JSON.stringify([e._displayed()?.view, Math.round(i.translation_y*10)/10, Boolean(i.get_transition('translation-y'))])"
 sleep 0.6; ev "$X JSON.stringify(i.translation_y)"
+ev "$X e._settings.reset('animation-style'); 'ok'" >/dev/null
 sleep 4; echo "-- task flash over: media alone"; ev "$state"
 
 echo "-- 8: expand on hover, collapse shortly after leave"

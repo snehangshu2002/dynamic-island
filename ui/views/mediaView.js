@@ -26,6 +26,7 @@ export class MediaView {
         this._peekId = 0;
         this._lastTrackChange = 0;
         this._tint = new ArtTint();
+        this._tintColor = null;
 
         this._buildCompact();
         this._buildExpanded();
@@ -192,9 +193,16 @@ export class MediaView {
     }
 
     _applyTint(color) {
-        this.actor.style = color
-            ? `background-color: rgba(${color[0]}, ${color[1]}, ${color[2]}, 0.25); border-radius: 22px;`
-            : null;
+        this._tintColor = color;
+        this._actions.relayout?.();
+    }
+
+    // Album colour for the island's glow while something plays; the default glow colour
+    // when the cover can't be read (remote art is never fetched).
+    get glow() {
+        if (this._data?.status !== 'Playing')
+            return null;
+        return this._tintColor ?? true;
     }
 
     // Position is only polled while the details are on screen.

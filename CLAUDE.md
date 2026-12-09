@@ -138,6 +138,8 @@ On Wayland the main session can't reload extensions without logging out, so alwa
 
 - Island dashboard (2026-12-09): the top bar keeps only Quick Settings (plus the screen recording/sharing privacy indicators). The idle island shows time + CPU + RAM; clicking it opens a tabbed dashboard (Calendar / System (btop-style) / Notifications) with the top bar's tray icons in a row. This overrides "Docker/system monitors" being out of scope. Design and data contracts: `docs/dashboard.md`. Detailed system sampling runs only while the System tab is on screen.
 
+- Look and motion (2026-12-09): the island follows the style of rajsriv/dynamic-island-for-windows (black pill, hairline white edge, 13px/11px type, a light sweep on takeover, drifting album-colour glows while media plays). That repo has no license, so only the look is taken; the code is written fresh. Its 850 ms ease-out-expo reshape is the new default 'Fluid' animation style, an exception to the 200–350 ms rule below; the other styles keep to that rule.
+
 ## Open decisions
 
 - Final project name and UUID

@@ -8,6 +8,7 @@ import {buildDesktopPage} from './prefs/desktopPage.js';
 
 // Same order and keys as the 'animation-style' choices in the schema.
 const ANIMATION_STYLES = [
+    ['fluid', 'Fluid'],
     ['smooth', 'Smooth'],
     ['default', 'Default'],
     ['bouncy', 'Bouncy'],

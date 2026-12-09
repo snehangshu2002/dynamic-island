@@ -19,12 +19,13 @@
     </key>
     <key name="animation-style" type="s">
       <choices>
+        <choice value="fluid"/>
         <choice value="smooth"/>
         <choice value="default"/>
         <choice value="bouncy"/>
         <choice value="snappy"/>
       </choices>
-      <default>'default'</default>
+      <default>'fluid'</default>
       <summary>How the island grows and shrinks</summary>
     </key>
     <key name="expand-on-hover" type="b">

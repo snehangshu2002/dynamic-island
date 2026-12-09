@@ -4,6 +4,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {IslandFx} from './islandFx.js';
 import {SplitPill} from './splitPill.js';
 
 const IDLE_SIZE = [120, 32];
@@ -13,14 +14,18 @@ const NUDGE_PX = 6;
 const HIDE_MS = 250;
 
 // Growing is quicker than shrinking: opening should feel responsive, closing calm.
-// [durationMs, mode] for each direction.
+// [durationMs, mode] for each direction, and for fading in new content.
+// 'fluid' is long on paper, but ease-out-expo covers most of the distance in the first
+// third, so it reads fast and then settles slowly (decided 2026-12-09, see CLAUDE.md).
 const A = Clutter.AnimationMode;
 export const ANIMATION_STYLES = Object.freeze({
-    smooth: {grow: [300, A.EASE_OUT_CUBIC], shrink: [340, A.EASE_OUT_QUAD]},
-    default: {grow: [250, A.EASE_OUT_BACK], shrink: [320, A.EASE_OUT_QUAD]},
-    bouncy: {grow: [350, A.EASE_OUT_BACK], shrink: [320, A.EASE_OUT_BACK]},
-    snappy: {grow: [200, A.EASE_OUT_EXPO], shrink: [220, A.EASE_OUT_EXPO]},
+    fluid: {grow: [850, A.EASE_OUT_EXPO], shrink: [850, A.EASE_OUT_EXPO], content: [500, A.EASE_IN_OUT_SINE], shine: true},
+    smooth: {grow: [300, A.EASE_OUT_CUBIC], shrink: [340, A.EASE_OUT_QUAD], content: [220, A.EASE_OUT_QUAD]},
+    default: {grow: [250, A.EASE_OUT_BACK], shrink: [320, A.EASE_OUT_QUAD], content: [200, A.EASE_OUT_QUAD]},
+    bouncy: {grow: [350, A.EASE_OUT_BACK], shrink: [320, A.EASE_OUT_BACK], content: [200, A.EASE_OUT_QUAD]},
+    snappy: {grow: [200, A.EASE_OUT_EXPO], shrink: [220, A.EASE_OUT_EXPO], content: [150, A.EASE_OUT_QUAD]},
 });
+const CONTENT_RISE_PX = 4;
 
 export const Island = GObject.registerClass(
 class Island extends St.Widget {
@@ -39,6 +44,9 @@ class Island extends St.Widget {
         this._interactive = true;
         this._hiddenBy = new Set();
         this._signals = [];
+
+        this._fx = new IslandFx();
+        this.add_child(this._fx);
 
         this._content = new St.Bin({
             style_class: 'di-island-content',
@@ -100,8 +108,22 @@ class Island extends St.Widget {
     }
 
     setContent(actor) {
-        if (this._content.get_child() !== actor)
-            this._content.set_child(actor);
+        if (this._content.get_child() === actor)
+            return;
+        this._content.set_child(actor);
+        if (!actor)
+            return;
+        // New content fades and rises in while the pill reshapes around it.
+        const [duration, mode] = this._style().content;
+        actor.remove_transition('opacity');
+        actor.remove_transition('translation-y');
+        actor.set({opacity: 0, translation_y: CONTENT_RISE_PX});
+        actor.ease({opacity: 255, translation_y: 0, duration, mode});
+    }
+
+    // Colour glow behind the content (rgb array, true for the default colour, or null).
+    setGlow(color) {
+        this._fx.setGlow(color);
     }
 
     // Compact view of a second activity, shown in its own pill beside this one.
@@ -158,8 +180,13 @@ class Island extends St.Widget {
         this._animateTo(size, false);
     }
 
-    // A short hop when a new activity takes over, so the change is noticed.
+    // A short hop (or, in the fluid style, a sweep of light) when a new activity takes
+    // over, so the change is noticed.
     nudge() {
+        if (this._style().shine) {
+            this._fx.shine();
+            return;
+        }
         this.remove_transition('translation-y');
         this.ease({
             translation_y: -NUDGE_PX,

@@ -266,6 +266,7 @@ export default class DynamicIslandExtension extends Extension {
 
         island.setSecondary(secActor, secActor ? sec.compactSize : null);
         island.setContent(mainActor);
+        island.setGlow(view?.glow ?? null);
         if (!view)
             island.collapse();
         else if (expanded)
