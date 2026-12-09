@@ -77,10 +77,15 @@ export class ClipboardHistoryProvider {
         this._emit();
     }
 
-    _recordImage(bytes, mime) {
-        const size = bytes?.get_size() ?? 0;
+    _recordImage(borrowed, mime) {
+        const size = borrowed?.get_size() ?? 0;
         if (size === 0 || size > MAX_IMAGE_BYTES)
             return;
+        // The callback's GBytes is transfer-none and St unrefs it once we return, but GJS
+        // (1.80, GNOME 46) can keep wrapping the same pointer. Holding on to it led to Shell
+        // crashes (double free in g_bytes_unref, use-after-free while the texture cache decoded
+        // the thumbnail), so keep a private copy instead.
+        const bytes = new GLib.Bytes(borrowed.toArray());
         const hash = GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, bytes);
         this._items = this._items.filter(i => i.hash !== hash);
         this._push({kind: 'image', bytes, mime, size, hash});
