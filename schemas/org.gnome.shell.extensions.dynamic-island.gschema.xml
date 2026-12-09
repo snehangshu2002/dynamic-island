@@ -109,5 +109,13 @@
       <default>'default'</default>
       <summary>Speed of all GNOME Shell animations</summary>
     </key>
+    <key name="tweak-hide-clock" type="b">
+      <default>false</default>
+      <summary>Hide the top bar clock; the island shows the time and calendar instead</summary>
+    </key>
+    <key name="tweak-tray-in-island" type="b">
+      <default>false</default>
+      <summary>Move top bar tray icons into the island dashboard, keeping only Quick Settings on the right</summary>
+    </key>
   </schema>
 </schemalist>

@@ -40,7 +40,10 @@ dynamic-island@.../
 │   ├── mpris.js           # D-Bus MPRIS watcher
 │   ├── osd.js             # Intercepts Main.osdWindowManager
 │   ├── tasks.js           # D-Bus service for terminal task events
-│   └── otp.js             # Watches notifications from GSConnect
+│   ├── otp.js             # Watches notifications from GSConnect
+│   ├── sysmon.js          # /proc sampling (CPU, memory, network, disk, processes)
+│   ├── notifications.js   # Message tray list for the dashboard
+│   └── dashboard.js       # Idle activity: clock + sysmon + notifications
 ├── tweaks/                # Optional shell tweaks (top bar, calendar, desktop); undone on disable
 ├── core/
 │   ├── activityQueue.js   # Priority + timeout logic for what the island shows
@@ -132,6 +135,8 @@ On Wayland the main session can't reload extensions without logging out, so alwa
 - OSD (2026-12-09): replace GNOME's volume/brightness OSD with the island, with a safeguard. Patch `Main.osdWindowManager.show` only if its shape matches what was checked (GNOME 46); take over only calls that carry a numeric level; anything else, or any error, falls through to GNOME's own OSD. `disable()` restores the original.
 
 - Shell tweaks (2026-12-09): the user is dropping Just Perfection and Open Bar, so the island also carries the handful of shell tweaks they used, written fresh (Just Perfection is GPL-3.0-only; nothing is copied). They live in `tweaks/`, are all off by default, each is undone when its switch goes off or on disable, and they are shown on a separate "Desktop" prefs page. Only tweaks the user actually used; this is not a general tweak tool.
+
+- Island dashboard (2026-12-09): the top bar keeps only Quick Settings (plus the screen recording/sharing privacy indicators). The idle island shows time + CPU + RAM; clicking it opens a tabbed dashboard (Calendar / System (btop-style) / Notifications) with the top bar's tray icons in a row. This overrides "Docker/system monitors" being out of scope. Design and data contracts: `docs/dashboard.md`. Detailed system sampling runs only while the System tab is on screen.
 
 ## Open decisions
 

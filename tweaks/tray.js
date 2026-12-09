@@ -1,0 +1,87 @@
+import GLib from 'gi://GLib';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {TweakSet} from './tweakSet.js';
+
+// Moves every indicator in the top bar's right box into the island dashboard's tray row,
+// except Quick Settings, the clock and the screen recording/sharing indicators, so the
+// right side of the bar keeps only the Wi-Fi/sound/battery button. Indicators added later (app tray icons appear whenever an
+// app starts) follow them. Checked against GNOME Shell 46 ui/panel.js: indicators are
+// `statusArea[role].container` children of `Main.panel._rightBox`, added with
+// insert_child_at_index.
+function trayTweak(getTrayBox) {
+    let moved = [];        // [{actor, index}] in original order
+    let addedId = 0;
+    let idleId = 0;
+
+    // Screen recording / sharing indicators are privacy signals: they must stay visible in
+    // the bar, never tucked away inside a closed dashboard.
+    const keep = () => ['quickSettings', 'dateMenu', 'screenRecording', 'screenSharing']
+        .map(role => Main.panel.statusArea[role]?.container);
+
+    const moveAll = () => {
+        const trayBox = getTrayBox();
+        const right = Main.panel._rightBox;
+        if (!trayBox)
+            return;
+        const kept = keep();
+        right.get_children().forEach((actor, index) => {
+            if (kept.includes(actor) || moved.some(m => m.actor === actor))
+                return;
+            moved.push({actor, index});
+            right.remove_child(actor);
+            trayBox.add_child(actor);
+        });
+    };
+
+    return {
+        apply() {
+            moveAll();
+            // Moving actors inside 'child-added' would re-enter the box's own bookkeeping,
+            // so newcomers are moved on the next idle.
+            addedId = Main.panel._rightBox.connect('child-added', () => {
+                if (!idleId) {
+                    idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                        idleId = 0;
+                        moveAll();
+                        return GLib.SOURCE_REMOVE;
+                    });
+                }
+            });
+        },
+        reset() {
+            if (addedId)
+                Main.panel._rightBox.disconnect(addedId);
+            if (idleId)
+                GLib.source_remove(idleId);
+            addedId = idleId = 0;
+            const right = Main.panel._rightBox;
+            for (const {actor, index} of moved) {
+                const parent = actor.get_parent();
+                // An indicator destroyed meanwhile (its extension turned off) has no parent.
+                if (!parent)
+                    continue;
+                parent.remove_child(actor);
+                right.insert_child_at_index(actor, Math.min(index, right.get_n_children()));
+            }
+            moved = [];
+        },
+    };
+}
+
+export class TrayTweaks {
+    constructor(settings, getTrayBox) {
+        this._set = new TweakSet(settings, {
+            'tweak-tray-in-island': trayTweak(getTrayBox),
+        });
+    }
+
+    get active() {
+        return this._set.active;
+    }
+
+    destroy() {
+        this._set.destroy();
+    }
+}

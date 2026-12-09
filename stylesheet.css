@@ -647,3 +647,22 @@
 .di-dash-empty-text {
     color: rgba(255, 255, 255, 0.5);
 }
+
+/* Top-bar indicators moved into the dashboard tray row lose GNOME's #panel rules,
+   so give them the island's look here. */
+.di-dash-tray .panel-button {
+    color: #fff;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.9em;
+}
+
+.di-dash-tray .panel-button:hover,
+.di-dash-tray .panel-button:active,
+.di-dash-tray .panel-button:checked {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.di-dash-tray .panel-button .system-status-icon {
+    icon-size: 16px;
+}

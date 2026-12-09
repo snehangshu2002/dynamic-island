@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {SignalTracker} from './core/signals.js';
@@ -10,6 +11,7 @@ import {OsdView} from './ui/views/osdView.js';
 import {TaskView} from './ui/views/taskView.js';
 import {OtpView} from './ui/views/otpView.js';
 import {AlertView} from './ui/views/alertView.js';
+import {DashboardView} from './ui/views/dashboard/dashboardView.js';
 import {MprisProvider} from './providers/mpris.js';
 import {OsdProvider} from './providers/osd.js';
 import {TasksProvider} from './providers/tasks.js';
@@ -20,6 +22,8 @@ import {PowerProvider} from './providers/power.js';
 import {RemovableProvider} from './providers/removable.js';
 import {TopBarTweaks} from './tweaks/topBar.js';
 import {DesktopTweaks} from './tweaks/desktop.js';
+import {TrayTweaks} from './tweaks/tray.js';
+import {DashboardProvider} from './providers/dashboard.js';
 
 // Pointer leaving the island briefly (e.g. while it reshapes) shouldn't snap it shut.
 const HOVER_LEAVE_MS = 250;
@@ -53,6 +57,13 @@ export default class DynamicIslandExtension extends Extension {
             }),
             osd: new OsdView(),
             alert: new AlertView(),
+            dashboard: new DashboardView({
+                setDetail: on => this._dashboard?.actions.setDetail(on),
+                activate: id => this._dashboard?.actions.activate(id),
+                dismiss: id => this._dashboard?.actions.dismiss(id),
+                clearAll: () => this._dashboard?.actions.clearAll(),
+                setDnd: on => this._dashboard?.actions.setDnd(on),
+            }),
             task: new TaskView(),
             otp: new OtpView({
                 dismiss: () => this._otp?.dismiss(),
@@ -63,6 +74,7 @@ export default class DynamicIslandExtension extends Extension {
         this._signals.connect(this._island, 'button-press-event', (_a, event) => this._onIslandClicked(event));
         this._signals.connect(this._island, 'notify::hover', () => this._onHoverChanged());
         this._signals.connect(this._queue, 'changed', () => this._onQueueChanged());
+        this._signals.connect(global.stage, 'captured-event', (_s, event) => this._onStageEvent(event));
         for (const key of ['expand-on-hover', 'auto-hide-idle'])
             this._signals.connect(this._settings, `changed::${key}`, () => this._onHoverChanged());
 
@@ -76,7 +88,14 @@ export default class DynamicIslandExtension extends Extension {
         });
         this._tasks = new TasksProvider(this._queue, this._settings);
         this._otp = new OtpProvider(this._queue);
-        this._tweaks = [new TopBarTweaks(this._settings), new DesktopTweaks(this._settings)];
+        this._dashboard = new DashboardProvider(this._queue);
+        this._tweaks = [
+            new TopBarTweaks(this._settings),
+            new DesktopTweaks(this._settings),
+            // Must be undone before the dashboard view is destroyed, or other extensions'
+            // indicators would be destroyed with its tray row.
+            new TrayTweaks(this._settings, () => this._views?.dashboard?.trayBox),
+        ];
         this._alertProviders = [
             new LockKeysProvider(this._queue, this._settings),
             new DndProvider(this._queue, this._settings),
@@ -149,9 +168,28 @@ export default class DynamicIslandExtension extends Extension {
         const view = this._activeView;
         if (!view || view.autoExpand)
             return Clutter.EVENT_PROPAGATE;
+        // A dashboard is used, not glanced at: clicking its graphs or calendar must not close
+        // it. It closes from outside instead (_onStageEvent).
+        if (view.stayOpenOnClick && this._userExpanded)
+            return Clutter.EVENT_STOP;
         this._userExpanded = !this._userExpanded;
         this._applyState();
         return Clutter.EVENT_STOP;
+    }
+
+    // Clicking anywhere outside the island closes details the user opened. Never eats the
+    // click. A tray icon's menu (opened from the dashboard) handles its own clicks.
+    _onStageEvent(event) {
+        if (!this._userExpanded || event.type() !== Clutter.EventType.BUTTON_PRESS)
+            return Clutter.EVENT_PROPAGATE;
+        const target = global.stage.get_event_actor(event);
+        const island = this._island;
+        if (!island || island.contains(target) || island.secondaryActor?.contains(target) ||
+            Main.panel.menuManager.activeMenu)
+            return Clutter.EVENT_PROPAGATE;
+        this._userExpanded = false;
+        this._applyState();
+        return Clutter.EVENT_PROPAGATE;
     }
 
     _setPinned(pinned) {
@@ -210,6 +248,8 @@ export default class DynamicIslandExtension extends Extension {
 
     disable() {
         // Providers first: they remove their activities from the queue on the way out.
+        this._dashboard?.destroy();
+        this._dashboard = null;
         this._alertProviders?.forEach(p => p.destroy());
         this._alertProviders = null;
         this._tweaks?.forEach(t => t.destroy());

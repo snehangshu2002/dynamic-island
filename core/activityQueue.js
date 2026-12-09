@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 
 // Higher number wins. Matches the order in CLAUDE.md.
 export const Priority = Object.freeze({
+    IDLE: 0,
     MEDIA: 10,
     TASK_RUNNING: 20,
     ALERT: 25,

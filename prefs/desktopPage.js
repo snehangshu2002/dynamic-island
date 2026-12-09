@@ -27,6 +27,8 @@ export function buildDesktopPage(settings) {
     };
 
     const bar = group('Top bar', 'Turn Just Perfection off first, so the two do not fight over the same things.');
+    addSwitch(bar, 'tweak-hide-clock', 'Hide the clock', 'The island shows the time, date and calendar');
+    addSwitch(bar, 'tweak-tray-in-island', 'Tray icons in the island', 'Only Wi-Fi, sound and battery stay on the right');
     addSwitch(bar, 'tweak-clock-right', 'Clock on the right', 'Frees the centre for the island');
     addSwitch(bar, 'tweak-hide-keyboard-indicator', 'Hide keyboard layout indicator');
     addSwitch(bar, 'tweak-hide-notification-dot', 'Hide notification dot', 'The dot or bell next to the clock');

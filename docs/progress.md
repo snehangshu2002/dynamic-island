@@ -59,6 +59,13 @@ Written fresh (Just Perfection is GPL-3.0-only; nothing copied), only what the u
 - Not carried over: workspace peek, dash/Alt-Tab icon sizes, window preview caption/close button (Dash2Dock and Coverflow Alt-Tab cover those); top bar icon size and padding move to step 2 (top bar look)
 - Verified with `t_tweaks.sh` (headless): each tweak on → effect, off → GNOME's state back; GNOME re-showing a hidden section stays hidden; one Super press = exactly one overview toggle with the tweak on (GNOME's handler blocked) and after off/disable; all on + disable restores clock, prototypes, search box, animation speed; re-enable re-applies. "Start on the desktop" can only be checked at a real login
 
+## Island dashboard (2026-12-09) — replaces the top bar clock, System Monitor and tray
+Design and contracts in `docs/dashboard.md`. Built by three Sonnet subagents in parallel (one per contract), integrated and reviewed in the main session.
+- [x] D1 `providers/sysmon.js` — async /proc sampling every 2 s; basic (CPU, RAM, swap) always, detail (per-core, network, disk, load, uptime, top 6 processes) only while the System tab shows. Detail ≈ 2 % of one core, basic negligible. `t_sysmon.sh` (needs `DI_TIMEOUT=240`)
+- [x] D2 `providers/notifications.js` — message tray list (newest first, markup stripped, stable ids), activate/dismiss/clear/DND, bursts coalesced, never logs contents. `t_notifications.sh`. Note: "Clear all" keeps resident notifications; GNOME 46's own Clear closes them too
+- [x] D3 `ui/views/dashboard/` — idle pill (time + CPU + RAM, cairo glyphs) and 560×330 tabbed dashboard: Calendar (clock, month grid, week start), System (CPU graph + per-core bars, RAM/swap/disk bars, network graph, uptime/load, process table), Notifications (cards, ✕, Clear all, DND), tray row. `t_dashboardview.sh` with screenshots
+- [x] D4 Integration — `providers/dashboard.js` (minute-aligned clock honouring 12/24 h, priority IDLE so everything else takes the island and gives it back); clicks inside an open dashboard keep it open, a click outside closes it (unless a tray menu is open); `tweaks/tray.js` moves right-box indicators into the tray row, keeps Quick Settings and the screen recording/sharing indicators in the bar, follows indicators added later, puts them all back (alive) on off/disable; `tweak-hide-clock`. `t_dashboard.sh` with real pointer clicks
+
 ## Status
 All five MVP steps implemented and verified in a nested GNOME Shell 46 session (2026-12-09). Full run of all 12 `tests/nested/t_*.sh`: every test reached ACTIVE, no JS errors/warnings from the extension except the deliberate safeguard warning in `t_osd.sh`. Everything under "Needs manual check" is still unverified.
 

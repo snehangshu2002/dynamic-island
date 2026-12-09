@@ -55,6 +55,8 @@ export class TopBarTweaks {
         const dateMenu = () => Main.panel.statusArea.dateMenu;
         this._set = new TweakSet(settings, {
             'tweak-clock-right': clockRightTweak(),
+            // The island shows the time and the calendar now.
+            'tweak-hide-clock': hideTweak(() => dateMenu()?.container),
             'tweak-hide-keyboard-indicator': hideTweak(() => Main.panel.statusArea.keyboard?.container),
             'tweak-hide-notification-dot': hideTweak(() => dateMenu()?._indicator),
             'tweak-hide-calendar-events': hideTweak(() => dateMenu()?._eventsItem),

@@ -84,6 +84,11 @@ class Island extends St.Widget {
         return this._content.get_child();
     }
 
+    // The split pill actor itself, for hit tests (a click on it is a click on the island).
+    get secondaryActor() {
+        return this._split;
+    }
+
     get secondaryContent() {
         return this._split.content;
     }
