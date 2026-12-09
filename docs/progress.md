@@ -51,6 +51,14 @@ Shared `ui/views/alertView.js` (icon + title + detail, auto-expands to 300×44, 
 - [x] A4 USB drive / SD card — `providers/removable.js`: `Gio.VolumeMonitor` `mount-added`/`mount-removed` (as `ui/components/autorunManager.js`), only mounts with a removable drive; drive name + its own icon
 - Verified with `t_alerts.sh` (headless): Caps/Num Lock through a virtual keyboard, on → off replaces, 2 s timeout; DND on/off; all power transitions, unreadable 0%, first reading, no battery; removable connect/remove, non-removable ignored; setting off silences; alert over media puts media in the split pill and hands back; OSD outranks an alert; disable during an alert leaves 0 actors, re-enable works
 
+## Shell tweaks — step 1 of replacing Just Perfection / Open Bar (2026-12-09)
+Written fresh (Just Perfection is GPL-3.0-only; nothing copied), only what the user had changed there. All 13 are off by default and live on a new "Desktop" prefs page (`prefs/desktopPage.js`). `tweaks/tweakSet.js` binds each tweak to its key, applies/undoes it live, undoes it if it throws, and undoes everything on disable; `tweaks/forcedHide.js` keeps an actor hidden while GNOME re-syncs its `visible`, and restores what GNOME last wanted. Checked against GNOME Shell 46.
+- [x] T1 Top bar (`tweaks/topBar.js`): clock moved to the right box; hide keyboard layout indicator; hide the notification dot (`dateMenu._indicator`)
+- [x] T2 Calendar menu: hide events, world clocks, weather (`dateMenu._eventsItem/_clocksItem/_weatherItem`)
+- [x] T3 Desktop (`tweaks/desktop.js`): start on the desktop at login (`sessionMode.hasOverview` false until `startup-complete`); no workspace switcher pop-up (`WorkspaceSwitcherPopup.prototype.display`); no desktop right-click menu (`BackgroundMenu.prototype.open`); Super toggles the overview only (GNOME's `overlay-key` handler blocked, own toggle connected); hide the overview search box (typing still searches); animation speed (St `slow_down_factor` 0.8 / 0.6 / 0.2); focus windows that demand attention
+- Not carried over: workspace peek, dash/Alt-Tab icon sizes, window preview caption/close button (Dash2Dock and Coverflow Alt-Tab cover those); top bar icon size and padding move to step 2 (top bar look)
+- Verified with `t_tweaks.sh` (headless): each tweak on → effect, off → GNOME's state back; GNOME re-showing a hidden section stays hidden; one Super press = exactly one overview toggle with the tweak on (GNOME's handler blocked) and after off/disable; all on + disable restores clock, prototypes, search box, animation speed; re-enable re-applies. "Start on the desktop" can only be checked at a real login
+
 ## Status
 All five MVP steps implemented and verified in a nested GNOME Shell 46 session (2026-12-09). Full run of all 12 `tests/nested/t_*.sh`: every test reached ACTIVE, no JS errors/warnings from the extension except the deliberate safeguard warning in `t_osd.sh`. Everything under "Needs manual check" is still unverified.
 

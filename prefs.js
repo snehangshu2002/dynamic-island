@@ -4,6 +4,8 @@ import Gio from 'gi://Gio';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {buildDesktopPage} from './prefs/desktopPage.js';
+
 // Same order and keys as the 'animation-style' choices in the schema.
 const ANIMATION_STYLES = [
     ['smooth', 'Smooth'],
@@ -15,7 +17,7 @@ const ANIMATION_STYLES = [
 export default class DynamicIslandPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
-        const page = new Adw.PreferencesPage();
+        const page = new Adw.PreferencesPage({title: 'Island', icon_name: 'preferences-system-symbolic'});
         const group = new Adw.PreferencesGroup({title: 'General'});
         const look = new Adw.PreferencesGroup({title: 'Behaviour'});
         const alerts = new Adw.PreferencesGroup({title: 'System alerts'});
@@ -69,5 +71,6 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         addSwitch('alert-removable', 'USB drives and SD cards', 'When one is connected or removed', alerts);
 
         window.add(page);
+        window.add(buildDesktopPage(settings));
     }
 }

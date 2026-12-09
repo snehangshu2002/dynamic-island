@@ -51,5 +51,63 @@
       <default>true</default>
       <summary>Show when a USB drive or SD card is connected or removed</summary>
     </key>
+    <key name="tweak-clock-right" type="b">
+      <default>false</default>
+      <summary>Move the top bar clock to the right side</summary>
+    </key>
+    <key name="tweak-hide-keyboard-indicator" type="b">
+      <default>false</default>
+      <summary>Hide the keyboard layout indicator in the top bar</summary>
+    </key>
+    <key name="tweak-hide-notification-dot" type="b">
+      <default>false</default>
+      <summary>Hide the notification dot next to the clock</summary>
+    </key>
+    <key name="tweak-hide-calendar-events" type="b">
+      <default>false</default>
+      <summary>Hide the events section in the calendar menu</summary>
+    </key>
+    <key name="tweak-hide-world-clocks" type="b">
+      <default>false</default>
+      <summary>Hide world clocks in the calendar menu</summary>
+    </key>
+    <key name="tweak-hide-calendar-weather" type="b">
+      <default>false</default>
+      <summary>Hide weather in the calendar menu</summary>
+    </key>
+    <key name="tweak-start-on-desktop" type="b">
+      <default>false</default>
+      <summary>Start on the desktop instead of the overview at login</summary>
+    </key>
+    <key name="tweak-no-workspace-popup" type="b">
+      <default>false</default>
+      <summary>Do not show the workspace switcher pop-up</summary>
+    </key>
+    <key name="tweak-no-desktop-menu" type="b">
+      <default>false</default>
+      <summary>Do not open the right-click menu on the desktop background</summary>
+    </key>
+    <key name="tweak-super-overview-only" type="b">
+      <default>false</default>
+      <summary>Super only toggles the overview; a second press does not open the app grid</summary>
+    </key>
+    <key name="tweak-hide-overview-search" type="b">
+      <default>false</default>
+      <summary>Hide the search entry in the overview</summary>
+    </key>
+    <key name="tweak-focus-attention" type="b">
+      <default>false</default>
+      <summary>Bring windows that ask for attention to the front instead of only notifying</summary>
+    </key>
+    <key name="tweak-animation-speed" type="s">
+      <choices>
+        <choice value="default"/>
+        <choice value="fast"/>
+        <choice value="faster"/>
+        <choice value="fastest"/>
+      </choices>
+      <default>'default'</default>
+      <summary>Speed of all GNOME Shell animations</summary>
+    </key>
   </schema>
 </schemalist>

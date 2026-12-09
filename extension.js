@@ -18,6 +18,8 @@ import {LockKeysProvider} from './providers/lockKeys.js';
 import {DndProvider} from './providers/dnd.js';
 import {PowerProvider} from './providers/power.js';
 import {RemovableProvider} from './providers/removable.js';
+import {TopBarTweaks} from './tweaks/topBar.js';
+import {DesktopTweaks} from './tweaks/desktop.js';
 
 // Pointer leaving the island briefly (e.g. while it reshapes) shouldn't snap it shut.
 const HOVER_LEAVE_MS = 250;
@@ -74,6 +76,7 @@ export default class DynamicIslandExtension extends Extension {
         });
         this._tasks = new TasksProvider(this._queue, this._settings);
         this._otp = new OtpProvider(this._queue);
+        this._tweaks = [new TopBarTweaks(this._settings), new DesktopTweaks(this._settings)];
         this._alertProviders = [
             new LockKeysProvider(this._queue, this._settings),
             new DndProvider(this._queue, this._settings),
@@ -209,6 +212,8 @@ export default class DynamicIslandExtension extends Extension {
         // Providers first: they remove their activities from the queue on the way out.
         this._alertProviders?.forEach(p => p.destroy());
         this._alertProviders = null;
+        this._tweaks?.forEach(t => t.destroy());
+        this._tweaks = null;
         this._otp?.destroy();
         this._otp = null;
         this._tasks?.destroy();

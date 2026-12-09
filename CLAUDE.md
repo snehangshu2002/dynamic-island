@@ -41,6 +41,7 @@ dynamic-island@.../
 │   ├── osd.js             # Intercepts Main.osdWindowManager
 │   ├── tasks.js           # D-Bus service for terminal task events
 │   └── otp.js             # Watches notifications from GSConnect
+├── tweaks/                # Optional shell tweaks (top bar, calendar, desktop); undone on disable
 ├── core/
 │   ├── activityQueue.js   # Priority + timeout logic for what the island shows
 │   └── signals.js         # Helper for tracking/disconnecting signals
@@ -106,7 +107,7 @@ gnome-extensions disable dynamic-island@<id>
 journalctl -f -o cat /usr/bin/gnome-shell
 
 # Package for upload
-gnome-extensions pack --extra-source=ui --extra-source=providers --extra-source=core
+gnome-extensions pack --extra-source=ui --extra-source=providers --extra-source=core --extra-source=tweaks --extra-source=prefs
 ```
 
 On Wayland the main session can't reload extensions without logging out, so always test in a nested session first.
@@ -129,6 +130,8 @@ On Wayland the main session can't reload extensions without logging out, so alwa
 ## Decided
 
 - OSD (2026-12-09): replace GNOME's volume/brightness OSD with the island, with a safeguard. Patch `Main.osdWindowManager.show` only if its shape matches what was checked (GNOME 46); take over only calls that carry a numeric level; anything else, or any error, falls through to GNOME's own OSD. `disable()` restores the original.
+
+- Shell tweaks (2026-12-09): the user is dropping Just Perfection and Open Bar, so the island also carries the handful of shell tweaks they used, written fresh (Just Perfection is GPL-3.0-only; nothing is copied). They live in `tweaks/`, are all off by default, each is undone when its switch goes off or on disable, and they are shown on a separate "Desktop" prefs page. Only tweaks the user actually used; this is not a general tweak tool.
 
 ## Open decisions
 
