@@ -30,6 +30,13 @@ class IslandFx extends St.Widget {
         this._shineCore = new St.Widget({style_class: 'di-island-shine-core', opacity: 0});
         this.add_child(this._shineHalo);
         this.add_child(this._shineCore);
+        // Black-to-clear strips over the light at both clip edges, so a glow fades into the
+        // pill's black instead of ending in a hard vertical line (the island is pure black).
+        this._fades = ['left', 'right'].map(side => {
+            const fade = new St.Widget({style_class: `di-island-fx-fade di-island-fx-fade-${side}`});
+            this.add_child(fade);
+            return fade;
+        });
         this.connect('notify::allocation', () => this._layout());
     }
 
@@ -51,6 +58,11 @@ class IslandFx extends St.Widget {
         const core = Math.round(halo * 0.55);
         this._shineCore.set_size(core, core);
         this._shineCore.set_position(-core / 2, Math.round(h / 2 - core / 2));
+        const fw = Math.round(Math.min(48, w * 0.12));
+        this._fades.forEach((fade, i) => {
+            fade.set_size(fw, h);
+            fade.set_position(i ? w - fw : 0, 0);
+        });
     }
 
     // A wide oval of light travels left to right, brightest halfway.

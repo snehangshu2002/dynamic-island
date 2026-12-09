@@ -120,6 +120,20 @@
     width: 5px;
     height: 5px;
     border-radius: 3px;
+.di-island-fx-fade {
+    background-gradient-direction: horizontal;
+}
+
+.di-island-fx-fade-left {
+    background-gradient-start: #000;
+    background-gradient-end: rgba(0, 0, 0, 0);
+}
+
+.di-island-fx-fade-right {
+    background-gradient-start: rgba(0, 0, 0, 0);
+    background-gradient-end: #000;
+}
+
     background-color: rgba(255, 255, 255, 0.28);
     transition-duration: 200ms;
 }
