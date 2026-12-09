@@ -80,7 +80,7 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
 
         // Appearance
         addCombo(appearance, 'island-style', 'Island style', 'Docked notch with curved ears or floating pill', ISLAND_STYLES);
-        addCombo(appearance, 'monitor-mode', 'Monitor placement', 'Where the Dynamic Island appears', MONITOR_MODES);
+        addCombo(appearance, 'monitor-mode', 'Monitor placement', 'Which monitor shows the island', MONITOR_MODES);
         addCombo(appearance, 'animation-style', 'Animation style', 'Motion curve and timing', ANIMATION_STYLES);
         addSpin(appearance, 'top-margin', 'Pill top margin', 'Pixels from the top edge in Floating Pill mode', 64);
         addSpin(appearance, 'dashboard-width', 'Dashboard width', 'Size of the opened island in pixels', 900, 440);

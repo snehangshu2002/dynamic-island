@@ -1,22 +1,497 @@
-# Dynamic Island for GNOME (working title)
+<div align="center">
 
-A pill-shaped island at the top-center of the screen for media, OSD pop-ups,
-**developer task alerts** and **one-tap phone OTP copy** (via GSConnect).
+# Notchbar
 
-Status: scaffolding. Targets GNOME Shell 46 (ESM extensions), Wayland first.
+**A dynamic island for GNOME Shell, built for developers.**
 
-## Develop
+A small black pill at the top of your screen that expands for what matters right now: the song
+that is playing, the volume you just changed, the build that just finished, or the one-time code
+that just arrived on your phone.
+
+[![GNOME Shell 46](https://img.shields.io/badge/GNOME%20Shell-46-4a86cf?logo=gnome&logoColor=white)](#compatibility)
+[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/snehangshu2002/dynamic-island?label=release)](https://github.com/snehangshu2002/dynamic-island/releases/latest)
+
+<img src="docs/media/island-morph.svg" alt="The island changing shape for idle, now playing, volume, task finished and phone OTP" width="900">
+
+[Features](#features) ·
+[Install](#installation) ·
+[Setup](#setup) ·
+[Settings](#settings) ·
+[Privacy](#privacy-and-network-use) ·
+[Architecture](#architecture) ·
+[Development](#development)
+
+</div>
+
+---
+
+## Why another island?
+
+GNOME already has island extensions for music, volume and battery. Notchbar does those too, but it
+is built around two things the others do not do:
+
+- **Developer task alerts.** Any terminal command that runs longer than 10 seconds shows a spinner
+  and a timer on the island, then flashes green or red with its exit status when it ends. You can
+  switch windows while a build, test run or training script runs and still see when it is done.
+- **One-tap OTP copy from your phone.** When your phone receives a verification code, the code
+  appears on the island through [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect).
+  One click copies it, and it is removed from the clipboard again after a minute.
+
+Everything else (media, OSD, system alerts, the dashboard) is there so the island can replace the
+pieces of the top bar you would otherwise keep around.
+
+> [!NOTE]
+> Screenshots below are real captures of the extension running in GNOME Shell 46. The animated
+> diagrams are illustrations drawn to the same sizes and timings as the code.
+
+## Contents
+
+- [Features](#features)
+  - [Idle pill](#idle-pill)
+  - [Now playing](#now-playing)
+  - [Volume and brightness](#volume-and-brightness)
+  - [Developer task alerts](#developer-task-alerts)
+  - [Phone OTP copy](#phone-otp-copy)
+  - [System alerts and notifications](#system-alerts-and-notifications)
+  - [Dashboard](#dashboard)
+  - [Optional extras](#optional-extras)
+  - [Desktop tweaks](#desktop-tweaks)
+- [Installation](#installation)
+- [Setup](#setup)
+- [Settings](#settings)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Privacy and network use](#privacy-and-network-use)
+- [Architecture](#architecture)
+- [Development](#development)
+- [Compatibility](#compatibility)
+- [Troubleshooting](#troubleshooting)
+- [Uninstall](#uninstall)
+- [License and credits](#license-and-credits)
+
+## Features
+
+The island shows one activity at a time, chosen by priority. A more important activity (a code
+from your phone, a finished build) briefly takes over and then hands the island back. A second
+activity can wait next to it in a small split pill.
+
+| Priority | Activity | Shows |
+| ---: | --- | --- |
+| 50 | Phone OTP | The code, ready to copy |
+| 45 | Voice agent | Listening, thinking, reply (optional) |
+| 40 | Task finished | Green or red flash with the duration |
+| 30 | Volume / brightness | Level bar and percentage |
+| 28 | Notification | A short peek of the new notification |
+| 25 | System alert | Caps Lock, Do Not Disturb, battery, USB, Bluetooth |
+| 20 | Task running | Spinner and elapsed time |
+| 15 | Timer | Countdown ring |
+| 10 | Media | Album art and equalizer |
+| 0 | Idle | Clock, date and mascot |
+
+### Idle pill
+
+<img src="docs/media/screenshots/idle.png" alt="Idle island with mascot, date and time" width="520">
+
+When nothing is happening the island shows the date and time, with a small pixel mascot whose eyes
+follow your pointer. You can switch it to time + CPU + RAM, or time only. The island can dock flush
+to the top edge like a notch (default) or float as a rounded pill, and can fade out completely
+when idle.
+
+### Now playing
+
+<img src="docs/media/screenshots/media-compact.png" alt="Compact media pill with album art and equalizer" width="452">
+
+<img src="docs/media/screenshots/media-expanded.png" alt="Expanded media card with title, artist, progress and controls" width="660">
+
+Works with any MPRIS player: Spotify, Firefox, Chrome, Rhythmbox, mpv and others.
+
+- Compact pill with album art and a live equalizer while music plays.
+- Click to open the media card: title, artist, seekable progress bar, elapsed and remaining time,
+  previous / play-pause / next.
+- A soft glow in the album's colour drifts behind the card.
+- When more than one player is active, a button switches between them.
+- After a track change the card opens for a few seconds on its own, then shrinks back.
+- Scroll on the island to change the volume.
+
+### Volume and brightness
+
+<img src="docs/media/screenshots/osd-volume.png" alt="Volume level shown in the island" width="600">
+
+<img src="docs/media/screenshots/osd-brightness.png" alt="Brightness level shown in the island" width="600">
+
+Volume, microphone, screen brightness and keyboard backlight changes are shown inside the island
+instead of GNOME's pop-up in the middle of the screen. The bar turns orange above 100% when
+over-amplification is on.
+
+This takes over GNOME's OSD carefully: only pop-ups that carry a numeric level are handled. Anything
+else, or any error, falls through to GNOME's own OSD, and GNOME's OSD is used while a fullscreen
+window hides the island.
+
+### Developer task alerts
+
+<img src="docs/media/task-alert.svg" alt="A long terminal command shows a spinner on the island, then a success flash" width="900">
+
+| Running | Details (click) |
+| --- | --- |
+| <img src="docs/media/screenshots/task-running.png" alt="Running task with spinner and timer" width="400"> | <img src="docs/media/screenshots/task-details.png" alt="Running task details with the command" width="420"> |
+| **Succeeded** | **Failed** |
+| <img src="docs/media/screenshots/task-done.png" alt="Task finished successfully" width="420"> | <img src="docs/media/screenshots/task-failed.png" alt="Task failed with exit code" width="420"> |
+
+- A shell hook for **bash 5+ and zsh** reports commands that run longer than a threshold
+  (default 10 s). Short commands cause no traffic at all.
+- While it runs: spinner and elapsed time in a small pill. Click for the full command.
+- When it ends: a green "Done in 2:05" or a red "Failed (exit 1) after 1:02" flash.
+- `island run <command>` shows any command at once, passes stdin and Ctrl-C through, and exits
+  with the command's own exit code. `island progress 0.4` from inside it draws a progress bar.
+- Only the command line, exit code and duration are sent. Terminal output is never read.
+
+See [Setup](#shell-hook-for-task-alerts) to turn it on.
+
+### Phone OTP copy
+
+<img src="docs/media/otp-flow.svg" alt="A phone OTP arrives through GSConnect, shows on the island and is copied with one click" width="900">
+
+<img src="docs/media/screenshots/otp.png" alt="OTP code on the island with a copy button" width="640">
+
+- Needs [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/) with your Android phone
+  paired and notification sync on. Without GSConnect the feature stays off quietly.
+- Codes of 4 to 8 digits (and split codes like `123-456`) are picked out of notifications that
+  mention an OTP, code, PIN, verification, 2FA or sign-in. Amounts and decimals are skipped.
+- Click the code to copy it. After 60 seconds (configurable, or never) the clipboard is cleared,
+  but only if it still holds that code, so nothing you copied afterwards is touched.
+- Codes are never logged, stored or added to clipboard history.
+
+### System alerts and notifications
+
+<img src="docs/media/screenshots/alert-dnd.png" alt="Do Not Disturb alert in the island" width="620">
+
+<img src="docs/media/screenshots/notif-peek.png" alt="A new notification peeking out of the island" width="680">
+
+Short alerts for things you usually only notice later. Each one can be turned off in the settings.
+
+- Caps Lock and Num Lock
+- Do Not Disturb on or off
+- Charger plugged or unplugged, fully charged, battery at 20% and 10%
+- USB drive or SD card connected or removed
+- Bluetooth device connected or disconnected
+
+New notifications peek out of the island instead of GNOME's banner. Critical notifications still
+use GNOME's own banner, and so does everything while a fullscreen window is open.
+
+### Dashboard
+
+Click the idle island to open the dashboard. Scroll or swipe on the tab bar to switch tabs.
+
+| Calendar | System |
+| --- | --- |
+| <img src="docs/media/screenshots/dash-calendar.png" alt="Dashboard calendar tab" width="440"> | <img src="docs/media/screenshots/dash-system.png" alt="Dashboard system monitor tab" width="440"> |
+
+<img src="docs/media/screenshots/dash-notifications.png" alt="Dashboard notifications tab" width="440">
+
+| Tab | What it has |
+| --- | --- |
+| **Calendar** | Large clock, month grid, today button, optional weather |
+| **System** | CPU graph and per-core bars, RAM / swap / disk, network up and down, uptime, load, top processes. Detailed sampling runs only while this tab is on screen. |
+| **Notifications** | Notification list with dismiss, Clear all and a Do Not Disturb switch |
+| **Timer** | Countdown and Pomodoro timer; the island shows a ring while it runs |
+| **Shelf** | Drop files on the island to keep them for later, then drag them out again |
+| **AI** | Chat with Gemini or ChatGPT (see below) |
+| **Clipboard** | Last 15 copied texts, optional (Super+V) |
+| **Notes** | A scratchpad saved to your data folder, optional |
+
+The top bar's tray icons can move into a row inside the dashboard, leaving only Quick Settings in
+the bar.
+
+### Optional extras
+
+- **AI chat.** Super+I (or a click on the mascot) opens Gemini or ChatGPT in a small window, using
+  your normal web sign-in; no API key needed. If you prefer, it can use a local `gemini` or
+  `ollama` command, or your own Gemini / OpenAI API key, inside the AI tab.
+- **Voice agent** (off by default). Press Super+Alt+Space, speak in English, Hindi or Bengali,
+  and [Claude Code](https://claude.com/claude-code) does the request. Speech is recognised on
+  your machine with whisper.cpp and replies are read aloud with Piper. The island shows each step.
+  It runs with your own Claude Code permissions. Details: [docs/voice-agent.md](docs/voice-agent.md).
+- **Clipboard history, notes and weather** are off until you turn them on.
+
+### Desktop tweaks
+
+A small set of shell tweaks on a separate **Desktop** settings page. All are off by default and
+every one is undone when you switch it off or disable the extension.
+
+- Move the clock to the right, hide the keyboard layout indicator, hide the notification dot
+- Hide events, world clocks and weather in the calendar menu
+- Start on the desktop instead of the overview, no workspace switcher pop-up, no desktop
+  right-click menu
+- Super only toggles the overview; hide the overview search box
+- Bring windows that ask for attention to the front
+- Animation speed for all of GNOME Shell
+- Hide the top bar clock (the island shows it), move tray icons into the dashboard
+- Quick Settings menu styled to match the island (on by default)
+
+The transparent top bar, which turns solid black and fuses with the notch when a window is
+maximized, is on by default and can be turned off on the Island page.
+
+## Installation
+
+### Requirements
+
+| | Required | Optional |
+| --- | --- | --- |
+| GNOME Shell | 46 (Wayland or X11) | |
+| Task alerts | bash 5+ or zsh, `gdbus` (part of GLib) | |
+| Phone OTP | | [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/) and a paired Android phone |
+| AI chat window | | WebKitGTK 6.0 (`gir1.2-webkit-6.0` on Debian/Ubuntu); otherwise your browser opens |
+| Voice agent | | PipeWire (`pw-record`), Claude Code, and the files from `tools/voice-setup.sh` |
+
+### Option 1: from the GitHub release (recommended for now)
+
+1. Download `dynamic-island@snehangshu2002.github.io.shell-extension.zip` from the
+   [latest release](https://github.com/snehangshu2002/dynamic-island/releases/latest).
+2. Install it:
+
+   ```bash
+   gnome-extensions install --force dynamic-island@snehangshu2002.github.io.shell-extension.zip
+   ```
+
+3. Log out and back in. On Wayland, GNOME Shell only loads new extensions at login. On X11 you
+   can press `Alt+F2`, type `r` and press Enter instead.
+4. Turn it on:
+
+   ```bash
+   gnome-extensions enable dynamic-island@snehangshu2002.github.io
+   ```
+
+   Or use the **Extensions** app or **Extension Manager**, where it now shows up as Notchbar.
+
+### Option 2: Extension Manager / extensions.gnome.org
+
+Notchbar is not listed on [extensions.gnome.org](https://extensions.gnome.org) yet. Once it is
+published and has passed review there, you will be able to search for **Notchbar** in
+[Extension Manager](https://flathub.org/apps/com.mattjakeman.ExtensionManager) and install it with
+one click. Until then, use Option 1.
+
+### Option 3: from source
+
+```bash
+git clone https://github.com/snehangshu2002/dynamic-island.git
+cd dynamic-island
+glib-compile-schemas schemas/
+ln -s "$PWD" ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io
+```
+
+Log out and back in, then enable it as in Option 1. `git pull` updates it; log in again to load
+the new code.
+
+## Setup
+
+Media, volume, alerts and the dashboard work right after you enable the extension. Task alerts,
+OTP copy and the voice agent need one extra step each.
+
+### Shell hook for task alerts
+
+Add this line to the end of `~/.bashrc` or `~/.zshrc`:
+
+```bash
+source ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io/tools/shell-hook.sh
+```
+
+Open a new terminal and run something slow, for example `sleep 12`. The island shows a spinner
+after 10 seconds and a green flash when it ends.
+
+- Change the threshold in the settings (**Task alert threshold**), or per shell with
+  `DI_TASK_THRESHOLD=30` before the `source` line.
+- Turn it off for one shell with `DI_DISABLE=1`.
+- In bash the hook steps aside if another `DEBUG` trap is already set (for example by
+  bash-preexec).
+
+### The `island` command
+
+To report a command explicitly, put the `island` helper on your `PATH`:
+
+```bash
+ln -s ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io/tools/island ~/.local/bin/island
+```
+
+```bash
+island run make release           # shows on the island at once, exits with make's exit code
+island run -- python train.py     # use -- if the command starts with a dash
+island progress 0.4               # from inside `island run`, shows a progress bar
+```
+
+If the extension is not running, the command still runs normally.
+
+### Phone OTPs
+
+1. Install [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/) and the
+   [KDE Connect app](https://kdeconnect.kde.org/) on your Android phone, and pair them.
+2. In KDE Connect on the phone, allow **Send notifications** and make sure your SMS app is allowed
+   to sync.
+
+The next verification code that arrives on your phone appears on the island.
+
+### Voice agent
+
+```bash
+~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io/tools/voice-setup.sh
+```
+
+This builds whisper.cpp and downloads the speech models (about 0.65 GB, checked against pinned
+hashes) into `~/.local/share/dynamic-island/voice`. Then turn on **Voice agent** on the
+**Extras** settings page. You need [Claude Code](https://claude.com/claude-code) installed and
+signed in.
+
+## Settings
+
+Open them with `gnome-extensions prefs dynamic-island@snehangshu2002.github.io`, or from the
+Extensions app. There are three pages.
+
+**Island**
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| Island style | macOS Notch | Docked to the top edge with curved ears, or Floating Pill |
+| Monitor placement | Primary monitor | Primary, active (the monitor with the focused window) or all monitors |
+| Animation style | macOS Spring | macOS Spring, Fluid, Smooth, Default, Bouncy or Snappy |
+| macOS transparent top bar | On | Transparent over the desktop, solid black when a window is maximized |
+| Dashboard width / height | 560 × 330 | Size of the opened dashboard |
+| Expand on hover | Off | Open details while the pointer is over the island |
+| Hide when idle | Off | Fade out when there is nothing to show; hover the top edge to reveal |
+| Notification banner peek | On | New notifications peek out of the island |
+| File drop shelf | On | Drop files on the island |
+| Scroll wheel volume | On | Scroll on the island or media card |
+| Task alert threshold | 10 s | Minimum command duration for task alerts |
+| Clear OTP from clipboard | 60 s | 0 keeps it |
+| System alerts | All on | Lock keys, Do Not Disturb, power, removable drives, Bluetooth |
+
+**Extras:** mascot (shape, colour, idle layout), AI chat backend and shortcut, voice agent,
+clipboard history, notes, weather (location and units).
+
+**Desktop:** the [desktop tweaks](#desktop-tweaks) listed above.
+
+## Keyboard shortcuts
+
+| Shortcut | Action | Notes |
+| --- | --- | --- |
+| Super+I | Open or close AI chat | Can be changed in Extras |
+| Super+V | Open or close clipboard history | Only while clipboard history is on |
+| Super+Alt+Space | Start or stop listening | Only while the voice agent is on; pressing it while it works cancels |
+| Right-click the island | Pin the current activity open | Right-click again to unpin |
+
+## Privacy and network use
+
+- **No telemetry.** The extension itself makes no network requests unless you turn on a feature
+  that needs one.
+- **Weather** contacts [Open-Meteo](https://open-meteo.com/) only when you turn it on.
+- **AI chat** talks to the service you choose, only when you use it. API keys, if you store any,
+  are kept in dconf as plain text; the default web mode needs no key.
+- **Voice agent** recognises speech on your machine; only the text of your request goes to Claude.
+- **OTP codes, clipboard contents, notes and AI conversations are never logged.** Clipboard
+  history lives in memory only and never includes OTPs.
+- **Task alerts** send only the command line, exit code and duration over the local session bus.
+
+## Architecture
+
+<img src="docs/media/architecture.svg" alt="Providers push activities into a priority queue, and the island renders the highest one" width="900">
+
+Providers collect data and push activities into a priority queue. The island renders the
+highest-priority activity with the matching view. A provider never touches the UI, and a view
+never talks to D-Bus. Everything created in `enable()` is undone in `disable()`.
+
+```
+extension.js        enable()/disable(); wires providers, queue and views together
+prefs.js, prefs/    Adwaita settings window (Island, Extras, Desktop pages)
+core/               activity queue, signal tracking, alerts, extras wiring
+providers/          MPRIS, OSD, tasks D-Bus service, OTP, sysmon, notifications, power, ...
+ui/                 the island, split pill, notch ears, effects
+ui/views/           one view per activity, plus the dashboard tabs
+tweaks/             optional shell tweaks, each undone on disable
+tools/              shell hook, `island` CLI, AI popup, voice agent (separate processes)
+schemas/            GSettings schema
+tests/nested/       headless GNOME Shell test scripts
+```
+
+The task service is exported on the session bus as `io.github.snehangshu2002.DynamicIsland` at
+`/io/github/snehangshu2002/DynamicIsland/Tasks`, with `Start(id, command)`,
+`Progress(id, fraction)` and `Finish(id, exitCode, durationSec)`. Any tool can call it:
+
+```bash
+gdbus call --session -d io.github.snehangshu2002.DynamicIsland \
+  -o /io/github/snehangshu2002/DynamicIsland/Tasks \
+  -m io.github.snehangshu2002.DynamicIsland.Tasks.Finish my-job 0 95.0
+```
+
+## Development
 
 ```bash
 glib-compile-schemas schemas/
 ln -s "$PWD" ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io
-dbus-run-session -- gnome-shell --nested --wayland
-# in the nested session's terminal:
-gnome-extensions enable dynamic-island@snehangshu2002.github.io
+journalctl -f -o cat /usr/bin/gnome-shell      # logs
 ```
 
-See `CLAUDE.md` for architecture, conventions and the MVP plan.
+Tests run in a throwaway headless GNOME Shell with temporary config folders, so your real session
+and settings are never touched:
 
-## License
+```bash
+tests/nested/run.sh tests/nested/t_taskview.sh
+```
 
-GPL-2.0-or-later
+Run test scripts one at a time. `tests/nested/try.sh` opens a visible nested session for looking at
+the island by hand.
+
+Build the package that is uploaded to the release and to extensions.gnome.org:
+
+```bash
+gnome-extensions pack --force --extra-source=ui --extra-source=providers --extra-source=core \
+  --extra-source=tweaks --extra-source=prefs --extra-source=tools
+```
+
+Contributions are welcome. Please keep changes small (one provider or view at a time), follow the
+conventions in [CLAUDE.md](CLAUDE.md), and run the relevant test scripts before opening a pull
+request.
+
+## Compatibility
+
+| | Status |
+| --- | --- |
+| GNOME Shell 46 | Tested |
+| GNOME Shell 47 and later | Not tested yet; not listed in `metadata.json` |
+| Wayland | Tested |
+| X11 | Expected to work, not fully tested |
+| Multi-monitor | Primary, active or all monitors |
+
+Parts of the extension use GNOME Shell internals (OSD, message tray, top bar), which change
+between releases. Support for newer GNOME versions will be added after testing on them.
+
+## Troubleshooting
+
+- **Nothing appears after installing.** Log out and back in (Wayland), then check that it is
+  enabled with `gnome-extensions info dynamic-island@snehangshu2002.github.io`.
+- **Errors.** Run `journalctl -f -o cat /usr/bin/gnome-shell` and look for lines mentioning
+  `dynamic-island`. Please include them when you open an issue.
+- **Task alerts do not show.** Open a new terminal after adding the `source` line, and check that
+  the command ran longer than the threshold. In bash, another `DEBUG` trap disables the hook.
+- **No OTPs.** Check that phone notifications reach your desktop through GSConnect at all, and
+  that the message mentions a code, OTP, PIN or verification.
+- **Super+I or Super+V does nothing.** Another extension or GNOME itself may use the same
+  shortcut. Change it on the Extras page.
+
+## Uninstall
+
+```bash
+gnome-extensions uninstall dynamic-island@snehangshu2002.github.io
+```
+
+Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island` link, and, if
+you used the voice agent, `~/.local/share/dynamic-island`.
+
+## License and credits
+
+Notchbar is free software under the [GNU General Public License v2.0 or later](LICENSE).
+
+- The visual style (black pill, hairline edge, light sweep, album-colour glow) is inspired by
+  [rajsriv/dynamic-island-for-windows](https://github.com/rajsriv/dynamic-island-for-windows).
+  No code was taken from it.
+- The shell tweaks were written from scratch for this project.
+- Phone notifications come through [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect).
+- The voice agent uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp),
+  [Piper](https://github.com/rhasspy/piper) and [Claude Code](https://claude.com/claude-code).
