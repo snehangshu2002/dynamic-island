@@ -459,8 +459,9 @@
 
 .di-otp-copy {
     border-radius: 10px;
+    /* No negative margin: St stores margins unsigned, so -6px became ~4e9 px and
+       collapsed the code label to 1 px (GNOME 46). */
     padding: 2px 6px;
-    margin-left: -6px;
 }
 
 .di-otp-copy:hover {

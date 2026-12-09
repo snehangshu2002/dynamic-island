@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 const COPIED_LINGER_MS = 1200;
@@ -30,6 +31,9 @@ export class OtpView {
         const copyBox = new St.BoxLayout({style_class: 'di-otp-copy-box'});
         this._codeLabel = new St.Label({style_class: 'di-otp-code', y_align: Clutter.ActorAlign.CENTER});
         this._copyIcon = new St.Icon({style_class: 'di-otp-copy-icon', icon_name: 'edit-copy-symbolic', icon_size: 16, y_align: Clutter.ActorAlign.CENTER});
+        // Codes are at most 8 digits, and Pango's letter-spacing isn't counted in the
+        // label's natural width, so ellipsizing would cut the last digit.
+        this._codeLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         copyBox.add_child(this._codeLabel);
         copyBox.add_child(this._copyIcon);
         this._copyButton.set_child(copyBox);
