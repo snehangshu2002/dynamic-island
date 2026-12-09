@@ -10,7 +10,7 @@ that just arrived on your phone.
 
 [![GNOME Shell 46](https://img.shields.io/badge/GNOME%20Shell-46-4a86cf?logo=gnome&logoColor=white)](#compatibility)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/snehangshu2002/dynamic-island?label=release)](https://github.com/snehangshu2002/dynamic-island/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/snehangshu2002/notchbar?label=release)](https://github.com/snehangshu2002/notchbar/releases/latest)
 
 <img src="docs/media/island-morph.svg" alt="The island changing shape for idle, now playing, volume, task finished and phone OTP" width="900">
 
@@ -246,7 +246,7 @@ maximized, is on by default and can be turned off on the Island page.
 ### Option 1: from the GitHub release (recommended for now)
 
 1. Download `dynamic-island@snehangshu2002.github.io.shell-extension.zip` from the
-   [latest release](https://github.com/snehangshu2002/dynamic-island/releases/latest).
+   [latest release](https://github.com/snehangshu2002/notchbar/releases/latest).
 2. Install it:
 
    ```bash
@@ -273,8 +273,8 @@ one click. Until then, use Option 1.
 ### Option 3: from source
 
 ```bash
-git clone https://github.com/snehangshu2002/dynamic-island.git
-cd dynamic-island
+git clone https://github.com/snehangshu2002/notchbar.git
+cd notchbar
 glib-compile-schemas schemas/
 ln -s "$PWD" ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io
 ```
