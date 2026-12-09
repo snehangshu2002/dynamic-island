@@ -6,8 +6,14 @@ const MAX_ITEMS = 15;
 // Anything longer is still recorded, but only this much is kept: the list is for snippets,
 // and a huge paste shouldn't sit in the Shell's memory.
 const MAX_CHARS = 20000;
+// Images (screenshots, copied pictures) are kept too, but they are big: only the newest few,
+// and nothing past this size.
+const MAX_IMAGES = 5;
+const MAX_IMAGE_BYTES = 16 * 1024 * 1024;
+const TEXT_TYPES = ['text/plain;charset=utf-8', 'text/plain', 'UTF8_STRING', 'STRING', 'TEXT'];
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp'];
 
-// Last copied text snippets, in memory only (never written to disk, never logged).
+// Last copied text snippets and images, in memory only (never written to disk, never logged).
 // Checked against GNOME Shell / Mutter 46: MetaSelection emits 'owner-changed'
 // (selection, type, source) whenever any client or the Shell takes the clipboard.
 // isExcluded(text) lets the owner veto texts that must not be kept, such as OTP codes.
@@ -15,7 +21,8 @@ export class ClipboardHistoryProvider {
     constructor({onUpdate, isExcluded = () => false}) {
         this._onUpdate = onUpdate;
         this._isExcluded = isExcluded;
-        this._items = [];   // {id, text, time}
+        // {id, kind: 'text', text, time} or {id, kind: 'image', bytes, mime, size, hash, time}
+        this._items = [];
         this._nextId = 1;
         this._serial = 0;
         this._clipboard = St.Clipboard.get_default();
@@ -34,6 +41,17 @@ export class ClipboardHistoryProvider {
     _read() {
         // Only the newest read counts if several copies land before the first reply.
         const serial = ++this._serial;
+        const types = this._clipboard.get_mimetypes(St.ClipboardType.CLIPBOARD) ?? [];
+        // Text wins when both are offered (a spreadsheet cell also offers a picture of itself).
+        const image = types.some(t => TEXT_TYPES.includes(t))
+            ? null : IMAGE_TYPES.find(t => types.includes(t));
+        if (image) {
+            this._clipboard.get_content(St.ClipboardType.CLIPBOARD, image, (_c, bytes) => {
+                if (this._onUpdate && serial === this._serial)
+                    this._recordImage(bytes, image);
+            });
+            return;
+        }
         this._clipboard.get_text(St.ClipboardType.CLIPBOARD, (_c, text) => {
             if (!this._onUpdate || serial !== this._serial)
                 return;
@@ -55,14 +73,32 @@ export class ClipboardHistoryProvider {
         const kept = text.length > MAX_CHARS ? text.slice(0, MAX_CHARS) : text;
         // Re-copying a snippet moves it to the top instead of duplicating it.
         this._items = this._items.filter(i => i.text !== kept);
-        this._items.unshift({id: `c${this._nextId++}`, text: kept, time: GLib.get_real_time() / 1e6});
-        this._items.length = Math.min(this._items.length, MAX_ITEMS);
+        this._push({kind: 'text', text: kept});
         this._emit();
+    }
+
+    _recordImage(bytes, mime) {
+        const size = bytes?.get_size() ?? 0;
+        if (size === 0 || size > MAX_IMAGE_BYTES)
+            return;
+        const hash = GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, bytes);
+        this._items = this._items.filter(i => i.hash !== hash);
+        this._push({kind: 'image', bytes, mime, size, hash});
+        let images = 0;
+        this._items = this._items.filter(i => i.kind !== 'image' || ++images <= MAX_IMAGES);
+        this._emit();
+    }
+
+    _push(item) {
+        this._items.unshift({id: `c${this._nextId++}`, ...item, time: GLib.get_real_time() / 1e6});
+        this._items.length = Math.min(this._items.length, MAX_ITEMS);
     }
 
     copy(id) {
         const item = this._items.find(i => i.id === id);
-        if (item)
+        if (item?.kind === 'image')
+            this._clipboard.set_content(St.ClipboardType.CLIPBOARD, item.mime, item.bytes);
+        else if (item)
             this._clipboard.set_text(St.ClipboardType.CLIPBOARD, item.text);
     }
 

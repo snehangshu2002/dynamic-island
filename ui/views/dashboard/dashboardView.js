@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import {SignalTracker} from '../../../core/signals.js';
+import {ScrollStepper} from '../../../core/scrollStepper.js';
 import {CalendarTab} from './calendarTab.js';
 import {SystemTab} from './systemTab.js';
 import {NotificationsTab} from './notificationsTab.js';
@@ -72,10 +73,11 @@ export class DashboardView {
     }
 
     _buildExpanded() {
-        this.actor = new St.BoxLayout({style_class: 'di-dash', vertical: true, x_expand: true, y_expand: true});
+        // Reactive so scrolls over the dashboard's background target it (and reach the
+        // captured handler below) instead of the island; clicks still bubble to the island.
+        this.actor = new St.BoxLayout({style_class: 'di-dash', vertical: true, x_expand: true, y_expand: true, reactive: true});
 
         this._tabBar = new St.BoxLayout({style_class: 'di-dash-tabs', reactive: true, x_align: Clutter.ActorAlign.CENTER});
-        this._signals.connect(this._tabBar, 'scroll-event', (_a, event) => this._onScroll(event));
         this._tabButtons = {};
         for (const id of TABS) {
             const button = new St.Button({style_class: 'di-dash-tab', can_focus: false});
@@ -90,6 +92,12 @@ export class DashboardView {
                 button.label = TAB_TITLES[id];
         }
         this.actor.add_child(this._tabBar);
+        // Captured, so a sideways swipe over a scrolling list (which would eat it) still
+        // switches tabs; vertical swipes there keep scrolling the list.
+        this._scrollStepper = new ScrollStepper();
+        this._signals.connect(this.actor, 'captured-event', (_a, event) =>
+            event.type() === Clutter.EventType.SCROLL
+                ? this._onScroll(event, global.stage.get_event_actor(event)) : Clutter.EVENT_PROPAGATE);
 
         this._calendar = new CalendarTab();
         this._system = new SystemTab();
@@ -217,21 +225,19 @@ export class DashboardView {
         this._timer?.update(data);
     }
 
-    _onScroll(event) {
-        const direction = event.get_scroll_direction();
-        let step = 0;
-        if (direction === Clutter.ScrollDirection.UP)
-            step = -1;
-        else if (direction === Clutter.ScrollDirection.DOWN)
-            step = 1;
-        else if (direction === Clutter.ScrollDirection.SMOOTH)
-            step = Math.sign(event.get_scroll_delta()[1]);
-        if (step === 0)
+    // Sideways anywhere, or any direction over the tab bar, moves one tab per swipe or
+    // wheel click. Vertical elsewhere goes on to the lists and then the island's swap.
+    _onScroll(event, target) {
+        const {axis, step} = this._scrollStepper.feed(event);
+        const overTabs = this._tabBar.contains(target);
+        if (axis !== 'x' && !overTabs)
             return Clutter.EVENT_PROPAGATE;
-        const shown = TABS.filter(id => this._tabButtons[id].visible);
-        const index = shown.indexOf(this._tab) + step;
-        if (index >= 0 && index < shown.length)
-            this._showTab(shown[index]);
+        if (step) {
+            const shown = TABS.filter(id => this._tabButtons[id].visible);
+            const index = shown.indexOf(this._tab) + step;
+            if (index >= 0 && index < shown.length)
+                this._showTab(shown[index]);
+        }
         return Clutter.EVENT_STOP;
     }
 

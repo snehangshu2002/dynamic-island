@@ -75,7 +75,7 @@ echo "-- null-field (basic mode) variant"
 ev "const d=__data(); d.sysmon={cpu:{percent:7,cores:null,history:[3,5,7]}, mem:{percent:19,usedBytes:3*2**30,totalBytes:15.4*2**30}, swap:{percent:0,usedBytes:0,totalBytes:0}, net:null, disk:null, load:null, uptimeSec:null, procs:null}; globalThis.__v.update(d); 'ok'" >/dev/null
 shot system-null 80 80 600 370
 echo "-- wheel on tab bar: forward and back"
-ev "const v=globalThis.__v; const out=[]; const ev1=dir=>{ v._onScroll({get_scroll_direction:()=>dir, get_scroll_delta:()=>[0,0]}); out.push(v._tab); }; ev1(imports.gi.Clutter.ScrollDirection.DOWN); ev1(imports.gi.Clutter.ScrollDirection.DOWN); ev1(imports.gi.Clutter.ScrollDirection.DOWN); ev1(imports.gi.Clutter.ScrollDirection.UP); v._onScroll({get_scroll_direction:()=>imports.gi.Clutter.ScrollDirection.SMOOTH, get_scroll_delta:()=>[0,-1]}); out.push(v._tab); out.join(',')"
+ev "const v=globalThis.__v; const C=imports.gi.Clutter; const out=[]; const fake=(dir, d=[0,0]) => ({get_flags:()=>0, get_scroll_direction:()=>dir, get_scroll_delta:()=>d, get_scroll_finish_flags:()=>C.ScrollFinishFlags.NONE}); const ev1=dir=>{ v._onScroll(fake(dir), v._tabBar); out.push(v._tab); }; ev1(C.ScrollDirection.DOWN); ev1(C.ScrollDirection.DOWN); ev1(C.ScrollDirection.DOWN); ev1(C.ScrollDirection.UP); v._onScroll(fake(C.ScrollDirection.SMOOTH, [0,-1.5]), v._tabBar); out.push(v._tab); out.join(',')"
 ev "$state"
 echo "-- Notifications tab (click via emit)"
 ev "globalThis.__v.update(__data()); 'ok'" >/dev/null

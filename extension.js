@@ -12,6 +12,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {SignalTracker} from './core/signals.js';
 import {ActivityQueue, Priority} from './core/activityQueue.js';
 import {Pager} from './core/pager.js';
+import {ScrollStepper} from './core/scrollStepper.js';
 import {Island} from './ui/island.js';
 import {MediaView} from './ui/views/mediaView.js';
 import {OsdView} from './ui/views/osdView.js';
@@ -53,7 +54,8 @@ export default class DynamicIslandExtension extends Extension {
         this._pager = new Pager(this._queue, a => Boolean(this._views?.[a.view]));
         this._swapping = false;
         this._lastSwap = 0;
-        this._scrollAcc = 0;
+        // Volume follows a swipe continuously; page swaps happen once per swipe.
+        this._scrollStepper = new ScrollStepper({repeat: axis => axis === 'y' && this._scrollControlsVolume()});
         this._island = new Island(this._settings);
         this._mirrors = [];
         this._activeView = null;
@@ -487,44 +489,24 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     _onScroll(event) {
-        const dir = event.get_scroll_direction();
-        let vertical = 0, horizontal = 0;
-        if (dir === Clutter.ScrollDirection.UP)
-            vertical = -1;
-        else if (dir === Clutter.ScrollDirection.DOWN)
-            vertical = 1;
-        else if (dir === Clutter.ScrollDirection.LEFT)
-            horizontal = -1;
-        else if (dir === Clutter.ScrollDirection.RIGHT)
-            horizontal = 1;
-        else if (dir === Clutter.ScrollDirection.SMOOTH) {
-            const [dx, dy] = event.get_scroll_delta();
-            this._scrollAcc += Math.abs(dx) > Math.abs(dy) ? dx : dy;
-            if (Math.abs(this._scrollAcc) < 1)
-                return Clutter.EVENT_STOP;
-            const s = Math.sign(this._scrollAcc);
-            this._scrollAcc = 0;
-            if (Math.abs(dx) > Math.abs(dy))
-                horizontal = s;
-            else
-                vertical = s;
-        }
+        let {axis, step} = this._scrollStepper.feed(event);
+        if (!step)
+            return Clutter.EVENT_STOP;
         // Shift turns a wheel into a sideways scroll, and sideways always swaps pages, so
         // swapping works even when the wheel controls the volume.
-        if (vertical !== 0 && (event.get_state() & Clutter.ModifierType.SHIFT_MASK)) {
-            horizontal = vertical;
-            vertical = 0;
-        }
-        const canVol = this._settings.get_boolean('scroll-volume') &&
-            (!this._isExpanded() || this._activeView === this._views.media);
-        if (vertical !== 0 && canVol) {
-            this._adjustVolume(-vertical);
+        if (axis === 'y' && (event.get_state() & Clutter.ModifierType.SHIFT_MASK))
+            axis = 'x';
+        if (axis === 'y' && this._scrollControlsVolume()) {
+            this._adjustVolume(-step);
             return Clutter.EVENT_STOP;
         }
-        const step = horizontal || vertical;
-        if (step)
-            this._swap(step);
+        this._swap(step);
         return Clutter.EVENT_STOP;
+    }
+
+    _scrollControlsVolume() {
+        return this._settings.get_boolean('scroll-volume') &&
+            (!this._isExpanded() || this._activeView === this._views.media);
     }
 
     _adjustVolume(delta) {
@@ -738,6 +720,7 @@ export default class DynamicIslandExtension extends Extension {
         this._activeView = null;
         this._secondaryView = null;
         this._pager = null;
+        this._scrollStepper = null;
         this._queue?.destroy();
         this._queue = null;
         this._island?.destroy();
