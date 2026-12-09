@@ -90,7 +90,7 @@ activity can wait next to it in a small split pill.
 
 ### Idle pill
 
-<img src="docs/media/screenshots/idle.png" alt="Idle island with mascot, date and time" width="520">
+<img src="docs/media/screenshots/idle.png" alt="Idle island with mascot, date and time" width="400">
 
 When nothing is happening the island shows the date and time, with a small pixel mascot whose eyes
 follow your pointer. You can switch it to time + CPU + RAM, or time only. The island can dock flush
@@ -99,9 +99,9 @@ when idle.
 
 ### Now playing
 
-<img src="docs/media/screenshots/media-compact.png" alt="Compact media pill with album art and equalizer" width="452">
-
-<img src="docs/media/screenshots/media-expanded.png" alt="Expanded media card with title, artist, progress and controls" width="660">
+| Compact | Expanded (click) |
+| --- | --- |
+| <img src="docs/media/screenshots/media-compact.png" alt="Compact media pill with album art and equalizer" width="400"> | <img src="docs/media/screenshots/media-expanded.png" alt="Expanded media card with title, artist, progress and controls" width="400"> |
 
 Works with any MPRIS player: Spotify, Firefox, Chrome, Rhythmbox, mpv and others.
 
@@ -115,9 +115,9 @@ Works with any MPRIS player: Spotify, Firefox, Chrome, Rhythmbox, mpv and others
 
 ### Volume and brightness
 
-<img src="docs/media/screenshots/osd-volume.png" alt="Volume level shown in the island" width="600">
-
-<img src="docs/media/screenshots/osd-brightness.png" alt="Brightness level shown in the island" width="600">
+| Volume | Brightness |
+| --- | --- |
+| <img src="docs/media/screenshots/osd-volume.png" alt="Volume level shown in the island" width="400"> | <img src="docs/media/screenshots/osd-brightness.png" alt="Brightness level shown in the island" width="400"> |
 
 Volume, microphone, screen brightness and keyboard backlight changes are shown inside the island
 instead of GNOME's pop-up in the middle of the screen. The bar turns orange above 100% when
@@ -133,9 +133,9 @@ window hides the island.
 
 | Running | Details (click) |
 | --- | --- |
-| <img src="docs/media/screenshots/task-running.png" alt="Running task with spinner and timer" width="400"> | <img src="docs/media/screenshots/task-details.png" alt="Running task details with the command" width="420"> |
+| <img src="docs/media/screenshots/task-running.png" alt="Running task with spinner and timer" width="400"> | <img src="docs/media/screenshots/task-details.png" alt="Running task details with the command" width="400"> |
 | **Succeeded** | **Failed** |
-| <img src="docs/media/screenshots/task-done.png" alt="Task finished successfully" width="420"> | <img src="docs/media/screenshots/task-failed.png" alt="Task failed with exit code" width="420"> |
+| <img src="docs/media/screenshots/task-done.png" alt="Task finished successfully" width="400"> | <img src="docs/media/screenshots/task-failed.png" alt="Task failed with exit code" width="400"> |
 
 - A shell hook for **bash 5+ and zsh** reports commands that run longer than a threshold
   (default 10 s). Short commands cause no traffic at all.
@@ -151,7 +151,7 @@ See [Setup](#shell-hook-for-task-alerts) to turn it on.
 
 <img src="docs/media/otp-flow.svg" alt="A phone OTP arrives through GSConnect, shows on the island and is copied with one click" width="900">
 
-<img src="docs/media/screenshots/otp.png" alt="OTP code on the island with a copy button" width="640">
+<img src="docs/media/screenshots/otp.png" alt="OTP code on the island with a copy button" width="400">
 
 - Needs [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/) with your Android phone
   paired and notification sync on. Without GSConnect the feature stays off quietly.
@@ -163,9 +163,9 @@ See [Setup](#shell-hook-for-task-alerts) to turn it on.
 
 ### System alerts and notifications
 
-<img src="docs/media/screenshots/alert-dnd.png" alt="Do Not Disturb alert in the island" width="620">
-
-<img src="docs/media/screenshots/notif-peek.png" alt="A new notification peeking out of the island" width="680">
+| System alert | Notification peek |
+| --- | --- |
+| <img src="docs/media/screenshots/alert-dnd.png" alt="Do Not Disturb alert in the island" width="400"> | <img src="docs/media/screenshots/notif-peek.png" alt="A new notification peeking out of the island" width="400"> |
 
 Short alerts for things you usually only notice later. Each one can be turned off in the settings.
 
@@ -184,9 +184,9 @@ Click the idle island to open the dashboard. Scroll or swipe on the tab bar to s
 
 | Calendar | System |
 | --- | --- |
-| <img src="docs/media/screenshots/dash-calendar.png" alt="Dashboard calendar tab" width="440"> | <img src="docs/media/screenshots/dash-system.png" alt="Dashboard system monitor tab" width="440"> |
-
-<img src="docs/media/screenshots/dash-notifications.png" alt="Dashboard notifications tab" width="440">
+| <img src="docs/media/screenshots/dash-calendar.png" alt="Dashboard calendar tab" width="400"> | <img src="docs/media/screenshots/dash-system.png" alt="Dashboard system monitor tab" width="400"> |
+| **Notifications** | |
+| <img src="docs/media/screenshots/dash-notifications.png" alt="Dashboard notifications tab" width="400"> | |
 
 | Tab | What it has |
 | --- | --- |
