@@ -13,6 +13,7 @@ import {WeatherProvider} from '../providers/weather.js';
 
 const POPUP_GAP = 10;
 const SHORTCUT_KEY = 'ai-shortcut';
+const CLIP_SHORTCUT_KEY = 'clipboard-shortcut';
 
 // Glue for the dashboard extras (mascot, AI chat, clipboard history, scratchpad, weather,
 // dashboard size),
@@ -32,6 +33,7 @@ export class DashboardExtras {
         this._lastOtp = null;
         this._seenFinished = new Set();
         this._keybound = false;
+        this._clipKeybound = false;
 
         this._ai = new AiChatProvider(this._settings, `${host.path}/tools/ai-popup.js`);
         this._weather = new WeatherProvider(this._settings, data => this._view?.setWeather(data));
@@ -45,6 +47,7 @@ export class DashboardExtras {
         this._signals.connect(s, 'changed::ai-backend', () => this._syncAi());
         this._signals.connect(s, `changed::${SHORTCUT_KEY}`, () => this._syncKeybinding());
         this._signals.connect(s, 'changed::enable-clipboard-history', () => this._syncClipboard());
+        this._signals.connect(s, `changed::${CLIP_SHORTCUT_KEY}`, () => this._syncClipKeybinding());
         this._signals.connect(s, 'changed::enable-notes', () => this._syncNotes());
         this._signals.connect(host.queue, 'changed', () => this._onQueueChanged());
         // Checked against Mutter 46: 'window-created' fires before the client has a size, so
@@ -196,6 +199,32 @@ export class DashboardExtras {
             this._clips = null;
             this._view?.setClipboard([]);
         }
+        this._syncClipKeybinding();
+    }
+
+    // Win+V (by default) opens the island's Clipboard tab, or closes it when it's showing.
+    toggleClipboard() {
+        if (!this._settings?.get_boolean('enable-clipboard-history'))
+            return;
+        if (this._host.isDashboardOpenOn('clipboard'))
+            this._host.closeIsland();
+        else
+            this._host.openDashboard('clipboard');
+    }
+
+    _syncClipKeybinding() {
+        if (this._clipKeybound) {
+            Main.wm.removeKeybinding(CLIP_SHORTCUT_KEY);
+            this._clipKeybound = false;
+        }
+        if (!this._settings?.get_boolean('enable-clipboard-history'))
+            return;
+        const action = Main.wm.addKeybinding(CLIP_SHORTCUT_KEY, this._settings, Meta.KeyBindingFlags.NONE,
+            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP,
+            () => this.toggleClipboard());
+        this._clipKeybound = action !== Meta.KeyBindingAction.NONE;
+        if (!this._clipKeybound)
+            console.warn('dynamic-island: could not bind the clipboard shortcut (already taken?)');
     }
 
     _syncNotes() {
@@ -262,6 +291,9 @@ export class DashboardExtras {
         if (this._keybound)
             Main.wm.removeKeybinding(SHORTCUT_KEY);
         this._keybound = false;
+        if (this._clipKeybound)
+            Main.wm.removeKeybinding(CLIP_SHORTCUT_KEY);
+        this._clipKeybound = false;
         for (const win of [...this._windowSignals.keys()])
             this._forgetWindow(win);
         this._signals.destroy();

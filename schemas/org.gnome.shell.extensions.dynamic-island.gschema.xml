@@ -266,6 +266,10 @@
       <default>false</default>
       <summary>Keep the last 15 copied text snippets in memory and list them in the dashboard</summary>
     </key>
+    <key name="clipboard-shortcut" type="as">
+      <default><![CDATA[['<Super>v']]]></default>
+      <summary>Keyboard shortcut that opens the island's clipboard history (needs clipboard history on)</summary>
+    </key>
     <key name="enable-notes" type="b">
       <default>false</default>
       <summary>Scratchpad tab in the dashboard, saved to the user data folder</summary>
