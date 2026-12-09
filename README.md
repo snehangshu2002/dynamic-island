@@ -265,8 +265,8 @@ maximized, is on by default and can be turned off on the Island page.
 
 ### Option 2: Extension Manager / extensions.gnome.org
 
-Notchbar is not listed on [extensions.gnome.org](https://extensions.gnome.org) yet. Once it is
-published and has passed review there, you will be able to search for **Notchbar** in
+Notchbar has been submitted to [extensions.gnome.org](https://extensions.gnome.org) and is
+waiting for review. Once it is approved you will be able to search for **Notchbar** in
 [Extension Manager](https://flathub.org/apps/com.mattjakeman.ExtensionManager) and install it with
 one click. Until then, use Option 1.
 
