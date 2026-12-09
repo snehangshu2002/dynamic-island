@@ -3,12 +3,14 @@ import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {TweakSet} from './tweakSet.js';
+import {WallpaperTone} from './wallpaperTone.js';
 
-const PANEL_CLASSES = ['di-topbar-panel', 'di-topbar-transparent', 'di-topbar-glass'];
+const PANEL_CLASSES = ['di-topbar-panel', 'di-topbar-transparent', 'di-topbar-glass', 'di-topbar-light'];
 
 // Dynamic transparent/solid top bar with macOS-style right-side status icons.
 // Transparent over the desktop; solid black (the notch's own colour, so the two fuse) when
 // Overview is open or a window on the active workspace & primary monitor is maximized.
+// Over a light wallpaper the transparent bar switches to dark icons (di-topbar-light).
 // Leaves Activities untouched. onSolidChanged(solid) reports the bar state to the island.
 function topBarLookTweak(onSolidChanged) {
     let active = false;
@@ -26,6 +28,7 @@ function topBarLookTweak(onSolidChanged) {
     let wsChangedId = 0;
     let displayIds = [];
     let overviewIds = [];
+    let tone = null;
     const winSignals = new Map(); // Meta.Window -> number[]
 
     const unwatchWindow = win => {
@@ -104,6 +107,11 @@ function topBarLookTweak(onSolidChanged) {
             Main.panel.add_style_class_name('di-topbar-transparent');
             Main.panel.remove_style_class_name('di-topbar-glass');
         }
+        // Dark icons only where the wallpaper shows through; the black bar keeps white ones.
+        if (!glass && tone?.light)
+            Main.panel.add_style_class_name('di-topbar-light');
+        else
+            Main.panel.remove_style_class_name('di-topbar-light');
         report(glass);
     };
 
@@ -183,6 +191,7 @@ function topBarLookTweak(onSolidChanged) {
                     sync();
                 }),
             ];
+            tone = new WallpaperTone(sync);
             watchActiveWorkspace();
             sync();
         },
@@ -200,6 +209,8 @@ function topBarLookTweak(onSolidChanged) {
                 Main.overview.disconnect(id);
             overviewIds = [];
             unwatchWorkspace();
+            tone?.destroy();
+            tone = null;
 
             for (const cls of PANEL_CLASSES)
                 Main.panel.remove_style_class_name(cls);

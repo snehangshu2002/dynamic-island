@@ -154,7 +154,7 @@
     </key>
     <key name="tweak-macos-topbar" type="b">
       <default>true</default>
-      <summary>Transparent top bar on desktop, frosted dark glass when maximized, borderless macOS status icons</summary>
+      <summary>Transparent top bar on desktop (dark icons over a light wallpaper), black when maximized, borderless macOS status icons</summary>
     </key>
     <key name="tweak-island-quick-settings" type="b">
       <default>true</default>

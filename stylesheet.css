@@ -1091,6 +1091,57 @@
     box-shadow: none;
 }
 
+/* Light wallpaper showing through the transparent bar: dark icons and text so they stay
+   readable. Only set while the bar is transparent (topBarLook.js); the black bar keeps
+   white icons. The extra classes outrank the white right-side rules above. */
+#panel.di-topbar-panel.di-topbar-light .panel-button,
+#panel.di-topbar-panel.di-topbar-light .panel-button .system-status-icon,
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .panel-button,
+#panel.di-topbar-panel.di-topbar-light .panel-button.di-topbar-right-clean,
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .panel-status-indicators-box,
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .panel-status-menu-box,
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .panel-button .system-status-icon,
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .panel-status-indicators-box StLabel,
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .power-status StLabel {
+    color: rgba(0, 0, 0, 0.86);
+    text-shadow: none;
+    icon-shadow: none;
+}
+
+#panel.di-topbar-panel.di-topbar-light .panel-button#panelActivities .workspace-dot {
+    background-color: rgba(0, 0, 0, 0.86);
+}
+
+#panel.di-topbar-panel.di-topbar-light .panel-button:hover,
+#panel.di-topbar-panel.di-topbar-light .panel-button:focus {
+    box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.10);
+}
+
+#panel.di-topbar-panel.di-topbar-light .panel-button:active,
+#panel.di-topbar-panel.di-topbar-light .panel-button:checked {
+    box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.16);
+}
+
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .panel-button:hover,
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .panel-button:focus,
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .panel-button:active,
+#panel.di-topbar-panel.di-topbar-light .di-topbar-right-clean .panel-button:checked,
+#panel.di-topbar-panel.di-topbar-light .panel-button.di-topbar-right-clean:hover,
+#panel.di-topbar-panel.di-topbar-light .panel-button.di-topbar-right-clean:focus,
+#panel.di-topbar-panel.di-topbar-light .panel-button.di-topbar-right-clean:active,
+#panel.di-topbar-panel.di-topbar-light .panel-button.di-topbar-right-clean:checked {
+    background-color: rgba(0, 0, 0, 0.10);
+    box-shadow: none;
+}
+
+/* Recording/sharing pills keep their own colour and white icon. */
+#panel.di-topbar-panel.di-topbar-light .panel-button.screen-recording-indicator,
+#panel.di-topbar-panel.di-topbar-light .panel-button.screen-sharing-indicator,
+#panel.di-topbar-panel.di-topbar-light .panel-button.screen-recording-indicator .system-status-icon,
+#panel.di-topbar-panel.di-topbar-light .panel-button.screen-sharing-indicator .system-status-icon {
+    color: #fff;
+}
+
 /* Timer & Pomodoro */
 .di-timer-compact {
     spacing: 8px;
