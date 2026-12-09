@@ -1,0 +1,55 @@
+# macOS Notch vs Pill mode, NotchEars, auto-hide-idle with Dashboard + edge reveal,
+# TopBarLookTweaks transparent/glass + clean disable restore, Privacy dots, monitor-mode.
+U=$UUID
+X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const i=e._island; const ears=i?._ears;'
+count='JSON.stringify({islands:Main.layoutManager.uiGroup.get_children().filter(a => a.style_class?.startsWith("di-island")).length, ears:Main.layoutManager.uiGroup.get_children().filter(a => a.style_class === "di-notch-ear").length})'
+gnome-extensions enable $U; wait_active; sleep 2
+
+echo "-- 1: Notch mode (default): y=0, :notch pseudo-class, ears visible"
+ev "$X JSON.stringify({style:e._settings.get_string('island-style'), y:i.y, monY:Main.layoutManager.primaryMonitor.y, notch:i.has_style_pseudo_class('notch'), pill:i.has_style_pseudo_class('pill'), earL:ears._left.visible, earR:ears._right.visible, earLX:Math.round(ears._left.x), earRX:Math.round(ears._right.x), iX:Math.round(i.x), iW:Math.round(i.width)})"
+
+echo "-- 2: Switch to Pill mode: y=top-margin (6), :pill pseudo-class, ears hidden"
+ev "$X e._settings.set_string('island-style', 'pill'); 'ok'" >/dev/null; sleep 0.4
+ev "$X JSON.stringify({style:e._settings.get_string('island-style'), y:i.y, margin:e._settings.get_int('top-margin'), notch:i.has_style_pseudo_class('notch'), pill:i.has_style_pseudo_class('pill'), earL:ears._left.visible, earR:ears._right.visible})"
+ev "$X e._settings.set_string('island-style', 'notch'); 'ok'" >/dev/null; sleep 0.4
+
+echo "-- 3: auto-hide-idle with Dashboard: fades out when idle, reveals on edge hover, wakes on OSD"
+ev "$X e._settings.set_boolean('auto-hide-idle', true); 'ok'" >/dev/null; sleep 0.5
+ev "$X JSON.stringify({idleHidden:i.isHiddenBy('idle'), op:i.opacity, reactive:i.reactive, edgeVis:e._revealEdge.visible, earL:ears._left.visible})"
+ev "$X const C=imports.gi.Clutter; global._diPtr = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global._diPtr.notify_absolute_motion(GLib.get_monotonic_time(), 960, 1); 'ok'" >/dev/null; sleep 0.5
+ev "$X JSON.stringify({edgeHoverRevealOp:i.opacity, reactive:i.reactive, idleHidden:i.isHiddenBy('idle')})"
+ev "$X global._diPtr.notify_absolute_motion(GLib.get_monotonic_time(), 960, 500); 'ok'" >/dev/null; sleep 0.8
+ev "$X JSON.stringify({afterEdgeLeaveOp:i.opacity, idleHidden:i.isHiddenBy('idle')})"
+ev "$X Main.osdWindowManager.show(-1, new imports.gi.Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.5, 1); 'ok'" >/dev/null; sleep 0.5
+ev "$X JSON.stringify({osdWakesOp:i.opacity, main:e._displayed()?.view})"
+sleep 1.8
+ev "$X JSON.stringify({osdGoneOp:i.opacity, idleHidden:i.isHiddenBy('idle')})"
+ev "$X e._settings.set_boolean('auto-hide-idle', false); 'ok'" >/dev/null; sleep 0.4
+
+echo "-- 4: TopBarLookTweaks transparent on desktop, glass on overview & maximized window"
+bar="$X JSON.stringify({panelCls:Main.panel.style_class, transp:Main.panel.has_style_class_name('di-topbar-transparent'), glass:Main.panel.has_style_class_name('di-topbar-glass'), rightClean:Main.panel._rightBox.has_style_class_name('di-topbar-right-clean'), qsClean:Main.panel.statusArea.quickSettings?.container?.has_style_class_name('di-topbar-right-clean') ?? null})"
+ev "$bar"
+ev "$X Main.overview.show(); 'ok'" >/dev/null; sleep 0.5; echo "overview:"; ev "$bar"
+ev "$X Main.overview.hide(); 'ok'" >/dev/null; sleep 0.5; echo "desktop again:"; ev "$bar"
+
+WAYLAND_DISPLAY=di-nested-$$ GDK_BACKEND=wayland python3 "$HERE/fake_window.py" >$T/win.log 2>&1 & W=$!
+sleep 2.5
+ev "$X const w=global.get_window_actors().find(a => a.meta_window.get_title()==='di-fake-window')?.meta_window; if (w) w.maximize(imports.gi.Meta.MaximizeFlags.BOTH); 'ok'" >/dev/null; sleep 0.4
+echo "maximized:"; ev "$bar"
+ev "$X const w=global.get_window_actors().find(a => a.meta_window.get_title()==='di-fake-window')?.meta_window; if (w) w.unmaximize(imports.gi.Meta.MaximizeFlags.BOTH); 'ok'" >/dev/null; sleep 0.4
+echo "unmaximized:"; ev "$bar"
+kill $W; sleep 0.4
+
+echo "-- 5: Privacy dots show/hide cleanly"
+ev "$X i.setPrivacyDots({mic:true, camera:true, screen:true}); JSON.stringify({box:i._privacyDots.visible, mic:i._privacyDotMap.mic.visible, cam:i._privacyDotMap.camera.visible, scr:i._privacyDotMap.screen.visible})"
+ev "$X i.setPrivacyDots({mic:false, camera:false, screen:false}); JSON.stringify({box:i._privacyDots.visible})"
+
+echo "-- 6: monitor-mode active & all without leaks"
+ev "$X e._settings.set_string('monitor-mode', 'active'); e._settings.set_string('monitor-mode', 'all'); e._settings.set_string('monitor-mode', 'primary'); 'ok'" >/dev/null; sleep 0.3
+
+echo "-- 7: Clean disable restores panel classes and leaves 0 island/ear actors"
+gnome-extensions disable $U; sleep 0.5
+ev "$count"
+ev "JSON.stringify({transp:Main.panel.has_style_class_name('di-topbar-transparent'), glass:Main.panel.has_style_class_name('di-topbar-glass'), panel:Main.panel.has_style_class_name('di-topbar-panel'), rightClean:Main.panel._rightBox.has_style_class_name('di-topbar-right-clean')})"
+gnome-extensions enable $U; wait_active; sleep 0.5
+ev "$count"

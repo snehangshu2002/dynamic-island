@@ -13,7 +13,7 @@ const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 // activity, so anything else (media, alerts, tasks, OTP) takes the island and hands it back.
 // No UI here; the dashboard view renders `data` and calls back through `actions`.
 export class DashboardProvider {
-    constructor(queue) {
+    constructor(queue, {onNewNotification = null} = {}) {
         this._queue = queue;
         this._sysmon = null;
         this._notifications = null;
@@ -22,7 +22,10 @@ export class DashboardProvider {
         this._formatId = this._interface.connect('changed::clock-format', () => this._tick());
 
         this._sysmon = new SysmonProvider({onUpdate: s => this._set('sysmon', s)});
-        this._notifications = new NotificationsProvider({onUpdate: n => this._set('notifications', n)});
+        this._notifications = new NotificationsProvider({
+            onUpdate: n => this._set('notifications', n),
+            onNewNotification,
+        });
         this._data = {sysmon: null, notifications: {dnd: false, items: []}};
         this._tick();
     }

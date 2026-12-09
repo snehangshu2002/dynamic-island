@@ -12,6 +12,7 @@ wheel() { ev "$X global._diDev.notify_discrete_scroll(GLib.get_monotonic_time(),
 key() { ev "$X const k=C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); const t=GLib.get_monotonic_time(); k.notify_keyval(t, C.KEY_$1, C.KeyState.PRESSED); k.notify_keyval(t+1000, C.KEY_$1, C.KeyState.RELEASED); 'ok'" >/dev/null; sleep 0.6; }
 call() { gdbus call --session -d io.github.snehangshu2002.DynamicIsland -o /io/github/snehangshu2002/DynamicIsland/Tasks -m io.github.snehangshu2002.DynamicIsland.Tasks.$1 "${@:2}" >/dev/null; }
 gnome-extensions enable $U; wait_active; sleep 2; ev "$dev" >/dev/null
+ev "$X e._settings.set_boolean('scroll-volume', false); 'ok'" >/dev/null
 python3 "$HERE/fake_mpris.py" alpha "Song A" Playing > $T/alpha.log 2>&1 & A=$!
 sleep 6.5
 echo "-- media playing, compact"; ev "$state"

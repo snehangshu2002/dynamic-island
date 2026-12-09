@@ -1,18 +1,77 @@
 .di-island {
     background-color: #000;
-    border-radius: 999px;
+    border-radius: 18px;
     /* A hairline edge so the black pill still reads on dark wallpapers and windows. */
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    transition-duration: 280ms;
 }
 
 .di-island:expanded {
-    border-radius: 30px;
+    border-radius: 28px;
+}
+
+.di-island:notch {
+    border-radius: 0 0 18px 18px;
+    border-top-width: 0;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.di-island:notch:expanded {
+    border-radius: 0 0 28px 28px;
+    border-top-width: 0;
+}
+
+.di-island:pill {
+    border-radius: 18px;
+}
+
+.di-island:pill:expanded {
+    border-radius: 28px;
 }
 
 /* Right-click pin: a brighter ring so it's clear the island won't close on its own. */
 .di-island:pinned {
     border-color: rgba(255, 255, 255, 0.32);
+}
+
+.di-island-secondary:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+.di-notch-ear {
+    background-color: transparent;
+}
+
+.di-top-reveal {
+    background-color: transparent;
+}
+
+/* Privacy indicator dots (top-right inside the island) */
+.di-privacy-dots {
+    spacing: 4px;
+    margin: 6px 10px 0 0;
+}
+
+.di-privacy-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+}
+
+.di-privacy-dot-mic {
+    background-color: #ff9f0a;
+    box-shadow: 0 0 6px rgba(255, 159, 10, 0.75);
+}
+
+.di-privacy-dot-camera {
+    background-color: #30d158;
+    box-shadow: 0 0 6px rgba(48, 209, 88, 0.75);
+}
+
+.di-privacy-dot-screen {
+    background-color: #ff453a;
+    box-shadow: 0 0 6px rgba(255, 69, 58, 0.75);
 }
 
 /* Effects layer (islandFx.js). Inset by the corner radius so its rectangular clip stays
@@ -23,6 +82,14 @@
 
 .di-island:expanded .di-island-fx {
     margin: 0 30px;
+}
+
+.di-island:notch .di-island-fx {
+    margin: 0 16px;
+}
+
+.di-island:notch:expanded .di-island-fx {
+    margin: 0 28px;
 }
 
 .di-island-blob,
@@ -67,63 +134,132 @@
     color: #fff;
 }
 
+.di-visualizer {
+    spacing: 2px;
+}
+
+.di-visualizer-bar {
+    width: 2px;
+    height: 14px;
+    border-radius: 1px;
+    background-color: #a0a0a6;
+}
+
 .di-media-compact {
     spacing: 8px;
 }
 
 .di-media-compact-art {
-    border-radius: 4px;
+    border-radius: 5px;
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .di-media {
-    spacing: 12px;
-    padding: 10px 0;
+    spacing: 8px;
+    padding: 10px 0 14px 0;
+}
+
+.di-media-header {
+    spacing: 10px;
 }
 
 .di-media-art {
     border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.di-media-art-fallback {
+    color: rgba(255, 255, 255, 0.55);
 }
 
 .di-media-info {
-    spacing: 4px;
+    spacing: 2px;
 }
 
 .di-media-title {
-    font-size: 13px;
-    font-weight: 600;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
 }
 
 .di-media-artist {
-    color: #a0a0a0;
-    font-size: 11px;
+    color: #9a9aa0;
+    font-size: 12px;
+}
+
+.di-media-corner {
+    spacing: 6px;
 }
 
 .di-media-player {
-    color: rgba(255, 255, 255, 0.6);
-    font-size: 0.8em;
-    padding: 0 6px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 10px;
+    padding: 2px 7px;
     border-radius: 999px;
     background-color: rgba(255, 255, 255, 0.12);
+    max-width: 72px;
 }
 
-.di-media-progress {
-    height: 3px;
-    border-radius: 2px;
+.di-media-player:hover {
+    color: #fff;
     background-color: rgba(255, 255, 255, 0.2);
 }
 
-.di-media-progress-fill {
+.di-media-dash-btn {
+    color: rgba(255, 255, 255, 0.65);
+    padding: 4px;
+    border-radius: 999px;
+    transition-duration: 150ms;
+}
+
+.di-media-dash-btn:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.di-media-dash-btn:active {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.di-media-progress-row {
+    spacing: 8px;
+}
+
+.di-media-time {
+    color: #9a9aa0;
+    font-size: 11px;
+    font-feature-settings: "tnum";
+    min-width: 3.1em;
+}
+
+.di-media-time-rem {
+    text-align: right;
+}
+
+.di-media-progress {
+    height: 4px;
     border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.22);
+    transition-duration: 120ms;
+}
+
+.di-media-progress:hover {
+    height: 6px;
+    border-radius: 3px;
+}
+
+.di-media-progress-fill {
+    border-radius: 3px;
     background-color: #fff;
 }
 
 .di-media-controls {
-    spacing: 18px;
+    spacing: 36px;
 }
 
 .di-media-button {
     color: #fff;
-    padding: 4px;
+    padding: 3px;
     border-radius: 999px;
     transition-duration: 150ms;
 }
@@ -723,4 +859,429 @@
 
 .di-dash-tray .panel-button .system-status-icon {
     icon-size: 16px;
+}
+
+
+/* macOS Dynamic Transparent / Glass Top Bar & Clean Right Icons */
+#panel.di-topbar-panel {
+    transition-duration: 250ms;
+}
+
+#panel.di-topbar-transparent,
+#panel.di-topbar-transparent:overview {
+    background-color: transparent;
+    border-bottom: 1px solid transparent;
+    box-shadow: none;
+}
+
+#panel.di-topbar-transparent .panel-button {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+#panel.di-topbar-glass,
+#panel.di-topbar-glass:overview {
+    background-color: rgba(15, 15, 18, 0.72);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.25);
+}
+
+#panel.di-topbar-glass .panel-button {
+    text-shadow: none;
+    icon-shadow: none;
+}
+
+#panel .di-topbar-right-clean {
+    spacing: 4px;
+}
+
+#panel .di-topbar-right-clean .panel-button {
+    border: 0;
+    border-radius: 8px;
+    background-color: transparent;
+    box-shadow: none;
+    -natural-hpadding: 8px;
+    -minimum-hpadding: 4px;
+    transition-duration: 150ms;
+}
+
+#panel .di-topbar-right-clean .panel-button:hover,
+#panel .di-topbar-right-clean .panel-button:focus,
+#panel .di-topbar-right-clean .panel-button:active,
+#panel .di-topbar-right-clean .panel-button:checked {
+    background-color: rgba(255, 255, 255, 0.14);
+    box-shadow: none;
+}
+
+#panel .di-topbar-right-clean .panel-status-indicators-box,
+#panel .di-topbar-right-clean .panel-status-menu-box {
+    spacing: 6px;
+}
+
+#panel .di-topbar-right-clean .panel-button .system-status-icon {
+    padding: 0 2px;
+    margin: 0 2px;
+}
+
+#panel .di-topbar-right-clean .panel-button.screen-recording-indicator {
+    border-radius: 999px;
+    background-color: #c01c28;
+    box-shadow: none;
+}
+
+#panel .di-topbar-right-clean .panel-button.screen-recording-indicator:hover,
+#panel .di-topbar-right-clean .panel-button.screen-recording-indicator:focus,
+#panel .di-topbar-right-clean .panel-button.screen-recording-indicator:active,
+#panel .di-topbar-right-clean .panel-button.screen-recording-indicator:checked {
+    background-color: #d61f2d;
+    box-shadow: none;
+}
+
+#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator {
+    border-radius: 999px;
+    background-color: #ff7800;
+    box-shadow: none;
+}
+
+#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:hover,
+#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:focus,
+#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:active,
+#panel .di-topbar-right-clean .panel-button.screen-sharing-indicator:checked {
+    background-color: #ff861a;
+    box-shadow: none;
+}
+
+/* Timer & Pomodoro */
+.di-timer-compact {
+    spacing: 8px;
+}
+
+.di-timer-compact-time {
+    font-size: 13px;
+    font-weight: 600;
+    font-feature-settings: "tnum";
+}
+
+.di-timer {
+    padding: 6px 0;
+}
+
+.di-timer-running {
+    spacing: 6px;
+}
+
+.di-timer-head {
+    spacing: 8px;
+}
+
+.di-timer-time {
+    font-size: 20px;
+    font-weight: 700;
+    font-feature-settings: "tnum";
+    color: #fff;
+}
+
+.di-timer-label {
+    font-size: 11px;
+    color: #a0a0a0;
+}
+
+.di-timer-close {
+    color: rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    padding: 4px;
+}
+
+.di-timer-close:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.di-timer-bar {
+    height: 4px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.di-timer-bar-fill {
+    border-radius: 2px;
+    background-color: #ff9f0a;
+}
+
+.di-timer-paused .di-timer-bar-fill {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+.di-timer-controls {
+    spacing: 8px;
+}
+
+.di-timer-btn {
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.12);
+    transition-duration: 150ms;
+}
+
+.di-timer-btn:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.di-timer-btn:active {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+.di-timer-finished {
+    border-radius: 14px;
+    padding: 4px 6px;
+}
+
+.di-timer-finished:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.di-timer-finished-box {
+    spacing: 10px;
+}
+
+.di-timer-done-icon {
+    color: #30d158;
+}
+
+.di-timer-done-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+}
+
+/* Dashboard Timer Tab */
+.di-dash-timer {
+    spacing: 10px;
+    padding: 4px 2px;
+}
+
+.di-dash-timer-card {
+    spacing: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.di-dash-timer-clock {
+    font-size: 26px;
+    font-weight: 700;
+    font-feature-settings: "tnum";
+    color: #fff;
+}
+
+.di-dash-timer-controls {
+    spacing: 6px;
+}
+
+.di-dash-timer-section {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.6);
+    padding-top: 2px;
+}
+
+.di-dash-timer-presets {
+    spacing: 8px;
+}
+
+.di-dash-timer-preset {
+    padding: 8px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.1);
+    transition-duration: 150ms;
+}
+
+.di-dash-timer-preset:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.di-dash-timer-custom {
+    spacing: 8px;
+}
+
+.di-dash-timer-custom-val {
+    font-size: 16px;
+    font-weight: 700;
+    min-width: 4em;
+    text-align: center;
+    font-feature-settings: "tnum";
+}
+
+.di-dash-timer-start {
+    background-color: #4da3ff;
+    color: #000;
+    font-weight: 700;
+}
+
+.di-dash-timer-start:hover {
+    background-color: #6cb4ff;
+}
+
+/* File Drop Shelf */
+.di-shelf {
+    spacing: 6px;
+}
+
+.di-shelf-head {
+    spacing: 8px;
+    padding: 0 2px;
+}
+
+.di-shelf-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.di-shelf-clear {
+    padding: 3px 12px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 11px;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.di-shelf-clear:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.di-shelf-empty {
+    spacing: 8px;
+    padding: 28px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.di-shelf-dragover .di-shelf-empty,
+.di-shelf-dragover .di-shelf-scroll {
+    border: 1px solid #4da3ff;
+    background-color: rgba(77, 163, 255, 0.12);
+}
+
+.di-shelf-empty-icon {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.di-shelf-empty-text {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-shelf-scroll {
+    border-radius: 14px;
+}
+
+.di-shelf-list {
+    spacing: 4px;
+    padding-right: 6px;
+}
+
+.di-shelf-item {
+    spacing: 4px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.07);
+    padding-right: 4px;
+}
+
+.di-shelf-item-main {
+    border-radius: 12px;
+    text-align: left;
+}
+
+.di-shelf-item-main:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.di-shelf-item-content {
+    spacing: 8px;
+    padding: 6px 8px;
+}
+
+.di-shelf-item-icon {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.di-shelf-item-name {
+    font-size: 12px;
+    color: #fff;
+}
+
+.di-shelf-item-btn,
+.di-shelf-item-close {
+    padding: 4px;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-shelf-item-btn:hover,
+.di-shelf-item-close:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Notification Banner Peek */
+.di-notif-banner {
+    spacing: 4px;
+}
+
+.di-notif-banner-main {
+    border-radius: 14px;
+    text-align: left;
+}
+
+.di-notif-banner-main:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.di-notif-banner-content {
+    spacing: 10px;
+    padding: 6px 4px;
+}
+
+.di-notif-banner-icon {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.di-notif-banner-text {
+    spacing: 1px;
+}
+
+.di-notif-banner-app {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-notif-banner-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.di-notif-banner-body {
+    font-size: 11px;
+    color: #a0a0a0;
+}
+
+.di-notif-banner-close {
+    margin-top: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-notif-banner-close:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.18);
 }

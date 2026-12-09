@@ -5,6 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {NotificationDestroyedReason} from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 const SETTINGS_SCHEMA = 'org.gnome.desktop.notifications';
+const GSCONNECT_APP_ID = 'org.gnome.Shell.Extensions.GSConnect';
 
 // Notification properties that change what the list shows. `acknowledged` flips whenever a
 // banner is shown or seen and doesn't affect our items, so it is left out on purpose.
@@ -27,8 +28,10 @@ function stripMarkup(text) {
 // The first onUpdate arrives on the next idle after construction, so the consumer gets the
 // initial state without having to call anything.
 export class NotificationsProvider {
-    constructor({onUpdate}) {
+    constructor({onUpdate, onNewNotification = null}) {
         this._onUpdate = onUpdate;
+        this._onNewNotification = onNewNotification;
+        this._ready = false;
         this._tray = Main.messageTray;
         this._sources = new Map();   // source -> [signal ids]
         this._notifs = new Map();    // notification -> {ids, seq}
@@ -47,6 +50,7 @@ export class NotificationsProvider {
         ];
         for (const source of this._tray.getSources())
             this._watchSource(source);
+        this._ready = true;
         this._schedule();
     }
 
@@ -98,6 +102,34 @@ export class NotificationsProvider {
             n.connect('destroy', () => this._unwatchNotification(n)));
         this._notifs.set(n, rec);
         this._schedule();
+        this._emitNewNotification(n, source);
+    }
+
+    _emitNewNotification(n, source) {
+        if (!this._ready || !this._onNewNotification)
+            return;
+        if (!this._settings.get_boolean('show-banners'))
+            return;
+        if (source?._appId === GSCONNECT_APP_ID || source?.policy?.id === GSCONNECT_APP_ID)
+            return;
+        try {
+            this._onNewNotification(this._formatItem(n, source));
+        } catch (e) {
+            // Message only: never the notification contents.
+            console.warn(`dynamic-island: notification banner consumer failed: ${e.message}`);
+        }
+    }
+
+    _formatItem(n, source) {
+        const body = n.body ?? '';
+        return {
+            id: this._ids.get(n),
+            app: source?.title ?? '',
+            title: n.title ?? '',
+            body: n.useBodyMarkup ? stripMarkup(body) : body,
+            time: n.datetime?.to_unix() ?? 0,
+            gicon: n.gicon ?? source?.icon ?? null,
+        };
     }
 
     _unwatchNotification(n) {
@@ -133,17 +165,7 @@ export class NotificationsProvider {
             b.rec.seq - a.rec.seq);
         return {
             dnd: !this._settings.get_boolean('show-banners'),
-            items: recs.map(({n, rec}) => {
-                const body = n.body ?? '';
-                return {
-                    id: this._ids.get(n),
-                    app: rec.source.title ?? '',
-                    title: n.title ?? '',
-                    body: n.useBodyMarkup ? stripMarkup(body) : body,
-                    time: n.datetime?.to_unix() ?? 0,
-                    gicon: n.gicon ?? rec.source.icon ?? null,
-                };
-            }),
+            items: recs.map(({n, rec}) => this._formatItem(n, rec.source)),
         };
     }
 
@@ -170,6 +192,8 @@ export class NotificationsProvider {
     destroy() {
         // First, so the unwatch calls below can't re-arm the debounce.
         this._onUpdate = null;
+        this._onNewNotification = null;
+        this._ready = false;
         if (this._idleId)
             GLib.source_remove(this._idleId);
         this._idleId = 0;

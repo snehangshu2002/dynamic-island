@@ -41,6 +41,16 @@ export class Pager {
         return true;
     }
 
+    // Selects a specific lasting page by activity id (e.g. clicking the split pill or Dashboard toggle).
+    select(id) {
+        const pages = this.pages();
+        if (!pages.some(a => a.id === id))
+            return false;
+        this._pickId = id;
+        this._seen = new Set(pages.map(a => a.id));
+        return true;
+    }
+
     // Called on every queue change. The pick is dropped when its activity ends, or when
     // something new arrives that the user hasn't seen yet (a new task, a player starting).
     sync() {

@@ -152,10 +152,12 @@ export class MprisProvider {
             album: meta['xesam:album'] ?? '',
             artUrl: meta['mpris:artUrl'] ?? '',
             lengthUs: Number(meta['mpris:length'] ?? 0),
+            trackId: meta['mpris:trackid'] ?? '',
             canPlay: bool('CanPlay'),
             canPause: bool('CanPause'),
             canGoNext: bool('CanGoNext'),
             canGoPrevious: bool('CanGoPrevious'),
+            canSeek: bool('CanSeek'),
             playerCount: [...this._players.values()].filter(e => e.proxy).length,
         };
     }
@@ -209,6 +211,30 @@ export class MprisProvider {
 
     previous(busName) {
         this._callPlayer(busName, 'Previous');
+    }
+
+    setPosition(busName, trackId, positionUs) {
+        if (!busName || !trackId || typeof trackId !== 'string' || !trackId.startsWith('/'))
+            return;
+        if (GLib.Variant.is_object_path && !GLib.Variant.is_object_path(trackId))
+            return;
+        if (!Number.isFinite(positionUs))
+            return;
+        const entry = this._players.get(busName);
+        entry?.proxy?.call(
+            'SetPosition',
+            new GLib.Variant('(ox)', [trackId, Math.max(0, Math.round(positionUs))]),
+            Gio.DBusCallFlags.NONE,
+            -1,
+            this._cancellable,
+            (p, res) => {
+                try {
+                    p.call_finish(res);
+                } catch (e) {
+                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                        logError(e, `dynamic-island: SetPosition on ${busName} failed`);
+                }
+            });
     }
 
     // Position isn't signalled by MPRIS, so views poll this while visible.

@@ -18,18 +18,25 @@ function trayTweak(getTrayBox) {
     // Screen recording / sharing indicators are privacy signals: they must stay visible in
     // the bar, never tucked away inside a closed dashboard.
     const keep = () => ['quickSettings', 'dateMenu', 'screenRecording', 'screenSharing']
-        .map(role => Main.panel.statusArea[role]?.container);
+        .map(role => Main.panel.statusArea[role]?.container)
+        .filter(Boolean);
 
     const moveAll = () => {
         const trayBox = getTrayBox();
         const right = Main.panel._rightBox;
-        if (!trayBox)
+        if (!trayBox || !right)
             return;
         const kept = keep();
         right.get_children().forEach((actor, index) => {
             if (kept.includes(actor) || moved.some(m => m.actor === actor))
                 return;
-            moved.push({actor, index});
+            // Drop the entry if the owning extension/app destroys the indicator while moved.
+            const destroyId = actor.connect('destroy', () => {
+                const i = moved.findIndex(m => m.actor === actor);
+                if (i !== -1)
+                    moved.splice(i, 1);
+            });
+            moved.push({actor, index, destroyId});
             right.remove_child(actor);
             trayBox.add_child(actor);
         });
@@ -51,21 +58,33 @@ function trayTweak(getTrayBox) {
             });
         },
         reset() {
-            if (addedId)
+            if (addedId && Main.panel._rightBox)
                 Main.panel._rightBox.disconnect(addedId);
             if (idleId)
                 GLib.source_remove(idleId);
             addedId = idleId = 0;
             const right = Main.panel._rightBox;
-            for (const {actor, index} of moved) {
-                const parent = actor.get_parent();
+            const toRestore = moved.slice().sort((a, b) => a.index - b.index);
+            moved = [];
+            for (const {actor, index, destroyId} of toRestore) {
+                try {
+                    if (destroyId)
+                        actor.disconnect(destroyId);
+                } catch {
+                    // Actor may already be finalized.
+                }
+                let parent = null;
+                try {
+                    parent = actor.get_parent();
+                } catch {
+                    continue;
+                }
                 // An indicator destroyed meanwhile (its extension turned off) has no parent.
-                if (!parent)
+                if (!parent || !right)
                     continue;
                 parent.remove_child(actor);
                 right.insert_child_at_index(actor, Math.min(index, right.get_n_children()));
             }
-            moved = [];
         },
     };
 }

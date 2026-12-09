@@ -1,8 +1,12 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
 
+import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {SignalTracker} from './core/signals.js';
@@ -14,6 +18,8 @@ import {OsdView} from './ui/views/osdView.js';
 import {TaskView} from './ui/views/taskView.js';
 import {OtpView} from './ui/views/otpView.js';
 import {AlertView} from './ui/views/alertView.js';
+import {TimerView} from './ui/views/timerView.js';
+import {NotifBannerView} from './ui/views/notifBannerView.js';
 import {DashboardView} from './ui/views/dashboard/dashboardView.js';
 import {MprisProvider} from './providers/mpris.js';
 import {OsdProvider} from './providers/osd.js';
@@ -23,15 +29,19 @@ import {LockKeysProvider} from './providers/lockKeys.js';
 import {DndProvider} from './providers/dnd.js';
 import {PowerProvider} from './providers/power.js';
 import {RemovableProvider} from './providers/removable.js';
+import {BluetoothProvider} from './providers/bluetooth.js';
+import {TimerProvider} from './providers/timer.js';
+import {PrivacyProvider} from './providers/privacy.js';
 import {TopBarTweaks} from './tweaks/topBar.js';
+import {TopBarLookTweaks} from './tweaks/topBarLook.js';
 import {DesktopTweaks} from './tweaks/desktop.js';
 import {TrayTweaks} from './tweaks/tray.js';
 import {DashboardProvider} from './providers/dashboard.js';
 
-// Pointer leaving the island briefly (e.g. while it reshapes) shouldn't snap it shut.
 const HOVER_LEAVE_MS = 250;
-// One swap per scroll gesture: a touchpad sends a stream of small scroll events.
+const EDGE_HIDE_MS = 350;
 const SWAP_COOLDOWN_MS = 400;
+const NOTIF_BANNER_MS = 4500;
 
 export default class DynamicIslandExtension extends Extension {
     enable() {
@@ -43,36 +53,48 @@ export default class DynamicIslandExtension extends Extension {
         this._lastSwap = 0;
         this._scrollAcc = 0;
         this._island = new Island(this._settings);
+        this._mirrors = [];
         this._activeView = null;
         this._secondaryView = null;
         this._userExpanded = false;
         this._hoverExpanded = false;
         this._hoverLeaveId = 0;
+        this._edgeRevealed = false;
+        this._edgeHideId = 0;
         this._pinned = false;
         this._grab = null;
+        this._privacyState = {mic: false, camera: false, screen: false};
 
-        // Views reach providers only through these callbacks, so they stay free of D-Bus.
+        this._timer = new TimerProvider(this._queue);
         this._views = {
             media: new MediaView({
                 playPause: bus => this._mpris?.playPause(bus),
                 next: bus => this._mpris?.next(bus),
                 previous: bus => this._mpris?.previous(bus),
                 getPosition: (bus, cb) => this._mpris?.getPosition(bus, cb),
+                setPosition: (bus, trackId, posUs) => this._mpris?.setPosition(bus, trackId, posUs),
                 nextPlayer: () => this._mpris?.nextPlayer(),
-                // The view's autoExpand can change on its own (track-change peek).
-                relayout: () => {
-                    if (this._island)
-                        this._applyState();
-                },
+                openDashboard: () => this._openDashboard(),
+                relayout: () => this._island && this._applyState(),
             }),
             osd: new OsdView(),
             alert: new AlertView(),
+            timer: new TimerView(this._timer.actions),
+            notifBanner: new NotifBannerView({
+                activate: id => this._dashboard?.actions.activate(id),
+                dismiss: () => this._queue?.remove('notif-banner'),
+            }),
             dashboard: new DashboardView({
                 setDetail: on => this._dashboard?.actions.setDetail(on),
                 activate: id => this._dashboard?.actions.activate(id),
                 dismiss: id => this._dashboard?.actions.dismiss(id),
                 clearAll: () => this._dashboard?.actions.clearAll(),
                 setDnd: on => this._dashboard?.actions.setDnd(on),
+                startTimer: (sec, label) => this._timer?.start(sec, label),
+                toggleTimerPause: () => this._timer?.togglePause(),
+                addTimerMinutes: m => this._timer?.addMinutes(m),
+                resetTimer: () => this._timer?.reset(),
+                dismissTimer: () => this._timer?.dismiss(),
             }),
             task: new TaskView(),
             otp: new OtpView({
@@ -81,30 +103,43 @@ export default class DynamicIslandExtension extends Extension {
             }),
         };
 
+        this._views.dashboard.setShelfEnabled(this._settings.get_boolean('enable-file-shelf'));
+        this._island.secondaryActor.setOnClick(() => this._onSplitClicked());
+        this._wireDragDrop();
+        this._setupRevealEdge();
+
         this._signals.connect(this._island, 'button-press-event', (_a, event) => this._onIslandClicked(event));
         this._signals.connect(this._island, 'notify::hover', () => this._onHoverChanged());
         this._signals.connect(this._island, 'scroll-event', (_a, event) => this._onScroll(event));
         this._signals.connect(this._queue, 'changed', () => this._onQueueChanged());
         this._signals.connect(this._island, 'captured-event', (_a, event) => this._onGrabbedEvent(event));
-        for (const key of ['expand-on-hover', 'auto-hide-idle'])
-            this._signals.connect(this._settings, `changed::${key}`, () => this._onHoverChanged());
+        this._signals.connect(this._settings, 'changed::expand-on-hover', () => this._onHoverChanged());
+        this._signals.connect(this._settings, 'changed::auto-hide-idle', () => this._applyState());
+        this._signals.connect(this._settings, 'changed::enable-file-shelf', () =>
+            this._views?.dashboard?.setShelfEnabled(this._settings.get_boolean('enable-file-shelf')));
+        this._signals.connect(this._settings, 'changed::monitor-mode', () => this._syncMirrors());
+        this._signals.connect(Main.layoutManager, 'monitors-changed', () => {
+            this._positionRevealEdge();
+            this._syncMirrors();
+        });
 
         this._mpris = new MprisProvider(this._queue);
         this._osd = new OsdProvider(this._queue, {
             replace: true,
-            // Hand the OSD back to GNOME when the island can't be seen (fullscreen, screenshot UI)
-            // or is busy with something more important, so volume/brightness feedback is never lost.
             canShow: () => (this._island?.canBeSeen ?? false) &&
                 (this._displayed()?.priority ?? 0) <= Priority.OSD,
         });
         this._tasks = new TasksProvider(this._queue, this._settings);
         this._otp = new OtpProvider(this._queue);
-        this._dashboard = new DashboardProvider(this._queue);
+        this._dashboard = new DashboardProvider(this._queue, {
+            onNewNotification: item => this._onNewNotification(item),
+        });
+        this._privacy = new PrivacyProvider(state => this._onPrivacyChanged(state));
         this._tweaks = [
             new TopBarTweaks(this._settings),
+            new TopBarLookTweaks(this._settings),
             new DesktopTweaks(this._settings),
-            // Must be undone before the dashboard view is destroyed, or other extensions'
-            // indicators would be destroyed with its tray row.
+            // Must unwind before DashboardView destroys its trayBox.
             new TrayTweaks(this._settings, () => this._views?.dashboard?.trayBox),
         ];
         this._alertProviders = [
@@ -112,26 +147,182 @@ export default class DynamicIslandExtension extends Extension {
             new DndProvider(this._queue, this._settings),
             new PowerProvider(this._queue, this._settings),
             new RemovableProvider(this._queue, this._settings),
+            new BluetoothProvider(this._queue, this._settings),
         ];
+        this._syncMirrors();
         this._applyState();
     }
 
-    // Highest-priority activity that has a view; others wait their turn instead of blanking the island.
+    _setupRevealEdge() {
+        this._revealEdge = new St.Widget({
+            style_class: 'di-top-reveal',
+            width: 180,
+            height: 4,
+            reactive: true,
+            track_hover: true,
+            visible: false,
+        });
+        Main.layoutManager.addTopChrome(this._revealEdge, {affectsStruts: false, trackFullscreen: true});
+        Main.layoutManager.uiGroup.set_child_below_sibling(this._revealEdge, this._island);
+        this._positionRevealEdge();
+        this._signals.connect(this._revealEdge, 'notify::hover', () => {
+            if (this._revealEdge.hover) {
+                this._clearEdgeHide();
+                this._edgeRevealed = true;
+                this._applyState();
+            } else {
+                this._scheduleEdgeHide();
+            }
+        });
+    }
+
+    _positionRevealEdge() {
+        const mon = Main.layoutManager.primaryMonitor;
+        if (!mon || !this._revealEdge)
+            return;
+        this._revealEdge.set_position(Math.round(mon.x + (mon.width - 180) / 2), mon.y);
+    }
+
+    _clearEdgeHide() {
+        if (this._edgeHideId) {
+            this._signals.removeTimeout(this._edgeHideId);
+            this._edgeHideId = 0;
+        }
+    }
+
+    _scheduleEdgeHide() {
+        this._clearEdgeHide();
+        if (!this._edgeRevealed)
+            return;
+        this._edgeHideId = this._signals.timeout(EDGE_HIDE_MS, () => {
+            this._edgeHideId = 0;
+            if (!this._island?.hover && !this._revealEdge?.hover) {
+                this._edgeRevealed = false;
+                this._applyState();
+            }
+            return false;
+        });
+    }
+
+    _wireDragDrop() {
+        this._island._delegate = {
+            handleDragOver: (source, actor, x, y, time) => {
+                if (!this._settings?.get_boolean('enable-file-shelf'))
+                    return DND.DragMotionResult.CONTINUE;
+                const shelf = this._views?.dashboard?.shelf;
+                if (!shelf)
+                    return DND.DragMotionResult.CONTINUE;
+                const res = shelf.handleDragOver(source, actor, x, y, time);
+                if (res === DND.DragMotionResult.COPY_DROP)
+                    this._openDashboard('shelf');
+                return res;
+            },
+            acceptDrop: (source, actor, x, y, time) => {
+                if (!this._settings?.get_boolean('enable-file-shelf'))
+                    return false;
+                const shelf = this._views?.dashboard?.shelf;
+                if (!shelf)
+                    return false;
+                this._openDashboard('shelf');
+                return shelf.acceptDrop(source, actor, x, y, time);
+            },
+        };
+    }
+
+    _onNewNotification(item) {
+        if (!this._settings?.get_boolean('notification-peek'))
+            return;
+        this._queue?.push({
+            id: 'notif-banner',
+            source: 'notifications',
+            priority: Priority.NOTIFICATION,
+            view: 'notifBanner',
+            data: item,
+            timeoutMs: NOTIF_BANNER_MS,
+            sticky: false,
+        });
+    }
+
+    _onPrivacyChanged(state) {
+        this._privacyState = state;
+        this._island?.setPrivacyDots(state);
+        for (const m of this._mirrors)
+            m.island.setPrivacyDots(state);
+    }
+
+    _syncMirrors() {
+        for (const m of this._mirrors) {
+            m.island.setContent(null);
+            m.label.destroy();
+            m.island.destroy();
+        }
+        this._mirrors = [];
+        if (this._settings?.get_string('monitor-mode') !== 'all')
+            return;
+        const primaryIdx = Main.layoutManager.primaryMonitor?.index ?? 0;
+        Main.layoutManager.monitors.forEach((mon, idx) => {
+            if (idx === primaryIdx)
+                return;
+            const island = new Island(this._settings, {monitorIndex: idx});
+            island.setInteractive(false);
+            island.setPrivacyDots(this._privacyState);
+            const label = new St.Label({style_class: 'di-dash-compact-time', y_align: Clutter.ActorAlign.CENTER});
+            island.setContent(label);
+            this._mirrors.push({island, label});
+        });
+        this._updateMirrors();
+    }
+
+    _updateMirrors() {
+        if (this._mirrors.length === 0)
+            return;
+        const dash = this._queue?.all.find(a => a.id === 'dashboard');
+        const text = dash?.data?.time ?? '';
+        for (const m of this._mirrors)
+            m.label.text = text;
+    }
+
     _displayed() {
         return this._pager?.displayed() ?? null;
     }
 
-    // Next activity whose view differs from the main one and has a compact form, for the split pill.
     _secondary(primary) {
         if (!primary)
             return null;
-        // The idle dashboard is what the island shows when nothing else is going on, so it
-        // never gets a pill of its own beside another activity: two pills read as two islands.
-        // Neither do pages the user swapped away from; the dots show they're still there.
-        const swappedAway = this._pager.picking ? new Set(this._pager.pages().map(a => a.id)) : null;
+        // Hide other swappable pages when user explicitly paged between activities, EXCEPT
+        // when Dashboard is open (so Media/Timer can sit in the split pill alongside it).
+        const swappedAway = this._pager.picking && primary.priority !== Priority.IDLE
+            ? new Set(this._pager.pages().map(a => a.id))
+            : null;
         return this._queue.all.find(a =>
             a.view !== primary.view && this._views[a.view]?.compactActor &&
             a.priority !== Priority.IDLE && !swappedAway?.has(a.id)) ?? null;
+    }
+
+    _openDashboard(tabId = null) {
+        if (!this._pager?.select('dashboard'))
+            return;
+        this._swapping = true;
+        this._userExpanded = true;
+        try {
+            if (tabId)
+                this._views.dashboard?.openTab(tabId);
+            this._onQueueChanged();
+        } finally {
+            this._swapping = false;
+        }
+    }
+
+    _onSplitClicked() {
+        const sec = this._secondary(this._displayed());
+        if (!sec || !this._pager?.select(sec.id))
+            return;
+        this._swapping = true;
+        try {
+            this._onQueueChanged();
+        } finally {
+            this._swapping = false;
+        }
     }
 
     _onQueueChanged() {
@@ -147,13 +338,13 @@ export default class DynamicIslandExtension extends Extension {
             if (old !== secView)
                 old?.setActive?.(false);
             this._activeView = view;
-            // Swapping pages keeps the island open; anything else starts collapsed.
             if (!this._swapping)
                 this._userExpanded = false;
-            if (view) {
+            if (view && primary.priority !== Priority.IDLE) {
                 this._island.nudge();
             } else {
-                // An idle island stops tracking hover, so no 'leave' will arrive to reset it.
+                if (view)
+                    this._island.nudge();
                 this._setPinned(false);
                 this._hoverExpanded = false;
             }
@@ -171,11 +362,13 @@ export default class DynamicIslandExtension extends Extension {
             secView.setExpanded(false);
             secView.setActive?.(true);
         }
+        const timerAct = this._queue.all.find(a => a.id === 'timer');
+        this._views.dashboard?.setTimerState?.(timerAct?.data ?? null);
+        this._updateMirrors();
         this._applyState();
     }
 
     _onIslandClicked(event) {
-        // Right-click pins the current view open; it unpins when the island goes idle.
         if (event?.get_button() === Clutter.BUTTON_SECONDARY) {
             if (!this._activeView)
                 return Clutter.EVENT_PROPAGATE;
@@ -183,12 +376,9 @@ export default class DynamicIslandExtension extends Extension {
             this._applyState();
             return Clutter.EVENT_STOP;
         }
-        // Buttons inside a view stop the event, so this only fires on the island's background.
         const view = this._activeView;
         if (!view || view.autoExpand)
             return Clutter.EVENT_PROPAGATE;
-        // A dashboard is used, not glanced at: clicking its graphs or calendar must not close
-        // it. It closes from outside instead (_onGrabbedEvent).
         if (view.stayOpenOnClick && this._userExpanded)
             return Clutter.EVENT_STOP;
         if (this._userExpanded)
@@ -200,7 +390,6 @@ export default class DynamicIslandExtension extends Extension {
         return Clutter.EVENT_STOP;
     }
 
-    // Closing also ends any swap, so the island settles back on its most important activity.
     _close() {
         this._userExpanded = false;
         if (this._pager.picking) {
@@ -211,10 +400,12 @@ export default class DynamicIslandExtension extends Extension {
         }
     }
 
-    // While the user has the island open it holds a modal grab, like GNOME's own popup menus
-    // (GNOME 46 popupMenu.js). Without it a click on an already-focused app window goes
-    // straight to the client and the island never hears about it. The outside click is
-    // eaten, as with any shell popup; Escape closes too.
+    _isExpanded() {
+        const view = this._activeView;
+        return Boolean(view) &&
+            (view.autoExpand || this._userExpanded || this._hoverExpanded || this._pinned);
+    }
+
     _syncGrab() {
         const want = this._userExpanded && !this._pinned && Boolean(this._activeView);
         if (want && !this._grab) {
@@ -226,32 +417,63 @@ export default class DynamicIslandExtension extends Extension {
         }
     }
 
-    // Scroll (wheel or touchpad) on the island swaps between media, a running task and the
-    // dashboard, like paging. Scroll areas inside a view (e.g. notifications) keep the event.
     _onScroll(event) {
-        let step = 0;
-        switch (event.get_scroll_direction()) {
-        case Clutter.ScrollDirection.UP:
-        case Clutter.ScrollDirection.LEFT:
-            step = -1;
-            break;
-        case Clutter.ScrollDirection.DOWN:
-        case Clutter.ScrollDirection.RIGHT:
-            step = 1;
-            break;
-        case Clutter.ScrollDirection.SMOOTH: {
+        const dir = event.get_scroll_direction();
+        let vertical = 0, horizontal = 0;
+        if (dir === Clutter.ScrollDirection.UP)
+            vertical = -1;
+        else if (dir === Clutter.ScrollDirection.DOWN)
+            vertical = 1;
+        else if (dir === Clutter.ScrollDirection.LEFT)
+            horizontal = -1;
+        else if (dir === Clutter.ScrollDirection.RIGHT)
+            horizontal = 1;
+        else if (dir === Clutter.ScrollDirection.SMOOTH) {
             const [dx, dy] = event.get_scroll_delta();
             this._scrollAcc += Math.abs(dx) > Math.abs(dy) ? dx : dy;
             if (Math.abs(this._scrollAcc) < 1)
                 return Clutter.EVENT_STOP;
-            step = Math.sign(this._scrollAcc);
+            const s = Math.sign(this._scrollAcc);
             this._scrollAcc = 0;
-            break;
+            if (Math.abs(dx) > Math.abs(dy))
+                horizontal = s;
+            else
+                vertical = s;
         }
+        const canVol = this._settings.get_boolean('scroll-volume') &&
+            (!this._isExpanded() || this._activeView === this._views.media);
+        if (vertical !== 0 && canVol) {
+            this._adjustVolume(-vertical);
+            return Clutter.EVENT_STOP;
         }
+        const step = horizontal || vertical;
         if (step)
             this._swap(step);
         return Clutter.EVENT_STOP;
+    }
+
+    _adjustVolume(delta) {
+        try {
+            const mixer = Volume.getMixerControl();
+            const stream = mixer?.get_default_sink?.();
+            const max = mixer?.get_vol_max_norm?.();
+            if (!stream || !max)
+                return;
+            const step = Math.max(1, Math.round(max * 0.05));
+            const next = Math.max(0, Math.min(max, stream.volume + delta * step));
+            stream.volume = next;
+            stream.push_volume();
+            if (!this._isExpanded()) {
+                const pct = next / max;
+                const icon = pct <= 0 ? 'audio-volume-muted-symbolic'
+                    : pct < 0.34 ? 'audio-volume-low-symbolic'
+                    : pct < 0.67 ? 'audio-volume-medium-symbolic'
+                    : 'audio-volume-high-symbolic';
+                Main.osdWindowManager.show(-1, new Gio.ThemedIcon({name: icon}), null, pct, 1);
+            }
+        } catch (e) {
+            console.debug(`dynamic-island: scroll volume failed: ${e.message}`);
+        }
     }
 
     _swap(step) {
@@ -281,26 +503,20 @@ export default class DynamicIslandExtension extends Extension {
             }
         }
         if (type === Clutter.EventType.SCROLL) {
-            // Under the grab, scrolls outside the island arrive here too; only the island's own count.
             const target = global.stage.get_event_actor(event);
             if (!this._island.contains(target))
                 return Clutter.EVENT_STOP;
         }
-        const escape = type === Clutter.EventType.KEY_PRESS &&
-            event.get_key_symbol() === Clutter.KEY_Escape;
-        const press = type === Clutter.EventType.BUTTON_PRESS ||
-            type === Clutter.EventType.TOUCH_BEGIN;
+        const escape = type === Clutter.EventType.KEY_PRESS && event.get_key_symbol() === Clutter.KEY_Escape;
+        const press = type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN;
         if (!escape && !press)
             return Clutter.EVENT_PROPAGATE;
         if (press) {
             const target = global.stage.get_event_actor(event);
-            const island = this._island;
-            if (island.contains(target) || island.secondaryActor?.contains(target))
+            if (this._island.contains(target) || this._island.secondaryActor?.contains(target))
                 return Clutter.EVENT_PROPAGATE;
         }
         this._close();
-        // Stop it: under the grab an outside press is delivered to the island itself, and
-        // letting it bubble would reopen it through _onIslandClicked.
         return Clutter.EVENT_STOP;
     }
 
@@ -310,6 +526,11 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     _onHoverChanged() {
+        if (!this._island.hover && this._edgeRevealed)
+            this._scheduleEdgeHide();
+        else if (this._island.hover)
+            this._clearEdgeHide();
+
         const want = this._settings.get_boolean('expand-on-hover') && this._island.hover;
         if (this._hoverLeaveId) {
             this._signals.removeTimeout(this._hoverLeaveId);
@@ -330,19 +551,23 @@ export default class DynamicIslandExtension extends Extension {
 
     _applyState() {
         const island = this._island;
+        const primary = this._displayed();
         const view = this._activeView;
         const sec = this._secondaryView;
+        const expanded = this._isExpanded();
+        const isIdle = !primary || primary.priority === Priority.IDLE;
+        const autoHide = this._settings.get_boolean('auto-hide-idle');
+        const idleHidden = isIdle && !expanded && !this._edgeRevealed && autoHide;
 
         island.setInteractive(Boolean(view));
-        island.setHidden('idle', !view && this._settings.get_boolean('auto-hide-idle'));
+        island.setHidden('idle', idleHidden);
+        if (this._revealEdge)
+            this._revealEdge.visible = isIdle && !expanded && autoHide && !island.isHiddenBy('screenshot');
 
-        const expanded = Boolean(view) &&
-            (view.autoExpand || this._userExpanded || this._hoverExpanded || this._pinned);
         view?.setExpanded(expanded);
         const mainActor = view ? (expanded ? view.actor : view.compactActor) : null;
         const secActor = sec?.compactActor ?? null;
 
-        // An actor has one parent: free it from the other pill before placing it.
         if (secActor && island.content === secActor)
             island.setContent(null);
         if (mainActor && island.secondaryContent === mainActor)
@@ -363,9 +588,12 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     disable() {
-        // Providers first: they remove their activities from the queue on the way out.
         this._dashboard?.destroy();
         this._dashboard = null;
+        this._timer?.destroy();
+        this._timer = null;
+        this._privacy?.destroy();
+        this._privacy = null;
         this._alertProviders?.forEach(p => p.destroy());
         this._alertProviders = null;
         this._tweaks?.forEach(t => t.destroy());
@@ -381,13 +609,29 @@ export default class DynamicIslandExtension extends Extension {
         this._signals?.destroy();
         this._signals = null;
         this._hoverLeaveId = 0;
+        this._edgeHideId = 0;
+        this._edgeRevealed = false;
         this._userExpanded = false;
+        if (this._revealEdge) {
+            Main.layoutManager.removeChrome(this._revealEdge);
+            this._revealEdge.destroy();
+            this._revealEdge = null;
+        }
         if (this._grab) {
             Main.popModal(this._grab);
             this._grab = null;
         }
-        this._island?.setContent(null);
-        this._island?.setSecondary(null);
+        for (const m of this._mirrors ?? []) {
+            m.island.setContent(null);
+            m.label.destroy();
+            m.island.destroy();
+        }
+        this._mirrors = [];
+        if (this._island) {
+            this._island._delegate = null;
+            this._island.setContent(null);
+            this._island.setSecondary(null);
+        }
         for (const view of Object.values(this._views ?? {}))
             view.destroy();
         this._views = null;

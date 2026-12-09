@@ -1,28 +1,43 @@
 import Clutter from 'gi://Clutter';
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {ArtTint} from './artTint.js';
+import {AudioVisualizer} from './visualizer.js';
 
-const ART_SIZE = 64;
+const EXPANDED_ART_SIZE = 48;
+const COMPACT_ART_SIZE = 20;
 const FALLBACK_ICON = 'audio-x-generic-symbolic';
 const PEEK_MS = 5000;
 // Feeds of short videos change "track" every few seconds; peeking on each would never stop.
 const MIN_TRACK_GAP_MS = 3000;
 
+function formatTime(us) {
+    const totalSec = Math.max(0, Math.floor(us / 1_000_000));
+    return `${Math.floor(totalSec / 60)}:${String(totalSec % 60).padStart(2, '0')}`;
+}
+
+function escapeCssUrl(url) {
+    return url.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]/g, '');
+}
+
 // Now-playing view. Talks only to the `actions` callbacks it is given, never to D-Bus.
-// actions: {playPause(bus), next(bus), previous(bus), getPosition(bus, cb), nextPlayer(), relayout()}
+// actions: {playPause(bus), next(bus), previous(bus), getPosition(bus, cb),
+//           setPosition(bus, trackId, posUs), nextPlayer(), openDashboard(), relayout()}
 export class MediaView {
     constructor(actions) {
-        this.expandedSize = [380, 108];
-        this.compactSize = [120, 32];
+        this.expandedSize = [340, 136];
+        this.compactSize = [160, 32];
 
         this._actions = actions;
         this._data = null;
         this._artUrl = null;
         this._pollId = 0;
         this._destroyed = false;
+        this._active = false;
+        this._expanded = false;
+        this._seeking = false;
         this._peekId = 0;
         this._lastTrackChange = 0;
         this._tint = new ArtTint();
@@ -38,34 +53,57 @@ export class MediaView {
         return this._peekId !== 0;
     }
 
-    _buildCompact() {
-        this.compactActor = new St.BoxLayout({style_class: 'di-media-compact', x_expand: true});
-        this._compactArt = new St.Icon({
-            style_class: 'di-media-compact-art',
-            icon_size: 20,
+    _makeArtBox(styleClass, size, iconSize) {
+        const box = new St.Widget({
+            style_class: styleClass,
+            width: size,
+            height: size,
+            clip_to_allocation: true,
+            layout_manager: new Clutter.BinLayout(),
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const fallback = new St.Icon({
+            style_class: 'di-media-art-fallback',
             icon_name: FALLBACK_ICON,
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._compactStatus = new St.Icon({
-            style_class: 'di-media-compact-status',
-            icon_size: 14,
+            icon_size: iconSize,
             x_expand: true,
-            x_align: Clutter.ActorAlign.END,
+            y_expand: true,
+            x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        box.add_child(fallback);
+        return [box, fallback];
+    }
+
+    _setArtImage(box, fallback, artUrl) {
+        if (artUrl) {
+            const safe = escapeCssUrl(artUrl);
+            box.style = `background-image: url("${safe}"); background-size: cover; background-position: center;`;
+            fallback.visible = false;
+        } else {
+            box.style = null;
+            fallback.visible = true;
+        }
+    }
+
+    _buildCompact() {
+        this.compactActor = new St.BoxLayout({
+            style_class: 'di-media-compact',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        [this._compactArt, this._compactFallback] = this._makeArtBox('di-media-compact-art', COMPACT_ART_SIZE, 12);
+        this._compactViz = new AudioVisualizer({x_expand: true, x_align: Clutter.ActorAlign.END});
         this.compactActor.add_child(this._compactArt);
-        this.compactActor.add_child(this._compactStatus);
+        this.compactActor.add_child(this._compactViz);
     }
 
     _buildExpanded() {
-        this.actor = new St.BoxLayout({style_class: 'di-media', x_expand: true});
-        this._art = new St.Icon({
-            style_class: 'di-media-art',
-            icon_size: ART_SIZE,
-            icon_name: FALLBACK_ICON,
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this.actor.add_child(this._art);
+        this.actor = new St.BoxLayout({style_class: 'di-media', vertical: true, x_expand: true, y_expand: true});
+
+        const header = new St.BoxLayout({style_class: 'di-media-header', y_align: Clutter.ActorAlign.CENTER});
+        [this._art, this._artFallback] = this._makeArtBox('di-media-art', EXPANDED_ART_SIZE, 24);
+        header.add_child(this._art);
 
         const info = new St.BoxLayout({
             style_class: 'di-media-info',
@@ -73,44 +111,132 @@ export class MediaView {
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this.actor.add_child(info);
-
-        const header = new St.BoxLayout();
         this._title = new St.Label({style_class: 'di-media-title', x_expand: true});
-        this._playerButton = new St.Button({style_class: 'di-media-player', visible: false});
-        this._playerButton.connect('clicked', () => this._actions.nextPlayer());
-        header.add_child(this._title);
-        header.add_child(this._playerButton);
-        info.add_child(header);
-
-        this._artist = new St.Label({style_class: 'di-media-artist'});
+        this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        this._artist = new St.Label({style_class: 'di-media-artist', x_expand: true});
+        this._artist.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        info.add_child(this._title);
         info.add_child(this._artist);
+        header.add_child(info);
 
+        const corner = new St.BoxLayout({style_class: 'di-media-corner', y_align: Clutter.ActorAlign.START});
+        this._expandedViz = new AudioVisualizer();
+        this._playerButton = new St.Button({style_class: 'di-media-player', visible: false, y_align: Clutter.ActorAlign.CENTER});
+        this._playerButton.connect('clicked', () => this._actions.nextPlayer?.());
+        this._dashButton = new St.Button({
+            style_class: 'di-media-dash-btn',
+            child: new St.Icon({icon_name: 'view-grid-symbolic', icon_size: 14}),
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._dashButton.connect('clicked', () => this._actions.openDashboard?.());
+        corner.add_child(this._expandedViz);
+        corner.add_child(this._playerButton);
+        corner.add_child(this._dashButton);
+        header.add_child(corner);
+        this.actor.add_child(header);
+
+        this._progressRow = new St.BoxLayout({style_class: 'di-media-progress-row', y_align: Clutter.ActorAlign.CENTER});
+        this._elapsed = new St.Label({style_class: 'di-media-time', text: '0:00', y_align: Clutter.ActorAlign.CENTER});
         this._bar = new St.Widget({
             style_class: 'di-media-progress',
             layout_manager: new Clutter.BinLayout(),
+            reactive: true,
+            track_hover: true,
             x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
         });
         // Scaling a full-width fill avoids recomputing pixel widths on every allocation.
         this._fill = new St.Widget({style_class: 'di-media-progress-fill', x_expand: true, y_expand: true});
         this._fill.set_pivot_point(0, 0.5);
         this._fill.scale_x = 0;
         this._bar.add_child(this._fill);
-        info.add_child(this._bar);
+        this._wireSeekBar();
 
-        const controls = new St.BoxLayout({style_class: 'di-media-controls', x_align: Clutter.ActorAlign.CENTER});
+        this._remaining = new St.Label({
+            style_class: 'di-media-time di-media-time-rem',
+            text: '-0:00',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._progressRow.add_child(this._elapsed);
+        this._progressRow.add_child(this._bar);
+        this._progressRow.add_child(this._remaining);
+        this.actor.add_child(this._progressRow);
+
+        const controls = new St.BoxLayout({
+            style_class: 'di-media-controls',
+            x_align: Clutter.ActorAlign.CENTER,
+            x_expand: true,
+        });
         this._prevButton = this._makeButton('media-skip-backward-symbolic', bus => this._actions.previous(bus));
         this._playButton = this._makeButton('media-playback-start-symbolic', bus => this._actions.playPause(bus));
         this._nextButton = this._makeButton('media-skip-forward-symbolic', bus => this._actions.next(bus));
         [this._prevButton, this._playButton, this._nextButton].forEach(b => controls.add_child(b));
-        info.add_child(controls);
+        this.actor.add_child(controls);
+    }
+
+    _wireSeekBar() {
+        const applyEvent = (event, commit) => {
+            if (!this._canSeek())
+                return;
+            const [stageX] = event.get_coords();
+            const [barX] = this._bar.get_transformed_position();
+            const frac = this._bar.width > 0 ? Math.min(1, Math.max(0, (stageX - barX) / this._bar.width)) : 0;
+            this._updateTimeDisplay(frac * this._data.lengthUs, this._data.lengthUs);
+            if (commit)
+                this._actions.setPosition?.(this._data.busName, this._data.trackId, frac * this._data.lengthUs);
+        };
+        this._bar.connect('button-press-event', (_a, event) => {
+            if (event.get_button() !== Clutter.BUTTON_PRIMARY)
+                return Clutter.EVENT_PROPAGATE;
+            if (this._canSeek()) {
+                this._seeking = true;
+                applyEvent(event, true);
+            }
+            return Clutter.EVENT_STOP;
+        });
+        this._bar.connect('motion-event', (_a, event) => {
+            if (!this._seeking)
+                return Clutter.EVENT_PROPAGATE;
+            if ((event.get_state() & Clutter.ModifierType.BUTTON1_MASK) === 0) {
+                this._seeking = false;
+                return Clutter.EVENT_PROPAGATE;
+            }
+            applyEvent(event, false);
+            return Clutter.EVENT_STOP;
+        });
+        this._bar.connect('button-release-event', (_a, event) => {
+            if (event.get_button() !== Clutter.BUTTON_PRIMARY)
+                return Clutter.EVENT_PROPAGATE;
+            if (this._seeking) {
+                this._seeking = false;
+                applyEvent(event, true);
+            }
+            return Clutter.EVENT_STOP;
+        });
+    }
+
+    _canSeek() {
+        const d = this._data;
+        return Boolean(d && d.canSeek && d.lengthUs > 0 && d.trackId);
     }
 
     _makeButton(iconName, action) {
         const button = new St.Button({
             style_class: 'di-media-button',
-            child: new St.Icon({icon_name: iconName, icon_size: 16}),
+            child: new St.Icon({icon_name: iconName, icon_size: 24}),
         });
+        button.set_pivot_point(0.5, 0.5);
+        button.connect('button-press-event', (_a, event) => {
+            if (button.reactive && event.get_button() === Clutter.BUTTON_PRIMARY)
+                button.ease({scale_x: 0.9, scale_y: 0.9, duration: 80, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            return Clutter.EVENT_PROPAGATE;
+        });
+        const release = () => {
+            button.ease({scale_x: 1.0, scale_y: 1.0, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            return Clutter.EVENT_PROPAGATE;
+        };
+        button.connect('button-release-event', release);
+        button.connect('leave-event', release);
         button.connect('clicked', () => {
             if (this._data)
                 action(this._data.busName);
@@ -129,31 +255,29 @@ export class MediaView {
         this._playerButton.label = data.identity;
         this._playerButton.visible = data.playerCount > 1;
 
-        const playIcon = playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
-        this._playButton.child.icon_name = playIcon;
-        this._compactStatus.icon_name = playIcon;
+        this._playButton.child.icon_name = playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
         this._playButton.reactive = playing ? data.canPause : data.canPlay;
         this._prevButton.reactive = data.canGoPrevious;
         this._nextButton.reactive = data.canGoNext;
 
-        this._bar.visible = data.lengthUs > 0;
-        if (trackChanged)
-            this._fill.scale_x = 0;
+        const hasLength = data.lengthUs > 0;
+        this._progressRow.visible = hasLength;
+        this._bar.visible = hasLength;
+        if (trackChanged) {
+            this._seeking = false;
+            this._updateTimeDisplay(0, data.lengthUs);
+        }
 
         if (data.artUrl !== this._artUrl) {
             this._artUrl = data.artUrl;
-            const gicon = data.artUrl
-                ? new Gio.FileIcon({file: Gio.File.new_for_uri(data.artUrl)})
-                : null;
-            for (const icon of [this._art, this._compactArt]) {
-                icon.gicon = gicon;
-                if (!gicon)
-                    icon.icon_name = FALLBACK_ICON;
-            }
+            this._setArtImage(this._art, this._artFallback, data.artUrl);
+            this._setArtImage(this._compactArt, this._compactFallback, data.artUrl);
             // Clear first so a slow load never leaves the previous cover's colour behind.
             this._applyTint(null);
             this._tint.load(data.artUrl, color => this._applyTint(color));
         }
+
+        this._syncVisualizers();
         if (this._pollId)
             this._refreshPosition();
 
@@ -164,6 +288,22 @@ export class MediaView {
             this._lastTrackChange = GLib.get_monotonic_time() / 1000;
         else if (trackChanged)
             this._onTrackChanged(playing && data.title !== '');
+    }
+
+    _updateTimeDisplay(posUs, lengthUs) {
+        const len = Math.max(0, lengthUs || 0);
+        const pos = Math.min(len, Math.max(0, posUs || 0));
+        this._fill.scale_x = len > 0 ? pos / len : 0;
+        this._elapsed.text = formatTime(pos);
+        this._remaining.text = len > 0 ? `-${formatTime(len - pos)}` : '-0:00';
+    }
+
+    _syncVisualizers() {
+        const playing = this._data?.status === 'Playing';
+        this._compactViz.setPlaying(playing);
+        this._expandedViz.setPlaying(playing);
+        this._compactViz.setActive(this._active);
+        this._expandedViz.setActive(this._active && this._expanded);
     }
 
     _onTrackChanged(canPeek) {
@@ -194,6 +334,8 @@ export class MediaView {
 
     _applyTint(color) {
         this._tintColor = color;
+        this._compactViz.setColor(color);
+        this._expandedViz.setColor(color);
         this._actions.relayout?.();
     }
 
@@ -205,8 +347,16 @@ export class MediaView {
         return this._tintColor ?? true;
     }
 
+    setActive(active) {
+        this._active = Boolean(active);
+        this._syncVisualizers();
+    }
+
     // Position is only polled while the details are on screen.
     setExpanded(expanded) {
+        this._expanded = Boolean(expanded);
+        if (!expanded)
+            this._seeking = false;
         if (expanded && !this._pollId) {
             this._pollId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
                 this._refreshPosition();
@@ -217,21 +367,25 @@ export class MediaView {
             GLib.source_remove(this._pollId);
             this._pollId = 0;
         }
+        this._syncVisualizers();
     }
 
     _refreshPosition() {
         const data = this._data;
-        if (!data || data.lengthUs <= 0)
+        if (!data || data.lengthUs <= 0 || this._seeking)
             return;
         this._actions.getPosition(data.busName, us => {
-            if (this._destroyed || us === null || this._data?.busName !== data.busName)
+            if (this._destroyed || us === null || this._data?.busName !== data.busName || this._seeking)
                 return;
-            this._fill.scale_x = Math.min(1, Math.max(0, us / data.lengthUs));
+            this._updateTimeDisplay(us, data.lengthUs);
         });
     }
 
     destroy() {
         this._destroyed = true;
+        this._active = false;
+        this._expanded = false;
+        this._seeking = false;
         this._tint.cancel();
         if (this._peekId) {
             GLib.source_remove(this._peekId);

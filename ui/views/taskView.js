@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 // GNOME Shell 46 ui/animation.js: Spinner(size, {animate}) with play()/stop().
@@ -71,7 +72,9 @@ export class TaskView {
 
         const info = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER, style_class: 'di-task-info'});
         this._command = new St.Label({style_class: 'di-task-command'});
+        this._command.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._detail = new St.Label({style_class: 'di-task-detail'});
+        this._detail.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._bar = new St.Widget({style_class: 'di-task-progress', layout_manager: new Clutter.BinLayout(), x_expand: true});
         this._fill = new St.Widget({style_class: 'di-task-progress-fill', x_expand: true, y_expand: true});
         this._fill.set_pivot_point(0, 0.5);

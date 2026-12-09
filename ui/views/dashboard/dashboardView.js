@@ -5,12 +5,20 @@ import {SignalTracker} from '../../../core/signals.js';
 import {CalendarTab} from './calendarTab.js';
 import {SystemTab} from './systemTab.js';
 import {NotificationsTab} from './notificationsTab.js';
+import {TimerTab} from './timerTab.js';
+import {ShelfView} from '../shelfView.js';
 import {makeGlyph} from './graph.js';
 import {formatPercent, NO_VALUE} from './format.js';
 import {label} from './widgets.js';
 
-const TABS = ['calendar', 'system', 'notifications'];
-const TAB_TITLES = {calendar: 'Calendar', system: 'System', notifications: 'Notifications'};
+const TABS = ['calendar', 'system', 'notifications', 'timer', 'shelf'];
+const TAB_TITLES = {
+    calendar: 'Calendar',
+    system: 'System',
+    notifications: 'Notifications',
+    timer: 'Timer',
+    shelf: 'Shelf',
+};
 
 // Idle pill (time, CPU, RAM) and the tabbed dashboard it opens into. Talks only to the
 // `actions` callbacks, never to D-Bus or the filesystem.
@@ -68,7 +76,9 @@ export class DashboardView {
             this._tabBar.add_child(button);
             this._tabButtons[id] = button;
             if (id === 'notifications')
-                this._buildNotificationsLabel(button);
+                this._badge = this._buildBadgedLabel(button, TAB_TITLES[id]);
+            else if (id === 'shelf')
+                this._shelfBadge = this._buildBadgedLabel(button, TAB_TITLES[id]);
             else
                 button.label = TAB_TITLES[id];
         }
@@ -77,10 +87,14 @@ export class DashboardView {
         this._calendar = new CalendarTab();
         this._system = new SystemTab();
         this._notifications = new NotificationsTab(this._actions);
+        this._timer = new TimerTab(this._actions);
+        this._shelf = new ShelfView({onCountChanged: c => this._syncShelfBadge(c)});
         this._tabs = {
             calendar: this._calendar,
             system: this._system,
             notifications: this._notifications,
+            timer: this._timer,
+            shelf: this._shelf,
         };
         this._body = new St.Widget({
             style_class: 'di-dash-body',
@@ -104,13 +118,43 @@ export class DashboardView {
         this.actor.add_child(this._trayRow);
     }
 
-    _buildNotificationsLabel(button) {
+    _buildBadgedLabel(button, title) {
         const box = new St.BoxLayout({style_class: 'di-dash-tab-box'});
-        box.add_child(label(TAB_TITLES.notifications, 'di-dash-tab-text'));
-        this._badge = label('0', 'di-dash-badge');
-        this._badge.visible = false;
-        box.add_child(this._badge);
+        box.add_child(label(title, 'di-dash-tab-text'));
+        const badge = label('0', 'di-dash-badge');
+        badge.visible = false;
+        box.add_child(badge);
         button.child = box;
+        return badge;
+    }
+
+    _syncShelfBadge(count) {
+        if (!this._shelfBadge)
+            return;
+        this._shelfBadge.text = count > 99 ? '99+' : String(count);
+        this._shelfBadge.visible = count > 0;
+    }
+
+    get shelf() {
+        return this._shelf;
+    }
+
+    openTab(id) {
+        if (TABS.includes(id) && this._tabButtons[id]?.visible)
+            this._showTab(id);
+    }
+
+    setShelfEnabled(enabled) {
+        const btn = this._tabButtons?.shelf;
+        if (!btn)
+            return;
+        btn.visible = Boolean(enabled);
+        if (!enabled && this._tab === 'shelf')
+            this._showTab('calendar');
+    }
+
+    setTimerState(data) {
+        this._timer?.update(data);
     }
 
     _onScroll(event) {
@@ -188,6 +232,8 @@ export class DashboardView {
         this._syncDetail();
         this._destroyed = true;
         this._signals.destroy();
+        this._shelf?.destroy();
+        this._shelf = null;
         this.actor.destroy();
         this.compactActor.destroy();
     }

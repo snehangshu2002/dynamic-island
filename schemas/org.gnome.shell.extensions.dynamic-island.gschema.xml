@@ -2,10 +2,27 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.dynamic-island"
           path="/org/gnome/shell/extensions/dynamic-island/">
+    <key name="island-style" type="s">
+      <choices>
+        <choice value="notch"/>
+        <choice value="pill"/>
+      </choices>
+      <default>'notch'</default>
+      <summary>Dock flush to the top edge (notch) or float as a rounded pill</summary>
+    </key>
+    <key name="monitor-mode" type="s">
+      <choices>
+        <choice value="primary"/>
+        <choice value="active"/>
+        <choice value="all"/>
+      </choices>
+      <default>'primary'</default>
+      <summary>Which monitor displays the Dynamic Island</summary>
+    </key>
     <key name="top-margin" type="i">
       <range min="0" max="64"/>
       <default>6</default>
-      <summary>Gap between the top of the screen and the island, in pixels</summary>
+      <summary>Gap between the top of the screen and the island in pill mode, in pixels</summary>
     </key>
     <key name="task-threshold-sec" type="i">
       <range min="1" max="3600"/>
@@ -19,13 +36,14 @@
     </key>
     <key name="animation-style" type="s">
       <choices>
+        <choice value="macos"/>
         <choice value="fluid"/>
         <choice value="smooth"/>
         <choice value="default"/>
         <choice value="bouncy"/>
         <choice value="snappy"/>
       </choices>
-      <default>'fluid'</default>
+      <default>'macos'</default>
       <summary>How the island grows and shrinks</summary>
     </key>
     <key name="expand-on-hover" type="b">
@@ -35,6 +53,18 @@
     <key name="auto-hide-idle" type="b">
       <default>false</default>
       <summary>Fade the island out when there is nothing to show</summary>
+    </key>
+    <key name="notification-peek" type="b">
+      <default>true</default>
+      <summary>Briefly expand incoming notifications inside the island</summary>
+    </key>
+    <key name="enable-file-shelf" type="b">
+      <default>true</default>
+      <summary>Enable the drag-and-drop file drop shelf inside the island</summary>
+    </key>
+    <key name="scroll-volume" type="b">
+      <default>true</default>
+      <summary>Adjust output volume when scrolling on the collapsed island or media card</summary>
     </key>
     <key name="alert-lock-keys" type="b">
       <default>true</default>
@@ -51,6 +81,10 @@
     <key name="alert-removable" type="b">
       <default>true</default>
       <summary>Show when a USB drive or SD card is connected or removed</summary>
+    </key>
+    <key name="alert-bluetooth" type="b">
+      <default>true</default>
+      <summary>Show when a Bluetooth device connects or disconnects</summary>
     </key>
     <key name="tweak-clock-right" type="b">
       <default>false</default>
@@ -117,6 +151,10 @@
     <key name="tweak-tray-in-island" type="b">
       <default>false</default>
       <summary>Move top bar tray icons into the island dashboard, keeping only Quick Settings on the right</summary>
+    </key>
+    <key name="tweak-macos-topbar" type="b">
+      <default>true</default>
+      <summary>Transparent top bar on desktop, frosted dark glass when maximized, borderless macOS status icons</summary>
     </key>
   </schema>
 </schemalist>
