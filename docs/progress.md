@@ -36,26 +36,29 @@ XDG config/data/cache dirs (real settings untouched) and a scratch helper extens
 unsafe mode so tests can use `org.gnome.Shell.Eval`.
 
 ## Needs manual check
-Not verifiable from the automated nested session; none of these are marked as passed.
+Not verifiable from the automated nested session. Ticked items were confirmed by the user on their real GNOME 46 Wayland desktop; everything else is still unverified.
 - [ ] Lock and unlock the screen (extension disabled/re-enabled) — no journal errors
 - [ ] Fullscreen video hides the island (`trackFullscreen: true` is set, not observed)
 - [ ] Looking Glass: no leftover actors/signals after disable (automated test only counts `di-island` actors in `uiGroup`)
 - [ ] Expand/collapse animation looks smooth (280 ms ease-out-quad)
 - [ ] Multi-monitor: island stays on primary, re-centers on monitor changes
 - [ ] X11 session works
-- [ ] Real mouse clicks: island background toggles media details, and clicks on the media buttons do NOT also toggle the island (tests call the handlers directly)
+- [x] Real mouse clicks with the fake player (2026-12-09, confirmed by user): clicking the pill opens/closes media details; ⏯/⏭ work
 - [ ] Media layout looks right: art rounding, label ellipsizing, progress bar, insensitive buttons
 - [ ] Album art from `https://` URLs (Spotify, browsers) loads; it goes through GIO like GNOME's own media widget
 - [ ] OSD look: bar, percentage alignment, orange over-amplified state; no flicker when holding volume keys
 - [ ] Volume keys during fullscreen video show GNOME's own OSD
 - [x] Task view on the real desktop (2026-12-09, confirmed by user via `island run`): spinner + ticking timer while running, green ✓ "Done in 12s" and red ✗ "Failed (exit 1)" flashes
 - [ ] Task view: very long command lines ellipsize cleanly
-- [ ] Shell hook in a real terminal (GNOME Terminal/Ptyxis/kitty) for bash and zsh: prompt latency unchanged, no stray output, works alongside oh-my-zsh/starship/bash-preexec (bash: hook steps aside if a DEBUG trap exists)
+- [x] Shell hook in the user's real bash terminal with their themed prompt: long commands show on the island without `island run` (2026-12-09, confirmed by user)
+- [ ] Shell hook: zsh in a real terminal; prompt latency unchanged; alongside oh-my-zsh/starship/bash-preexec (bash: hook steps aside if a DEBUG trap exists)
 - [ ] `island run` with Ctrl-C on a real terminal: command stops, failure flash shows exit 130, wrapper exits 130
 - [ ] OTP view look: code size/letter-spacing, hover on the code, ✓ colour, ✕ placement
 - [ ] Paste after copy in real apps (browser, GTK, Electron, XWayland) gets the code; the auto-clear empties it there too
-- [ ] Real phone OTPs through GSConnect (bank, Google, app sign-in, non-English SMS) are detected, and no false positives from everyday messages over a few days
-- [ ] Real volume keys / brightness keys / caps lock produce the expected island vs GNOME OSD (tests call `show()` and `ShowOSD` directly)
+- [x] A real phone OTP via GSConnect showed on the island and copied with one tap (2026-12-09, confirmed by user)
+- [ ] More real OTP formats (bank, Google, app sign-in, non-English SMS), and no false positives from everyday messages over a few days
+- [x] Real volume and brightness keys show the level on the island instead of GNOME's OSD (2026-12-09, confirmed by user)
+- [ ] Caps Lock and other label-only OSDs still show GNOME's own OSD on the real desktop
 - [ ] MPRIS with real players (Firefox, Spotify, Rhythmbox): metadata/art URL formats and multiple browser tabs
 
 ## Notes
