@@ -56,6 +56,7 @@ export class DashboardProvider {
         this._data.now = now;
         this._data.time = now.format(twelveHour ? '%l:%M %p' : '%H:%M').trim();
         this._data.date = now.format('%A, %-d %B');
+        this._data.shortDate = now.format('%a %-d %b');
         this._data.weekStart = Shell.util_get_week_start();
         const msToNextMinute = (60 - now.get_second()) * 1000 - Math.floor(now.get_microsecond() / 1000) + 50;
         this._clockId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, msToNextMinute, () => {

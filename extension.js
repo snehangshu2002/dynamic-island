@@ -38,6 +38,7 @@ import {DesktopTweaks} from './tweaks/desktop.js';
 import {TrayTweaks} from './tweaks/tray.js';
 import {DashboardProvider} from './providers/dashboard.js';
 import {ShelfBridge} from './core/shelfBridge.js';
+import {DashboardExtras} from './core/extras.js';
 
 const HOVER_LEAVE_MS = 250;
 const EDGE_HIDE_MS = 350;
@@ -67,6 +68,8 @@ export default class DynamicIslandExtension extends Extension {
         this._privacyState = {mic: false, camera: false, screen: false};
 
         this._timer = new TimerProvider(this._queue);
+        // The extras are created after the views; their actions are looked up on each call.
+        const extra = name => (...args) => this._extras?.actions[name]?.(...args);
         this._views = {
             media: new MediaView({
                 playPause: bus => this._mpris?.playPause(bus),
@@ -96,16 +99,31 @@ export default class DynamicIslandExtension extends Extension {
                 addTimerMinutes: m => this._timer?.addMinutes(m),
                 resetTimer: () => this._timer?.reset(),
                 dismissTimer: () => this._timer?.dismiss(),
+                openAi: extra('openAi'),
+                askAi: extra('askAi'),
+                cancelAi: extra('cancelAi'),
+                openAiWeb: extra('openAiWeb'),
+                setAiBackend: extra('setAiBackend'),
+                copyText: extra('copyText'),
+                copyClip: extra('copyClip'),
+                removeClip: extra('removeClip'),
+                clearClips: extra('clearClips'),
+                setNotes: extra('setNotes'),
             }),
             task: new TaskView(),
             otp: new OtpView({
                 dismiss: () => this._otp?.dismiss(),
                 clearAfterSec: () => this._settings?.get_int('otp-clipboard-clear-sec') ?? 0,
+                onCopied: code => this._extras?.noteOtpCopied(code),
             }),
         };
 
         this._views.dashboard.setShelfEnabled(this._settings.get_boolean('enable-file-shelf'));
         this._island.secondaryActor.setOnClick(() => this._onSplitClicked());
+        this._island.setPageActions({
+            select: index => this._selectPage(this._pager?.pages()[index]?.id),
+            step: dir => this._swap(dir, true),
+        });
         this._wireDragDrop();
         this._setupRevealEdge();
 
@@ -120,6 +138,9 @@ export default class DynamicIslandExtension extends Extension {
         this._signals.connect(this._settings, 'changed::enable-file-shelf', () =>
             this._views?.dashboard?.setShelfEnabled(this._settings.get_boolean('enable-file-shelf')));
         this._signals.connect(this._settings, 'changed::monitor-mode', () => this._syncMirrors());
+        // The island hides itself under the screenshot UI; the mascot must stop polling then too.
+        if (Main.screenshotUI)
+            this._signals.connect(Main.screenshotUI, 'notify::visible', () => this._applyState());
         this._signals.connect(Main.layoutManager, 'monitors-changed', () => {
             this._positionRevealEdge();
             this._syncMirrors();
@@ -135,11 +156,13 @@ export default class DynamicIslandExtension extends Extension {
         this._otp = new OtpProvider(this._queue);
         this._dashboard = new DashboardProvider(this._queue, {
             onNewNotification: item => this._onNewNotification(item),
-            // GNOME's banner is skipped only while the island can visibly show the peek;
-            // otherwise (peek off, island hidden by fullscreen or the screenshot UI, or
-            // something more important on it) GNOME's own banner appears as usual.
+            // Asked once per new notification. The island takes the banner unless peek is off,
+            // a real fullscreen window hides it, or something more important is on it. The
+            // screenshot UI doesn't count: it is already closing when "Screenshot captured"
+            // arrives, and the peek shows once it has faded out.
             canReplaceBanner: () => Boolean(this._settings?.get_boolean('notification-peek') &&
-                this._island?.canBeSeen &&
+                this._island?.visible &&
+                !Main.layoutManager.primaryMonitor?.inFullscreen &&
                 (this._displayed()?.priority ?? 0) <= Priority.NOTIFICATION),
         });
         this._privacy = new PrivacyProvider(state => this._onPrivacyChanged(state));
@@ -155,9 +178,24 @@ export default class DynamicIslandExtension extends Extension {
             openShelf: () => this._settings?.get_boolean('enable-file-shelf') && this._openDashboard('shelf'),
             closeIsland: () => this._userExpanded && this._close(),
         });
+        this._extras = new DashboardExtras({
+            settings: this._settings,
+            queue: this._queue,
+            path: this.path,
+            getDashboard: () => this._views?.dashboard ?? null,
+            getIslandBottom: () => {
+                const [, y] = this._island?.get_transformed_position() ?? [0, null];
+                return y === null ? null : y + (this._island?.height ?? 0);
+            },
+            openDashboard: tab => this._openDashboard(tab),
+            closeIsland: () => this._userExpanded && this._close(),
+            isDashboardOpenOn: tab => this._activeView === this._views?.dashboard &&
+                this._isExpanded() && this._views.dashboard.tab === tab,
+            relayout: () => this._island && this._applyState(),
+        });
         this._tweaks = [
             new TopBarTweaks(this._settings),
-            new TopBarLookTweaks(this._settings),
+            new TopBarLookTweaks(this._settings, solid => this._island?.setBarSolid(solid)),
             new DesktopTweaks(this._settings),
             // Must unwind before DashboardView destroys its trayBox.
             new TrayTweaks(this._settings, () => this._views?.dashboard?.trayBox),
@@ -343,6 +381,17 @@ export default class DynamicIslandExtension extends Extension {
         }
     }
 
+    _selectPage(id) {
+        if (!id || !this._pager?.select(id))
+            return;
+        this._swapping = true;
+        try {
+            this._onQueueChanged();
+        } finally {
+            this._swapping = false;
+        }
+    }
+
     _onSplitClicked() {
         const sec = this._secondary(this._displayed(), this._isExpanded());
         if (!sec || !this._pager?.select(sec.id))
@@ -428,6 +477,8 @@ export default class DynamicIslandExtension extends Extension {
         const want = this._userExpanded && !this._pinned && Boolean(this._activeView);
         if (want && !this._grab) {
             this._grab = Main.pushModal(this._island, {actionMode: Shell.ActionMode.POPUP});
+            // pushModal moved key focus to the island; a tab with a text entry takes it back.
+            this._activeView?.focusInput?.();
         } else if (!want && this._grab) {
             const grab = this._grab;
             this._grab = null;
@@ -457,6 +508,12 @@ export default class DynamicIslandExtension extends Extension {
                 horizontal = s;
             else
                 vertical = s;
+        }
+        // Shift turns a wheel into a sideways scroll, and sideways always swaps pages, so
+        // swapping works even when the wheel controls the volume.
+        if (vertical !== 0 && (event.get_state() & Clutter.ModifierType.SHIFT_MASK)) {
+            horizontal = vertical;
+            vertical = 0;
         }
         const canVol = this._settings.get_boolean('scroll-volume') &&
             (!this._isExpanded() || this._activeView === this._views.media);
@@ -494,9 +551,10 @@ export default class DynamicIslandExtension extends Extension {
         }
     }
 
-    _swap(step) {
+    // `clicked` skips the cooldown, which only exists to tame scroll bursts.
+    _swap(step, clicked = false) {
         const now = GLib.get_monotonic_time() / 1000;
-        if (now - this._lastSwap < SWAP_COOLDOWN_MS)
+        if (!clicked && now - this._lastSwap < SWAP_COOLDOWN_MS)
             return;
         if (!this._pager.swap(step))
             return;
@@ -515,7 +573,8 @@ export default class DynamicIslandExtension extends Extension {
         const type = event.type();
         if (type === Clutter.EventType.KEY_PRESS) {
             const key = event.get_key_symbol();
-            if (key === Clutter.KEY_Left || key === Clutter.KEY_Right) {
+            const typing = global.stage.get_key_focus() instanceof Clutter.Text;
+            if (!typing && (key === Clutter.KEY_Left || key === Clutter.KEY_Right)) {
                 this._swap(key === Clutter.KEY_Left ? -1 : 1);
                 return Clutter.EVENT_STOP;
             }
@@ -591,6 +650,10 @@ export default class DynamicIslandExtension extends Extension {
 
         island.setInteractive(Boolean(view));
         island.setHidden('idle', idleHidden);
+        // Only while the idle pill itself is on the island: another activity's view (even
+        // during the pill's outgoing fade) means a bounce waits until the pill is back.
+        this._views.dashboard?.mascot.setRunning(island.visible && !island.hidden &&
+            view === this._views.dashboard && !expanded);
         if (this._revealEdge)
             this._revealEdge.visible = isIdle && !expanded && autoHide && !island.isHiddenBy('screenshot');
 
@@ -622,6 +685,9 @@ export default class DynamicIslandExtension extends Extension {
         // First: it kills the drop helper and unexports the Shelf object while the view lives.
         this._shelf?.destroy();
         this._shelf = null;
+        // Kills the AI popup and any CLI query, removes Super+I, flushes the scratchpad.
+        this._extras?.destroy();
+        this._extras = null;
         this._dashboard?.destroy();
         this._dashboard = null;
         this._timer?.destroy();

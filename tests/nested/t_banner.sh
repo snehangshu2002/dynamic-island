@@ -56,6 +56,27 @@ notify $APP b4 "fourth" "body four"
 ev "$tray"
 ev "$X e._island.visible=true; 'shown'"; waitHidden
 
+echo "-- 2d: island hidden by the screenshot UI as a notification arrives -> island peek only, no GNOME banner"
+ev "$X e._island.setHidden('screenshot', true); 'screenshot ui'"
+notify $APP b7 "shot" "screenshot captured"
+ev "$X JSON.stringify({peek: e._queue.all.filter(a=>a.id==='notif-banner').map(a=>a.data.title), banner: Main.messageTray._banner !== null, queued: Main.messageTray._notificationQueue.length})"
+ev "$X e._island.setHidden('screenshot', false); 'closed'"
+echo "   and right after it closes:"
+notify $APP b8 "shot2" "screenshot captured"
+ev "$X JSON.stringify({peek: e._queue.all.filter(a=>a.id==='notif-banner').map(a=>a.data.title), banner: Main.messageTray._banner !== null, queued: Main.messageTray._notificationQueue.length})"
+echo "   with the real screenshot UI open (if it opens headless):"
+ev "Main.screenshotUI.open().catch(() => {}); 'opening'" >/dev/null; sleep 1
+ev "String(Main.screenshotUI.visible)"
+notify $APP b9 "shot3" "screenshot captured"
+ev "$X JSON.stringify({peek: e._queue.all.filter(a=>a.id==='notif-banner').map(a=>a.data.title), banner: Main.messageTray._banner !== null})"
+ev "Main.screenshotUI.close(true); 'closed'" >/dev/null; sleep 0.6
+ev "$X e._queue.remove('notif-banner'); 'cleared'" >/dev/null; waitHidden
+
+echo "-- 2e: CRITICAL -> GNOME banner only, island doesn't peek"
+notify $APP b10 "urgent one" "body urgent" urgent
+ev "$X JSON.stringify({peek: e._queue.all.filter(a=>a.id==='notif-banner').map(a=>a.data.title), urgency: Main.messageTray.getSources().flatMap(s=>s.notifications).find(n=>n.title==='urgent one')?.urgency, banner: Main.messageTray._banner !== null})"
+waitHidden
+
 echo "-- 2c: GSConnect source never peeks -> GNOME banner"
 GSC=org.gnome.Shell.Extensions.GSConnect
 printf '[Desktop Entry]\nType=Application\nName=GSConnect\nExec=true\nNoDisplay=true\n' > $XDG_DATA_HOME/applications/$GSC.desktop
@@ -114,4 +135,4 @@ ev "JSON.stringify({ind: global._diInd.container.get_parent()===Main.panel._righ
 ev "global._diInd.destroy(); delete global._diInd; 'cleaned'"
 gnome-extensions enable $U; wait_active; sleep 0.5
 echo "-- no notification bodies in the log"
-grep -c "body one\|body two\|body five" "$LOG" || true
+grep -c "body one\|body two\|body five\|screenshot captured\|body urgent" "$LOG" || true

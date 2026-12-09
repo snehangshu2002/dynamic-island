@@ -38,8 +38,31 @@ export class CalendarTab {
         this._todayButton.connect('clicked', () => this._goTo(0));
         side.add_child(this._clock);
         side.add_child(this._date);
+        side.add_child(this._buildWeather());
         side.add_child(this._todayButton);
         return side;
+    }
+
+    _buildWeather() {
+        this._weather = new St.BoxLayout({style_class: 'di-dash-weather', x_align: Clutter.ActorAlign.START, visible: false});
+        this._weatherIcon = new St.Icon({style_class: 'di-dash-weather-icon', icon_size: 16, y_align: Clutter.ActorAlign.CENTER});
+        this._weatherTemp = label('', 'di-dash-weather-temp');
+        this._weatherInfo = label('', 'di-dash-weather-info');
+        this._weather.add_child(this._weatherIcon);
+        this._weather.add_child(this._weatherTemp);
+        this._weather.add_child(this._weatherInfo);
+        return this._weather;
+    }
+
+    // data: {place, temp, high, low, unit, label, icon} or null to hide the pill.
+    setWeather(data) {
+        this._weather.visible = Boolean(data);
+        if (!data)
+            return;
+        this._weatherIcon.icon_name = data.icon;
+        this._weatherTemp.text = `${data.temp}°`;
+        this._weatherInfo.text = `${data.label} · H ${data.high}° L ${data.low}°`;
+        this._weather.accessible_name = `${data.place}: ${data.temp}${data.unit}, ${data.label}`;
     }
 
     _buildMonth() {

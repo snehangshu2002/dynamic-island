@@ -36,8 +36,15 @@ WAYLAND_DISPLAY=di-nested-$$ GDK_BACKEND=wayland python3 "$HERE/fake_window.py" 
 sleep 2.5
 ev "$X const w=global.get_window_actors().find(a => a.meta_window.get_title()==='di-fake-window')?.meta_window; if (w) w.maximize(imports.gi.Meta.MaximizeFlags.BOTH); 'ok'" >/dev/null; sleep 0.4
 echo "maximized:"; ev "$bar"
+look="$X const tn=i.get_theme_node(); const pn=Main.panel.get_theme_node(); const c=pn.get_background_color(); JSON.stringify({earL:ears._left.visible, earR:ears._right.visible, islandH:Math.round(i.height), panelH:Main.panel.height, notchBorder:tn.get_border_width(imports.gi.St.Side.LEFT), notchShadow:tn.get_box_shadow() !== null, panelBg:[c.red,c.green,c.blue,c.alpha], panelBorderBottom:pn.get_border_width(imports.gi.St.Side.BOTTOM), panelShadow:pn.get_box_shadow() !== null})"
+sleep 0.4; echo "   fused look (ears hidden, black bar, borderless notch at bar height):"; ev "$look"
 ev "$X const w=global.get_window_actors().find(a => a.meta_window.get_title()==='di-fake-window')?.meta_window; if (w) w.unmaximize(imports.gi.Meta.MaximizeFlags.BOTH); 'ok'" >/dev/null; sleep 0.4
 echo "unmaximized:"; ev "$bar"
+sleep 0.5; echo "   ears back over the wallpaper:"; ev "$look"
+echo "   expanded notch gets its hairline and shadow back:"
+ev "$X e._userExpanded=true; e._applyState(); 'ok'" >/dev/null; sleep 1
+ev "$X const tn=i.get_theme_node(); JSON.stringify({expanded:i.expanded, border:tn.get_border_width(imports.gi.St.Side.LEFT), shadow:tn.get_box_shadow() !== null})"
+ev "$X e._close(); 'ok'" >/dev/null; sleep 0.8
 kill $W; sleep 0.4
 
 echo "-- 5: Privacy dots show/hide cleanly"
@@ -51,5 +58,6 @@ echo "-- 7: Clean disable restores panel classes and leaves 0 island/ear actors"
 gnome-extensions disable $U; sleep 0.5
 ev "$count"
 ev "JSON.stringify({transp:Main.panel.has_style_class_name('di-topbar-transparent'), glass:Main.panel.has_style_class_name('di-topbar-glass'), panel:Main.panel.has_style_class_name('di-topbar-panel'), rightClean:Main.panel._rightBox.has_style_class_name('di-topbar-right-clean')})"
+ev "const c=Main.panel.get_theme_node().get_background_color(); JSON.stringify({panelBgRestored:[c.red,c.green,c.blue,c.alpha]})"
 gnome-extensions enable $U; wait_active; sleep 0.5
 ev "$count"

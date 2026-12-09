@@ -5,6 +5,7 @@ import Gio from 'gi://Gio';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {buildDesktopPage} from './prefs/desktopPage.js';
+import {buildExtrasPage} from './prefs/extrasPage.js';
 
 const ISLAND_STYLES = [
     ['notch', 'macOS Notch'],
@@ -31,7 +32,7 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         const settings = this.getSettings();
         const page = new Adw.PreferencesPage({title: 'Island', icon_name: 'preferences-system-symbolic'});
         const appearance = new Adw.PreferencesGroup({title: 'Appearance'});
-        const behaviour = new Adw.PreferencesGroup({title: 'Features & Behavior'});
+        const behaviour = new Adw.PreferencesGroup({title: 'Features and Behavior'});
         const alerts = new Adw.PreferencesGroup({title: 'System Alerts'});
         page.add(appearance);
         page.add(behaviour);
@@ -82,8 +83,10 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         addCombo(appearance, 'monitor-mode', 'Monitor placement', 'Where the Dynamic Island appears', MONITOR_MODES);
         addCombo(appearance, 'animation-style', 'Animation style', 'Motion curve and timing', ANIMATION_STYLES);
         addSpin(appearance, 'top-margin', 'Pill top margin', 'Pixels from the top edge in Floating Pill mode', 64);
+        addSpin(appearance, 'dashboard-width', 'Dashboard width', 'Size of the opened island in pixels', 900, 440);
+        addSpin(appearance, 'dashboard-height', 'Dashboard height', 'Size of the opened island in pixels', 600, 260);
         addSwitch(appearance, 'tweak-macos-topbar', 'macOS transparent top bar',
-            'Transparent over desktop, frosted glass when a window is maximized, borderless right icons');
+            'Transparent over the desktop, solid black (fused with the notch) when a window is maximized');
 
         // Features & Behavior
         addSwitch(behaviour, 'expand-on-hover', 'Expand on hover', 'Show details while the pointer is over the island');
@@ -102,6 +105,7 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         addSwitch(alerts, 'alert-removable', 'USB drives and SD cards', 'When one is connected or removed');
 
         window.add(page);
+        window.add(buildExtrasPage(settings));
         window.add(buildDesktopPage(settings));
     }
 }

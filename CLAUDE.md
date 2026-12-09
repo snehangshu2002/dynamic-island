@@ -43,13 +43,19 @@ dynamic-island@.../
 │   ├── otp.js             # Watches notifications from GSConnect
 │   ├── sysmon.js          # /proc sampling (CPU, memory, network, disk, processes)
 │   ├── notifications.js   # Message tray list for the dashboard
-│   └── dashboard.js       # Idle activity: clock + sysmon + notifications
+│   ├── dashboard.js       # Idle activity: clock + sysmon + notifications
+│   ├── aiChat.js          # AI popup process, gemini/ollama CLI, optional API keys
+│   ├── clipboardHistory.js# Last 15 copied texts, memory only, OTPs skipped
+│   ├── notes.js           # Scratchpad file (async load/save)
+│   └── weather.js         # Open-Meteo, opt-in (network)
 ├── tweaks/                # Optional shell tweaks (top bar, calendar, desktop); undone on disable
 ├── core/
 │   ├── activityQueue.js   # Priority + timeout logic for what the island shows
+│   ├── extras.js          # Wires mascot, AI chat, Super+I, clipboard, notes, weather to the dashboard
 │   └── signals.js         # Helper for tracking/disconnecting signals
 └── tools/
-    └── shell-hook.sh      # bash/zsh hook that reports commands to the extension
+    ├── shell-hook.sh      # bash/zsh hook that reports commands to the extension
+    └── ai-popup.js        # GTK4 + WebKitGTK 6 popup for Gemini / ChatGPT (separate process)
 ```
 
 **Core rule:** providers emit activities and the island renders them. A provider never touches UI; a view never talks to D-Bus.
@@ -110,7 +116,7 @@ gnome-extensions disable dynamic-island@<id>
 journalctl -f -o cat /usr/bin/gnome-shell
 
 # Package for upload
-gnome-extensions pack --extra-source=ui --extra-source=providers --extra-source=core --extra-source=tweaks --extra-source=prefs
+gnome-extensions pack --extra-source=ui --extra-source=providers --extra-source=core --extra-source=tweaks --extra-source=prefs --extra-source=tools
 ```
 
 On Wayland the main session can't reload extensions without logging out, so always test in a nested session first.
@@ -139,6 +145,10 @@ On Wayland the main session can't reload extensions without logging out, so alwa
 - Island dashboard (2026-12-09): the top bar keeps only Quick Settings (plus the screen recording/sharing privacy indicators). The idle island shows time + CPU + RAM; clicking it opens a tabbed dashboard (Calendar / System (btop-style) / Notifications) with the top bar's tray icons in a row. This overrides "Docker/system monitors" being out of scope. Design and data contracts: `docs/dashboard.md`. Detailed system sampling runs only while the System tab is on screen.
 
 - Look and motion (2026-12-09): the island follows the style of rajsriv/dynamic-island-for-windows (black pill, hairline white edge, 13px/11px type, a light sweep on takeover, drifting album-colour glows while media plays). That repo has no license, so only the look is taken; the code is written fresh. Its 850 ms ease-out-expo reshape is the new default 'Fluid' animation style, an exception to the 200–350 ms rule below; the other styles keep to that rule.
+
+- Extras (2026-12-09): on the user's request the island also gets, beyond the MVP list: a pointer-tracking mascot bot in the idle pill (on by default), AI chat (Gemini/ChatGPT web popup in its own process with no API key by default; local `gemini`/`ollama` CLI or an optional stored API key inside the AI tab; Super+I toggles it), and opt-in dashboard widgets: clipboard history (memory only, OTPs never kept), scratchpad, weather (Open-Meteo, network only when turned on). This overrides "AI assistant" and "weather" being out of scope. AI prompts/replies and clipboard/notes text are never logged. The idle pill now defaults to mascot + date + time (2026-12-09, user's choice); time + CPU + RAM and time-only stay as options. Default mascot: a walking pixel critter. The mascot polls the pointer every 45 ms while on screen, an agreed exception to the no-per-frame-animation rule.
+
+- Banner takeover (2026-12-09): whether the island or GNOME shows a notification's banner is decided once, when it arrives. The screenshot UI no longer blocks the island's peek; only peek off, a real fullscreen window, a hidden island or something more important on it leave the banner to GNOME. CRITICAL notifications always use GNOME's banner.
 
 ## Open decisions
 

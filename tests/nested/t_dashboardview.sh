@@ -68,7 +68,7 @@ shot compact 80 0 240 72; shot calendar 80 80 600 370; ev "$state"
 echo "-- System tab: setDetail(true) once"
 tab system; shot system 80 80 600 370; ev "$state"
 echo "-- update with changed numbers: labels change, same actors"
-ev "const v=globalThis.__v; globalThis.__before = [v._system._ram.value, v._system._procs[0].name, v._notifications._list.get_child_at_index(0)]; const d=__data(); d.sysmon.mem={percent:93, usedBytes:14.3*2**30, totalBytes:15.4*2**30}; d.sysmon.cpu.percent=95; d.time='1:33 PM'; v.update(d); JSON.stringify({ram:v._system._ram.value.text, same:v._system._ram.value===__before[0] && v._system._procs[0].name===__before[1] && v._notifications._list.get_child_at_index(0)===__before[2], time:v._time.text, cpu:v._cpuText.text, ramTone:v._system._ram.bar._tone})"
+ev "const v=globalThis.__v; globalThis.__before = [v._system._ram.value, v._system._procs[0].name, v._notifications._list.get_child_at_index(0)]; const d=__data(); d.sysmon.mem={percent:93, usedBytes:14.3*2**30, totalBytes:15.4*2**30}; d.sysmon.cpu.percent=95; d.time='1:33 PM'; v.update(d); JSON.stringify({ram:v._system._ram.value.text, same:v._system._ram.value===__before[0] && v._system._procs[0].name===__before[1] && v._notifications._list.get_child_at_index(0)===__before[2], time:v._compact._time.text, cpu:v._compact._cpuText.text, ramTone:v._system._ram.bar._tone})"
 shot system-hot 80 80 600 370; shot compact-hot 80 0 240 72
 ev "globalThis.__v.update(__data()); 'ok'" >/dev/null
 echo "-- null-field (basic mode) variant"

@@ -26,14 +26,15 @@ function stripMarkup(text) {
 // Mirrors the message tray's notifications as plain data for the dashboard. Source of truth
 // is Main.messageTray (checked against GNOME Shell 46 ui/messageTray.js and ui/calendar.js,
 // whose NotificationSection builds GNOME's own list the same way). No UI here. Its one patch
-// skips GNOME's banner for a notification the island already peeked (see _patchBanners). Notification text is never logged: it can hold OTPs or private
-// messages.
+// skips GNOME's banner for a notification the island already peeked (see _patchBanners).
+// Notification text is never logged: it can hold OTPs or private messages.
 //
 // The first onUpdate arrives on the next idle after construction, so the consumer gets the
 // initial state without having to call anything.
 export class NotificationsProvider {
-    // onNewNotification(item) returns true when the island peeked it. canReplaceBanner(), if
-    // given, says whether such a notification may skip GNOME's own banner right now.
+    // onNewNotification(item) returns true when the island peeked it. canReplaceBanner() says
+    // whether the island may take a new notification's banner right now; without it (or if the
+    // tray patch didn't apply) the island never peeks, so GNOME's banner is the only one.
     constructor({onUpdate, onNewNotification = null, canReplaceBanner = null}) {
         this._onUpdate = onUpdate;
         this._onNewNotification = onNewNotification;
@@ -124,6 +125,13 @@ export class NotificationsProvider {
             return;
         if (source?._appId === GSCONNECT_APP_ID || source?.policy?.id === GSCONNECT_APP_ID)
             return;
+        // One decision per notification, made here and only here: either the island peeks it
+        // and GNOME's banner is skipped, or the island stays out of it and GNOME's banner shows.
+        // Deciding again when GNOME dequeues the banner raced with the island's visibility
+        // (the screenshot UI closing as "Screenshot captured" arrives) and showed both.
+        // CRITICAL notifications always get GNOME's banner, so the island doesn't peek them.
+        if (n.urgency === Urgency.CRITICAL || !this._origShowNotification || !this._canReplaceBanner?.())
+            return;
         try {
             if (this._onNewNotification(this._formatItem(n, source)) === true)
                 this._peeked.add(n);
@@ -174,7 +182,7 @@ export class NotificationsProvider {
         let dropped = false;
         while (tray._notificationQueue.length > 0) {
             const n = tray._notificationQueue[0];
-            if (!this._peeked.has(n) || n.urgency === Urgency.CRITICAL || !this._canReplaceBanner?.())
+            if (!this._peeked.has(n) || n.urgency === Urgency.CRITICAL)
                 break;
             tray._notificationQueue.shift();
             dropped = true;

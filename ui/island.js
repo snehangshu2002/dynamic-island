@@ -84,14 +84,24 @@ class Island extends St.Widget {
         }
         this.add_child(this._privacyDots);
 
+        // Page switcher: ‹ dots ›. Buttons stop the press, so using them never toggles the island.
+        this._pageActions = null;
         this._dots = new St.BoxLayout({
             style_class: 'di-island-dots',
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.END,
             x_expand: true,
             y_expand: true,
+            // Not reactive itself: only its buttons take clicks, so the gaps between them
+            // never block the controls of the view underneath.
             visible: false,
         });
+        this._prevPage = this._pageArrow('‹', -1);
+        this._nextPage = this._pageArrow('›', 1);
+        this._dotRow = new St.BoxLayout({style_class: 'di-island-dot-row', y_align: Clutter.ActorAlign.CENTER});
+        this._dots.add_child(this._prevPage);
+        this._dots.add_child(this._dotRow);
+        this._dots.add_child(this._nextPage);
         this.add_child(this._dots);
 
         this._split = new SplitPill();
@@ -237,19 +247,51 @@ class Island extends St.Widget {
         actor.ease({opacity: 255, translation_y: 0, scale_x: 1, scale_y: 1, delay: 50, duration, mode});
     }
 
+    _pageArrow(text, step) {
+        const button = new St.Button({
+            style_class: 'di-island-page-arrow',
+            label: text,
+            can_focus: false,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        button.connect('clicked', () => this._pageActions?.step(step));
+        return button;
+    }
+
+    // actions: {select(index), step(direction)}; the island only knows page positions.
+    setPageActions(actions) {
+        this._pageActions = actions;
+    }
+
     setPages(count, index, show) {
         const visible = show && count > 1 && index >= 0;
         this._dots.visible = visible;
+        // Leave a strip under the content for the switcher, so it never sits on a view's
+        // bottom controls (the AI entry, tray icons).
+        for (const bin of [this._content, this._outgoing]) {
+            if (visible)
+                bin.add_style_class_name('di-island-content-paged');
+            else
+                bin.remove_style_class_name('di-island-content-paged');
+        }
         if (!visible)
             return;
-        while (this._dots.get_n_children() < count)
-            this._dots.add_child(new St.Widget({style_class: 'di-island-dot'}));
-        this._dots.get_children().forEach((dot, i) => {
-            dot.visible = i < count;
+        while (this._dotRow.get_n_children() < count) {
+            const i = this._dotRow.get_n_children();
+            const hit = new St.Button({
+                style_class: 'di-island-dot-hit',
+                can_focus: false,
+                child: new St.Widget({style_class: 'di-island-dot', y_align: Clutter.ActorAlign.CENTER}),
+            });
+            hit.connect('clicked', () => this._pageActions?.select(i));
+            this._dotRow.add_child(hit);
+        }
+        this._dotRow.get_children().forEach((hit, i) => {
+            hit.visible = i < count;
             if (i === index)
-                dot.add_style_pseudo_class('active');
+                hit.child.add_style_pseudo_class('active');
             else
-                dot.remove_style_pseudo_class('active');
+                hit.child.remove_style_pseudo_class('active');
         });
     }
 
@@ -330,6 +372,11 @@ class Island extends St.Widget {
         this._split.setHidden(now);
     }
 
+    // Faded out for any reason (idle, screenshot UI); still mapped while it is.
+    get hidden() {
+        return this._hiddenBy.size > 0;
+    }
+
     isHiddenBy(reason) {
         return this._hiddenBy.has(reason);
     }
@@ -350,7 +397,19 @@ class Island extends St.Widget {
     }
 
     collapse(size = IDLE_SIZE) {
-        this._animateTo(size, false);
+        let [w, h] = size;
+        // Collapsed in notch mode it is part of the top bar, so it takes the bar's exact height
+        // (views ask for 32, which is GNOME's default but not every theme's).
+        const barH = Main.panel?.height ?? 0;
+        if (this._islandStyle() === 'notch' && barH > 0 && this._monitorIndex === null)
+            h = barH;
+        this._animateTo([w, h], false);
+    }
+
+    // The top bar is solid black (a maximized window or the overview): the notch is already
+    // fused with it, so the ears that blend it into the wallpaper go away.
+    setBarSolid(solid) {
+        this._ears?.setBarSolid(solid);
     }
 
     pressFeedback() {
@@ -493,6 +552,7 @@ class Island extends St.Widget {
 
     destroy() {
         this._destroyed = true;
+        this._pageActions = null;
         this._clearPressTimer();
         for (const [obj, id] of this._signals)
             obj.disconnect(id);

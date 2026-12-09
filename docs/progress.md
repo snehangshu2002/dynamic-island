@@ -112,6 +112,16 @@ Not verifiable from the automated nested session. Ticked items were confirmed by
 - [ ] Caps Lock and other label-only OSDs still show GNOME's own OSD on the real desktop
 - [ ] MPRIS with real players (Firefox, Spotify, Rhythmbox): metadata/art URL formats and multiple browser tabs
 
+- [ ] Top bar + notch fusion on the real desktop: with a maximized window the bar is solid black and the collapsed notch shows no seam or side lines; over the wallpaper the bar is transparent and the ears fade back in
+- [ ] Expanded notch drops below the black bar with its hairline and shadow, without a visible step
+- [ ] Mascot: looks right at 22 px in every shape/colour; eye tracking feels smooth; blink every 4–6 s; no measurable CPU when the island is hidden
+- [ ] Real Super+I from an app window toggles AI chat (not taken by another shortcut on this desktop)
+- [ ] AI web popup: Gemini and ChatGPT sign-in works inside the popup and survives closing/reopening and a re-login; Escape closes it while the page has focus
+- [ ] AI CLI backend with a real `gemini` CLI and with `ollama`
+- [ ] AI API backend with a real Gemini or OpenAI key
+- [ ] Clipboard history with real apps (browser, terminal, XWayland); a phone OTP copied from the island never appears in it
+- [ ] Weather with a real city (network)
+
 ## Notes
 - Animations in the nested session sometimes stall (likely when the nested window isn't being drawn, e.g. covered on the desktop): a test then reads the previous island size with the right content. Rerun before treating that as a regression; identical code passed on rerun in 4c.
 - The nested log always shows one `JS ERROR: ... Error removing file /run/user/1000/gnome-shell-disable-extensions`. It comes from GNOME Shell 46's own startup code, not this extension.

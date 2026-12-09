@@ -6,11 +6,19 @@ import {TweakSet} from './tweakSet.js';
 
 const PANEL_CLASSES = ['di-topbar-panel', 'di-topbar-transparent', 'di-topbar-glass'];
 
-// Dynamic transparent/glass top bar with macOS-style right-side status icons.
-// Transparent over the desktop; frosted dark glass when Overview is open or a window on
-// the active workspace & primary monitor is maximized. Leaves Activities untouched.
-function topBarLookTweak() {
+// Dynamic transparent/solid top bar with macOS-style right-side status icons.
+// Transparent over the desktop; solid black (the notch's own colour, so the two fuse) when
+// Overview is open or a window on the active workspace & primary monitor is maximized.
+// Leaves Activities untouched. onSolidChanged(solid) reports the bar state to the island.
+function topBarLookTweak(onSolidChanged) {
     let active = false;
+    let solid = false;
+    const report = next => {
+        if (next === solid)
+            return;
+        solid = next;
+        onSolidChanged?.(solid);
+    };
     let overviewOpen = false;
     let watchedWs = null;
     let wsAddedId = 0;
@@ -96,6 +104,7 @@ function topBarLookTweak() {
             Main.panel.add_style_class_name('di-topbar-transparent');
             Main.panel.remove_style_class_name('di-topbar-glass');
         }
+        report(glass);
     };
 
     const watchWindow = win => {
@@ -195,18 +204,19 @@ function topBarLookTweak() {
             for (const cls of PANEL_CLASSES)
                 Main.panel.remove_style_class_name(cls);
             applyRightClean(false);
+            report(false);
         },
     };
 }
 
 export class TopBarLookTweaks {
-    constructor(settings) {
+    constructor(settings, onSolidChanged = null) {
         if (settings?.settings_schema && !settings.settings_schema.has_key('tweak-macos-topbar')) {
             this._set = null;
             return;
         }
         this._set = new TweakSet(settings, {
-            'tweak-macos-topbar': topBarLookTweak(),
+            'tweak-macos-topbar': topBarLookTweak(onSolidChanged),
         });
     }
 

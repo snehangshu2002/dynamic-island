@@ -156,5 +156,125 @@
       <default>true</default>
       <summary>Transparent top bar on desktop, frosted dark glass when maximized, borderless macOS status icons</summary>
     </key>
+    <key name="mascot-enabled" type="b">
+      <default>true</default>
+      <summary>Show the mascot bot in the idle island</summary>
+    </key>
+    <key name="mascot-shape" type="s">
+      <choices>
+        <choice value="circle"/>
+        <choice value="cloud"/>
+        <choice value="teardrop"/>
+        <choice value="triangle"/>
+        <choice value="cube"/>
+        <choice value="squircle"/>
+        <choice value="spark"/>
+        <choice value="pixel"/>
+      </choices>
+      <default>'pixel'</default>
+      <summary>Mascot bot body shape</summary>
+    </key>
+    <key name="mascot-color" type="s">
+      <choices>
+        <choice value="teal"/>
+        <choice value="blue"/>
+        <choice value="purple"/>
+        <choice value="orange"/>
+        <choice value="pink"/>
+        <choice value="black"/>
+        <choice value="brown"/>
+        <choice value="clay"/>
+      </choices>
+      <default>'orange'</default>
+      <summary>Mascot bot colour</summary>
+    </key>
+    <key name="mascot-layout" type="s">
+      <choices>
+        <choice value="with-date"/>
+        <choice value="with-stats"/>
+        <choice value="clean"/>
+      </choices>
+      <default>'with-date'</default>
+      <summary>Idle island layout: date and time, time with CPU and RAM, or time only</summary>
+    </key>
+    <key name="enable-ai-chat" type="b">
+      <default>true</default>
+      <summary>AI chat tab, mascot click and keyboard shortcut</summary>
+    </key>
+    <key name="ai-backend" type="s">
+      <choices>
+        <choice value="cli"/>
+        <choice value="web"/>
+        <choice value="api"/>
+      </choices>
+      <default>'web'</default>
+      <summary>How AI chat answers: local gemini/ollama command, web popup, or API key</summary>
+    </key>
+    <key name="ai-web-service" type="s">
+      <choices>
+        <choice value="gemini"/>
+        <choice value="chatgpt"/>
+      </choices>
+      <default>'gemini'</default>
+      <summary>Site the web popup opens first</summary>
+    </key>
+    <key name="ai-ollama-model" type="s">
+      <default>'llama3.2'</default>
+      <summary>Ollama model used by the CLI backend when the gemini command is not installed</summary>
+    </key>
+    <key name="ai-gemini-api-key" type="s">
+      <default>''</default>
+      <summary>Optional Gemini API key for the API backend (stored in dconf as plain text)</summary>
+    </key>
+    <key name="ai-openai-api-key" type="s">
+      <default>''</default>
+      <summary>Optional OpenAI API key for the API backend (stored in dconf as plain text)</summary>
+    </key>
+    <key name="ai-gemini-model" type="s">
+      <default>'gemini-2.5-flash'</default>
+      <summary>Gemini model for the API backend</summary>
+    </key>
+    <key name="ai-openai-model" type="s">
+      <default>'gpt-4o-mini'</default>
+      <summary>OpenAI model for the API backend</summary>
+    </key>
+    <key name="ai-shortcut" type="as">
+      <default><![CDATA[['<Super>i']]]></default>
+      <summary>Keyboard shortcut that toggles AI chat</summary>
+    </key>
+    <key name="enable-clipboard-history" type="b">
+      <default>false</default>
+      <summary>Keep the last 15 copied text snippets in memory and list them in the dashboard</summary>
+    </key>
+    <key name="enable-notes" type="b">
+      <default>false</default>
+      <summary>Scratchpad tab in the dashboard, saved to the user data folder</summary>
+    </key>
+    <key name="enable-weather" type="b">
+      <default>false</default>
+      <summary>Fetch current weather from Open-Meteo (network) and show it in the Calendar tab</summary>
+    </key>
+    <key name="weather-location" type="s">
+      <default>''</default>
+      <summary>City or place name for the weather</summary>
+    </key>
+    <key name="weather-units" type="s">
+      <choices>
+        <choice value="celsius"/>
+        <choice value="fahrenheit"/>
+      </choices>
+      <default>'celsius'</default>
+      <summary>Temperature unit for the weather</summary>
+    </key>
+    <key name="dashboard-width" type="i">
+      <range min="440" max="900"/>
+      <default>560</default>
+      <summary>Width of the opened dashboard, in pixels</summary>
+    </key>
+    <key name="dashboard-height" type="i">
+      <range min="260" max="600"/>
+      <default>330</default>
+      <summary>Height of the opened dashboard, in pixels</summary>
+    </key>
   </schema>
 </schemalist>

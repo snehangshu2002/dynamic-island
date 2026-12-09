@@ -6,7 +6,7 @@ const COPIED_LINGER_MS = 1200;
 
 // One-time code from the phone: tap the code to copy it. The clipboard is cleared after
 // `clearAfterSec()` seconds, but only if it still holds this code. Never logs the code.
-// actions: {dismiss(), clearAfterSec()}
+// actions: {dismiss(), clearAfterSec(), onCopied(code)}
 export class OtpView {
     constructor(actions) {
         this.autoExpand = true;
@@ -73,6 +73,7 @@ export class OtpView {
         this._clipboard.set_text(St.ClipboardType.CLIPBOARD, this._code);
         this._copiedCode = this._code;
         this._setCopied(true);
+        this._actions.onCopied?.(this._code);
 
         // A new copy restarts the clear countdown.
         this._removeClear();

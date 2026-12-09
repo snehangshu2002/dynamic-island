@@ -1,8 +1,10 @@
+import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const EAR_SIZE = 14;
+const FADE_MS = 250;
 
 /**
  * Draws two 14x14 concave black corners flanking the island in macOS notch mode,
@@ -12,6 +14,7 @@ export class NotchEars {
     constructor(island) {
         this._island = island;
         this._enabled = false;
+        this._barSolid = false;
         this._signals = [];
 
         this._left = this._createEar(true);
@@ -69,20 +72,56 @@ export class NotchEars {
         this.sync();
     }
 
+    setBarSolid(solid) {
+        const next = Boolean(solid);
+        if (this._barSolid === next || !this._island)
+            return;
+        const wasShown = this._left.visible;
+        this._barSolid = next;
+        this.sync();
+        // Coming back from a solid bar: start from transparent so they fade in, not pop.
+        if (!next && !wasShown) {
+            this._left.opacity = 0;
+            this._right.opacity = 0;
+        }
+        const target = next ? 0 : this._island.opacity;
+        for (const ear of [this._left, this._right]) {
+            if (!ear.visible)
+                continue;
+            ear.remove_transition('opacity');
+            ear.ease({
+                opacity: target,
+                duration: FADE_MS,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                onStopped: () => {
+                    if (this._barSolid && this._left)
+                        ear.visible = false;
+                },
+            });
+        }
+    }
+
     sync() {
         if (!this._island)
             return;
         const {x, y, width, opacity, visible, translation_y: ty} = this._island;
         const show = this._enabled && visible && opacity > 0;
-        this._left.visible = show;
-        this._right.visible = show;
-        if (!show)
-            return;
         const earY = y + ty;
-        this._left.set_position(x - EAR_SIZE, earY);
-        this._right.set_position(x + width, earY);
-        this._left.opacity = opacity;
-        this._right.opacity = opacity;
+        for (const [ear, ex] of [[this._left, x - EAR_SIZE], [this._right, x + width]]) {
+            const fading = Boolean(ear.get_transition('opacity'));
+            if (!show || (this._barSolid && !fading)) {
+                ear.remove_transition('opacity');
+                ear.visible = false;
+                continue;
+            }
+            if (!ear.visible) {
+                ear.visible = true;
+                ear.opacity = this._barSolid ? 0 : opacity;
+            } else if (!fading) {
+                ear.opacity = opacity;
+            }
+            ear.set_position(ex, earY);
+        }
     }
 
     destroy() {

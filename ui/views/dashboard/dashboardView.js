@@ -7,29 +7,36 @@ import {SystemTab} from './systemTab.js';
 import {NotificationsTab} from './notificationsTab.js';
 import {TimerTab} from './timerTab.js';
 import {ShelfView} from '../shelfView.js';
-import {makeGlyph} from './graph.js';
-import {formatPercent, NO_VALUE} from './format.js';
+import {AiTab} from './aiTab.js';
+import {ClipboardTab} from './clipboardTab.js';
+import {NotesTab} from './notesTab.js';
+import {CompactPill} from './compactPill.js';
 import {label} from './widgets.js';
 
-const TABS = ['calendar', 'system', 'notifications', 'timer', 'shelf'];
+const TABS = ['calendar', 'system', 'notifications', 'timer', 'shelf', 'ai', 'clipboard', 'notes'];
 const TAB_TITLES = {
     calendar: 'Calendar',
     system: 'System',
     notifications: 'Notifications',
     timer: 'Timer',
     shelf: 'Shelf',
+    ai: 'AI',
+    clipboard: 'Clipboard',
+    notes: 'Notes',
 };
+// Opt-in tabs start hidden until the owner enables them.
+const OPTIONAL_TABS = new Set(['shelf', 'ai', 'clipboard', 'notes']);
 
-// Idle pill (time, CPU, RAM) and the tabbed dashboard it opens into. Talks only to the
-// `actions` callbacks, never to D-Bus or the filesystem.
-// actions: {setDetail(on), activate(id), dismiss(id), clearAll(), setDnd(on)}
+// Idle pill (mascot, time, CPU, RAM) and the tabbed dashboard it opens into. Talks only to
+// the `actions` callbacks, never to D-Bus or the filesystem.
+// actions: {setDetail(on), activate(id), dismiss(id), clearAll(), setDnd(on), openAi(),
+//   askAi(prompt, backend), openAiWeb(service), setAiBackend(id), copyText(text),
+//   copyClip(id), removeClip(id), clearClips(), setNotes(text), timer actions...}
 export class DashboardView {
     constructor(actions) {
         this.autoExpand = false;
         // Opened dashboards close by clicking outside the island, not on their background.
         this.stayOpenOnClick = true;
-        // Wide enough for "12:59 PM" plus two readouts at 100 %; checked against the real font.
-        this.compactSize = [200, 32];
         this.expandedSize = [560, 330];
 
         this._actions = actions;
@@ -46,22 +53,22 @@ export class DashboardView {
     }
 
     _buildCompact() {
-        this.compactActor = new St.BoxLayout({style_class: 'di-dash-compact', x_expand: true});
-        this._time = label('', 'di-dash-compact-time', {x_expand: true});
-        this._cpuText = label(NO_VALUE, 'di-dash-compact-value');
-        this._ramText = label(NO_VALUE, 'di-dash-compact-value');
-        this.compactActor.add_child(this._time);
-        this.compactActor.add_child(this._stat('cpu', this._cpuText));
-        this.compactActor.add_child(this._stat('ram', this._ramText));
+        this._compact = new CompactPill({onMascotClick: () => this._actions.openAi?.()});
+        this.compactActor = this._compact.actor;
+        this.compactSize = this._compact.size;
     }
 
-    _stat(kind, text) {
-        const box = new St.BoxLayout({style_class: 'di-dash-compact-stat', y_align: Clutter.ActorAlign.CENTER});
-        const glyph = makeGlyph(kind);
-        glyph.y_align = Clutter.ActorAlign.CENTER;
-        box.add_child(glyph);
-        box.add_child(text);
-        return box;
+    get mascot() {
+        return this._compact.mascot;
+    }
+
+    // Returns true when the compact size changed, so the owner can relayout the island.
+    configureMascot(cfg) {
+        this._compact.configure(cfg);
+        const [w, h] = this._compact.size;
+        const changed = w !== this.compactSize[0] || h !== this.compactSize[1];
+        this.compactSize = [w, h];
+        return changed;
     }
 
     _buildExpanded() {
@@ -89,13 +96,21 @@ export class DashboardView {
         this._notifications = new NotificationsTab(this._actions);
         this._timer = new TimerTab(this._actions);
         this._shelf = new ShelfView({onCountChanged: c => this._syncShelfBadge(c)});
+        this._ai = new AiTab(this._actions);
+        this._clipboard = new ClipboardTab(this._actions);
+        this._notes = new NotesTab(this._actions);
         this._tabs = {
             calendar: this._calendar,
             system: this._system,
             notifications: this._notifications,
             timer: this._timer,
             shelf: this._shelf,
+            ai: this._ai,
+            clipboard: this._clipboard,
+            notes: this._notes,
         };
+        for (const id of OPTIONAL_TABS)
+            this._tabButtons[id].visible = false;
         this._body = new St.Widget({
             style_class: 'di-dash-body',
             layout_manager: new Clutter.BinLayout(),
@@ -139,18 +154,63 @@ export class DashboardView {
         return this._shelf;
     }
 
+    get tab() {
+        return this._tab;
+    }
+
     openTab(id) {
         if (TABS.includes(id) && this._tabButtons[id]?.visible)
             this._showTab(id);
     }
 
-    setShelfEnabled(enabled) {
-        const btn = this._tabButtons?.shelf;
+    // Returns true when the size changed, so the owner can relayout the island.
+    setExpandedSize(width, height) {
+        const changed = width !== this.expandedSize[0] || height !== this.expandedSize[1];
+        this.expandedSize = [width, height];
+        // A narrow dashboard packs the tab strip tighter so every tab still fits.
+        if (width < 560)
+            this._tabBar.add_style_class_name('di-dash-tabs-tight');
+        else
+            this._tabBar.remove_style_class_name('di-dash-tabs-tight');
+        return changed;
+    }
+
+    // Called after the island takes its grab (which moves key focus to the island).
+    focusInput() {
+        this._tabs[this._tab].focus?.();
+    }
+
+    setTabEnabled(id, enabled) {
+        const btn = this._tabButtons?.[id];
         if (!btn)
             return;
         btn.visible = Boolean(enabled);
-        if (!enabled && this._tab === 'shelf')
+        if (!enabled && this._tab === id)
             this._showTab('calendar');
+    }
+
+    setShelfEnabled(enabled) {
+        this.setTabEnabled('shelf', enabled);
+    }
+
+    setWeather(data) {
+        this._calendar.setWeather(data);
+    }
+
+    setClipboard(items) {
+        this._clipboard.update(items);
+    }
+
+    setNotes(text) {
+        this._notes.setText(text);
+    }
+
+    setAiBackend(id, hint) {
+        this._ai.setBackend(id, hint);
+    }
+
+    setAiReply(error, text) {
+        this._ai.setReply(error, text);
     }
 
     setTimerState(data) {
@@ -168,9 +228,10 @@ export class DashboardView {
             step = Math.sign(event.get_scroll_delta()[1]);
         if (step === 0)
             return Clutter.EVENT_PROPAGATE;
-        const index = TABS.indexOf(this._tab) + step;
-        if (index >= 0 && index < TABS.length)
-            this._showTab(TABS[index]);
+        const shown = TABS.filter(id => this._tabButtons[id].visible);
+        const index = shown.indexOf(this._tab) + step;
+        if (index >= 0 && index < shown.length)
+            this._showTab(shown[index]);
         return Clutter.EVENT_STOP;
     }
 
@@ -183,6 +244,10 @@ export class DashboardView {
             else
                 this._tabButtons[tab].remove_style_class_name('di-dash-tab-active');
         }
+        // Typing tabs take the keyboard straight away (only possible while the island holds
+        // its grab, i.e. when it was opened by click or shortcut).
+        if (this._expanded)
+            this._tabs[id].focus?.();
         this._syncDetail();
     }
 
@@ -198,10 +263,8 @@ export class DashboardView {
     update(data) {
         if (this._destroyed)
             return;
-        this._time.text = data.time ?? '';
         const sys = data.sysmon;
-        this._cpuText.text = formatPercent(sys?.cpu?.percent);
-        this._ramText.text = formatPercent(sys?.mem?.percent);
+        this._compact.update(data.time, sys, data.shortDate);
 
         const nowSec = data.now ? data.now.to_unix() : Math.floor(Date.now() / 1000);
         this._calendar.update(data);
@@ -214,9 +277,12 @@ export class DashboardView {
     }
 
     setExpanded(expanded) {
+        const opening = expanded && !this._expanded;
         this._expanded = expanded;
         if (!expanded)
             this._calendar.reset();
+        if (opening)
+            this._tabs[this._tab].focus?.();
         this._syncDetail();
     }
 
@@ -235,6 +301,6 @@ export class DashboardView {
         this._shelf?.destroy();
         this._shelf = null;
         this.actor.destroy();
-        this.compactActor.destroy();
+        this._compact.destroy();
     }
 }
