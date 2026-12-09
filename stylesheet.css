@@ -236,3 +236,414 @@
 .di-alert-warn .di-alert-icon {
     color: #ff9f0a;
 }
+
+/* Dashboard (idle pill and tabbed panel). Accent #4da3ff; keep in step with ui/views/dashboard/graph.js. */
+.di-dash-compact {
+    spacing: 10px;
+    font-feature-settings: "tnum";
+}
+
+.di-dash-compact-time {
+    font-weight: bold;
+}
+
+.di-dash-compact-stat {
+    spacing: 4px;
+}
+
+.di-dash-compact-value {
+    font-size: 0.9em;
+    color: rgba(255, 255, 255, 0.85);
+    min-width: 2.4em;
+    text-align: right;
+}
+
+.di-dash {
+    padding: 10px 0 12px 0;
+    spacing: 10px;
+    font-feature-settings: "tnum";
+}
+
+.di-dash-tabs {
+    spacing: 4px;
+    padding: 3px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.di-dash-tab {
+    padding: 3px 14px;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.92em;
+}
+
+.di-dash-tab:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.di-dash-tab-active,
+.di-dash-tab-active:hover {
+    color: #000;
+    font-weight: bold;
+    background-color: #fff;
+}
+
+.di-dash-tab-box {
+    spacing: 6px;
+}
+
+.di-dash-badge {
+    font-size: 0.78em;
+    font-weight: bold;
+    min-width: 1.1em;
+    padding: 0 5px;
+    border-radius: 999px;
+    text-align: center;
+    color: #fff;
+    background-color: #ff453a;
+}
+
+.di-dash-body {
+    padding: 0 4px;
+}
+
+.di-dash-tray-row {
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.di-dash-tray {
+    spacing: 8px;
+}
+
+.di-dash-dim {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.88em;
+}
+
+.di-dash-button {
+    padding: 3px 12px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.88em;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.di-dash-button:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Calendar */
+.di-dash-calendar {
+    spacing: 14px;
+}
+
+.di-dash-cal-side {
+    padding: 4px 0 0 6px;
+    spacing: 4px;
+}
+
+.di-dash-clock {
+    font-size: 2.6em;
+    font-weight: bold;
+}
+
+.di-dash-date {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.di-dash-today {
+    margin-top: 10px;
+}
+
+.di-dash-today-idle {
+    color: rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.di-dash-month {
+    spacing: 1px;
+}
+
+.di-dash-month-nav {
+    spacing: 4px;
+    padding-bottom: 4px;
+}
+
+.di-dash-month-title {
+    font-weight: bold;
+    min-width: 9em;
+    text-align: center;
+}
+
+.di-dash-nav {
+    color: rgba(255, 255, 255, 0.75);
+    padding: 3px 8px;
+    border-radius: 999px;
+}
+
+.di-dash-nav:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.di-dash-week {
+    spacing: 2px;
+}
+
+.di-dash-weekday,
+.di-dash-day {
+    width: 28px;
+    height: 24px;
+    border-radius: 999px;
+    text-align: center;
+    font-size: 0.92em;
+}
+
+.di-dash-weekday {
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 0.8em;
+    font-weight: bold;
+    height: 20px;
+}
+
+.di-dash-day-other {
+    color: rgba(255, 255, 255, 0.28);
+}
+
+.di-dash-day-today {
+    color: #fff;
+    font-weight: bold;
+    background-color: #4da3ff;
+}
+
+/* System */
+.di-dash-system {
+    spacing: 18px;
+}
+
+.di-dash-column {
+    spacing: 6px;
+}
+
+/* A fixed left column keeps the layout steady however long a process name is. */
+.di-dash-column-left {
+    width: 236px;
+}
+
+.di-dash-head {
+    spacing: 8px;
+}
+
+.di-dash-value {
+    font-weight: bold;
+}
+
+.di-dash-value-big {
+    font-size: 1.15em;
+}
+
+.di-dash-net-down {
+    color: #4da3ff;
+}
+
+.di-dash-net-up {
+    color: #30d158;
+}
+
+.di-dash-graph {
+    border-radius: 6px;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.di-dash-meter {
+    spacing: 8px;
+}
+
+.di-dash-meter-name {
+    min-width: 2.6em;
+    font-size: 0.88em;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.di-dash-meter-value {
+    min-width: 8.2em;
+    text-align: right;
+    font-size: 0.85em;
+}
+
+.di-dash-bar {
+    height: 6px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.di-dash-bar-fill {
+    border-radius: 3px;
+    background-color: #4da3ff;
+}
+
+.di-dash-bar-warn {
+    background-color: #ff9f0a;
+}
+
+.di-dash-bar-crit {
+    background-color: #ff453a;
+}
+
+.di-dash-info {
+    spacing: 8px;
+}
+
+.di-dash-procs {
+    spacing: 1px;
+    padding-top: 4px;
+}
+
+.di-dash-proc-row {
+    spacing: 8px;
+    font-size: 0.85em;
+}
+
+.di-dash-proc-head {
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 0.9em;
+}
+
+.di-dash-proc-name {
+    color: #fff;
+}
+
+.di-dash-proc-cpu {
+    min-width: 3.6em;
+    text-align: right;
+}
+
+.di-dash-proc-mem {
+    min-width: 5em;
+    text-align: right;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* Notifications */
+.di-dash-notifs {
+    spacing: 6px;
+}
+
+.di-dash-notif-head {
+    spacing: 8px;
+    padding: 0 2px;
+}
+
+.di-dash-dnd {
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.di-dash-dnd:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.di-dash-dnd-box {
+    spacing: 8px;
+}
+
+.di-dash-dnd-label {
+    font-size: 0.88em;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.di-dash-switch {
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    padding: 2px;
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.di-dash-switch:checked {
+    background-color: #4da3ff;
+}
+
+.di-dash-switch-knob {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background-color: #fff;
+}
+
+.di-dash-notif-list {
+    spacing: 4px;
+    padding-right: 6px;
+}
+
+.di-dash-notif {
+    spacing: 2px;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.di-dash-notif-main {
+    border-radius: 14px;
+    text-align: left;
+}
+
+.di-dash-notif-main:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.di-dash-notif-content {
+    spacing: 10px;
+    padding: 8px 4px 8px 10px;
+}
+
+.di-dash-notif-icon {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.di-dash-notif-text {
+    spacing: 1px;
+}
+
+.di-dash-notif-app {
+    font-size: 0.8em;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-dash-notif-title {
+    font-weight: bold;
+}
+
+.di-dash-notif-body {
+    font-size: 0.88em;
+    color: rgba(255, 255, 255, 0.75);
+    max-height: 2.7em;
+}
+
+.di-dash-notif-close {
+    margin: 8px 8px 0 0;
+    padding: 4px;
+    height: 12px;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-dash-notif-close:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.di-dash-empty {
+    spacing: 8px;
+    padding-top: 40px;
+}
+
+.di-dash-empty-icon {
+    color: rgba(255, 255, 255, 0.3);
+}
+
+.di-dash-empty-text {
+    color: rgba(255, 255, 255, 0.5);
+}
