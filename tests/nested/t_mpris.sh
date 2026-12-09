@@ -18,3 +18,6 @@ echo "-- disable/enable keeps working"; gnome-extensions disable $U; sleep 0.5; 
 gnome-extensions enable $U; wait_active; sleep 1.5; ev "$cur"
 echo "-- kill beta then alpha"; kill $B; sleep 1; ev "$cur"; kill $A; sleep 1; ev "$cur"
 ev "$X JSON.stringify([e._island.expanded, e._mpris.players.length])"
+echo "-- playerctld is ignored (it only mirrors real players): expect none, 0"
+python3 "$HERE/fake_mpris.py" playerctld "Mirror" Playing > $T/pctl.log 2>&1 & P=$!
+sleep 1.5; ev "$cur"; ev "$X String(e._mpris.players.length)"; kill $P

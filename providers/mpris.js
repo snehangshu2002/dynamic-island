@@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
 import {Priority} from '../core/activityQueue.js';
 
 const MPRIS_PREFIX = 'org.mpris.MediaPlayer2.';
+const PLAYERCTLD = `${MPRIS_PREFIX}playerctld`;
 const MPRIS_PATH = '/org/mpris/MediaPlayer2';
 const PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
 const ROOT_IFACE = 'org.mpris.MediaPlayer2';
@@ -52,7 +53,9 @@ export class MprisProvider {
     }
 
     _addPlayer(busName) {
-        if (this._players.has(busName))
+        // playerctld only mirrors whichever real player is active: showing it would list that
+        // player twice, and with no player behind it the island would hold an empty media pill.
+        if (this._players.has(busName) || busName === PLAYERCTLD)
             return;
         const entry = {proxy: null, identity: null, lastPlayed: 0, signalId: 0};
         this._players.set(busName, entry);
