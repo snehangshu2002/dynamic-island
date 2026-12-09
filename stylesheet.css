@@ -14,7 +14,7 @@
 /* Collapsed notch: no edge and no shadow, so it melts into a black top bar (and the ears
    carry it into the screen edge over the wallpaper) with no divider lines at its sides. */
 .di-island:notch {
-    border-radius: 0 0 18px 18px;
+    border-radius: 0 0 12px 12px;
     border: none;
     box-shadow: none;
 }

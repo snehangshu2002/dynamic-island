@@ -4,11 +4,17 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const EAR_SIZE = 14;
+const MIN_EAR_SIZE = 4;
 const FADE_MS = 250;
 
 /**
- * Draws two 14x14 concave black corners flanking the island in macOS notch mode,
+ * Draws two concave black corners (up to 14x14) flanking the island in macOS notch mode,
  * blending the island seamlessly into the top edge of the monitor.
+ *
+ * An ear's lower tip must land on the straight part of the island's side. Below that the
+ * island's bottom corner already curves inward, and a tip landing there leaves a sharp step
+ * (a 26px top bar with an 18px corner has only 8px of straight side). So an ear is never
+ * taller than the island's height minus its bottom radius.
  */
 export class NotchEars {
     constructor(island) {
@@ -20,8 +26,10 @@ export class NotchEars {
         this._left = this._createEar(true);
         this._right = this._createEar(false);
 
-        for (const prop of ['x', 'y', 'width', 'opacity', 'visible', 'translation-y'])
+        for (const prop of ['x', 'y', 'width', 'height', 'opacity', 'visible', 'translation-y'])
             this._track(island, `notify::${prop}`, () => this.sync());
+        // The corner radius comes from CSS (:notch / :expanded), so restyling resizes the ears.
+        this._track(island, 'style-changed', () => this.sync());
     }
 
     _createEar(isLeft) {
@@ -43,7 +51,7 @@ export class NotchEars {
     _drawEar(area, isLeft) {
         const cr = area.get_context();
         try {
-            const s = EAR_SIZE;
+            const s = area.width;
             cr.moveTo(0, 0);
             cr.lineTo(s, 0);
             if (isLeft) {
@@ -104,10 +112,11 @@ export class NotchEars {
     sync() {
         if (!this._island)
             return;
-        const {x, y, width, opacity, visible, translation_y: ty} = this._island;
-        const show = this._enabled && visible && opacity > 0;
+        const {x, y, width, height, opacity, visible, translation_y: ty} = this._island;
+        const size = this._earSize(height);
+        const show = this._enabled && visible && opacity > 0 && size >= MIN_EAR_SIZE;
         const earY = y + ty;
-        for (const [ear, ex] of [[this._left, x - EAR_SIZE], [this._right, x + width]]) {
+        for (const [ear, ex] of [[this._left, x - size], [this._right, x + width]]) {
             const fading = Boolean(ear.get_transition('opacity'));
             if (!show || (this._barSolid && !fading)) {
                 ear.remove_transition('opacity');
@@ -120,8 +129,22 @@ export class NotchEars {
             } else if (!fading) {
                 ear.opacity = opacity;
             }
+            if (ear.width !== size) {
+                ear.set_size(size, size);
+                ear.queue_repaint();
+            }
             ear.set_position(ex, earY);
         }
+    }
+
+    _earSize(height) {
+        let radius = 0;
+        try {
+            radius = this._island.get_theme_node().get_border_radius(St.Corner.BOTTOMLEFT);
+        } catch {
+            // Not styled yet (off stage): fall back to the full size.
+        }
+        return Math.max(0, Math.min(EAR_SIZE, Math.floor(height - radius)));
     }
 
     destroy() {
