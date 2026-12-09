@@ -1,71 +1,23 @@
 import Clutter from 'gi://Clutter';
-import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
-import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 
+import {extractUris} from '../../core/uris.js';
+import {ShelfItem} from './shelfItem.js';
+
+export {extractUris};
+
 const MAX_ITEMS = 20;
-const FALLBACK_ICON = 'text-x-generic-symbolic';
-
-function normalizeUri(raw) {
-    if (typeof raw !== 'string')
-        return null;
-    const trimmed = raw.trim();
-    if (!trimmed || trimmed.startsWith('#'))
-        return null;
-    if (trimmed.startsWith('/'))
-        return Gio.File.new_for_path(trimmed).get_uri();
-    return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed) ? trimmed : null;
-}
-
-function splitUriLines(text) {
-    return typeof text === 'string' ? text.split(/\r?\n/).map(normalizeUri).filter(Boolean) : [];
-}
-
-/** Extracts normalized URIs from GNOME Shell / GTK / plain DND payloads. */
-export function extractUris(source, depth = 0) {
-    if (!source || depth > 2)
-        return [];
-    if (typeof source === 'string')
-        return splitUriLines(source);
-    if (Array.isArray(source))
-        return source.flatMap(s => extractUris(s, depth + 1));
-    if (typeof source.get_uris === 'function') {
-        try { return extractUris(source.get_uris(), depth + 1); } catch { return []; }
-    }
-    if (source.uris !== undefined)
-        return extractUris(source.uris, depth + 1);
-    if (typeof source.uri === 'string')
-        return extractUris(source.uri, depth + 1);
-    if (typeof source.file?.get_uri === 'function')
-        return extractUris(source.file.get_uri(), depth + 1);
-    if (typeof source.get_text === 'function') {
-        try { return splitUriLines(source.get_text()); } catch { return []; }
-    }
-    if (typeof source.get_data === 'function') {
-        try {
-            const data = source.get_data();
-            return splitUriLines(typeof data === 'string' ? data : new TextDecoder().decode(data));
-        } catch { return []; }
-    }
-    return source._dragActor ? extractUris(source._dragActor, depth + 1) : [];
-}
-
-function fallbackName(uri) {
-    try {
-        const base = Gio.File.new_for_uri(uri).get_basename();
-        if (base)
-            return base;
-    } catch {}
-    const part = uri.split('/').pop() || uri;
-    return GLib.uri_unescape_string(part, null) || part;
-}
 
 /**
  * Temporary in-memory File Drop Shelf view (for Dashboard's Shelf tab or standalone).
- * Never copies/modifies files and never talks to D-Bus.
+ * Never copies/modifies files and never talks to D-Bus: everything outside this actor
+ * (clipboard, the drop helper, GSConnect) is reached through `actions` callbacks.
+ *
+ * actions (all optional):
+ *   onCountChanged(count), onItemsChanged(uris)
+ *   paste(cb(uris)), pick(), toggleDropMode(), copy(uris), sendToPhone(uris)
  */
 export class ShelfView {
     constructor(actions = {}) {
@@ -88,7 +40,16 @@ export class ShelfView {
 
         this._buildHeader();
         this._buildBody();
+        this._buildActionBar();
+        this.setDropModeActive(false);
+        this.setPhoneAvailable(false);
         this._syncState();
+    }
+
+    // Callbacks are wired after construction because the dashboard owns this view.
+    setActions(actions) {
+        this._actions = {...this._actions, ...actions};
+        this._syncActionBar();
     }
 
     get items() {
@@ -99,13 +60,37 @@ export class ShelfView {
         return this._items.size;
     }
 
+    _pill(label, iconName, onClick, extraClass = '') {
+        const box = new St.BoxLayout({style_class: 'di-shelf-pill-content'});
+        if (iconName)
+            box.add_child(new St.Icon({icon_name: iconName, icon_size: 12, y_align: Clutter.ActorAlign.CENTER}));
+        const text = new St.Label({text: label, y_align: Clutter.ActorAlign.CENTER});
+        box.add_child(text);
+        const btn = new St.Button({
+            style_class: `di-shelf-pill ${extraClass}`.trim(),
+            y_align: Clutter.ActorAlign.CENTER,
+            accessible_name: label,
+            child: box,
+        });
+        btn._diLabel = text;
+        btn.connect('clicked', onClick);
+        return btn;
+    }
+
     _buildHeader() {
         const header = new St.BoxLayout({style_class: 'di-shelf-head', x_expand: true});
         this._title = new St.Label({style_class: 'di-shelf-title', text: 'Drop Shelf', y_align: Clutter.ActorAlign.CENTER});
+        this._pasteBtn = this._pill('Paste', 'edit-paste-symbolic', () => this._paste());
+        this._pickBtn = this._pill('', 'list-add-symbolic', () => this._actions?.pick?.(), 'di-shelf-pill-icon');
+        this._dropModeBtn = this._pill('Drop / Drag Mode', 'object-flip-vertical-symbolic',
+            () => this._actions?.toggleDropMode?.());
         this._clearBtn = new St.Button({style_class: 'di-shelf-clear', label: 'Clear All', y_align: Clutter.ActorAlign.CENTER});
         this._clearBtn.connect('clicked', () => this.clear());
         header.add_child(this._title);
         header.add_child(new St.Widget({x_expand: true}));
+        header.add_child(this._pasteBtn);
+        header.add_child(this._pickBtn);
+        header.add_child(this._dropModeBtn);
         header.add_child(this._clearBtn);
         this.actor.add_child(header);
     }
@@ -124,11 +109,12 @@ export class ShelfView {
             icon_size: 28,
             x_align: Clutter.ActorAlign.CENTER,
         }));
-        this._empty.add_child(new St.Label({
+        this._emptyText = new St.Label({
             style_class: 'di-shelf-empty-text',
-            text: 'Drop files here to hold them temporarily',
+            text: 'Use Drop / Drag Mode to drop files from other apps, or Paste',
             x_align: Clutter.ActorAlign.CENTER,
-        }));
+        });
+        this._empty.add_child(this._emptyText);
 
         this._scroll = new St.ScrollView({
             style_class: 'di-shelf-scroll',
@@ -145,6 +131,52 @@ export class ShelfView {
         this.actor.add_child(this._scroll);
     }
 
+    _buildActionBar() {
+        this._actionBar = new St.BoxLayout({style_class: 'di-shelf-actions', x_expand: true});
+        this._copyAllBtn = this._pill('Copy All', 'edit-copy-symbolic', () => this._actions?.copy?.(this.items));
+        this._phoneBtn = this._pill('Send to Phone', 'phone-symbolic', () => this._actions?.sendToPhone?.(this.items));
+        this._actionBar.add_child(this._copyAllBtn);
+        this._actionBar.add_child(this._phoneBtn);
+        this.actor.add_child(this._actionBar);
+    }
+
+    _paste() {
+        this._actions?.paste?.(uris => {
+            if (!this._destroyed)
+                this.addUris(uris);
+        });
+    }
+
+    setDropModeActive(active) {
+        if (this._destroyed)
+            return;
+        this._dropModeActive = active;
+        this._dropModeBtn._diLabel.text = active ? 'Close Drop Mode' : 'Drop / Drag Mode';
+        if (active)
+            this._dropModeBtn.add_style_class_name('di-shelf-pill-active');
+        else
+            this._dropModeBtn.remove_style_class_name('di-shelf-pill-active');
+    }
+
+    setPhoneAvailable(available) {
+        if (this._destroyed)
+            return;
+        this._phoneAvailable = available;
+        this._syncActionBar();
+    }
+
+    _syncActionBar() {
+        const any = this._items.size > 0;
+        this._actionBar.visible = any;
+        this._copyAllBtn.visible = Boolean(this._actions?.copy);
+        // Hidden, not greyed: no GSConnect means the feature quietly isn't there.
+        this._phoneBtn.visible = this._phoneAvailable && Boolean(this._actions?.sendToPhone) &&
+            this.items.some(u => u.startsWith('file://'));
+        this._pasteBtn.visible = Boolean(this._actions?.paste);
+        this._pickBtn.visible = Boolean(this._actions?.pick);
+        this._dropModeBtn.visible = Boolean(this._actions?.toggleDropMode);
+    }
+
     addUris(uris) {
         if (this._destroyed)
             return 0;
@@ -154,100 +186,37 @@ export class ShelfView {
                 break;
             if (this._items.has(uri))
                 continue;
-            const entry = this._createItem(uri);
-            this._items.set(uri, entry);
-            this._list.add_child(entry.row);
-            this._queryFileInfo(uri, entry);
+            const item = new ShelfItem(uri, {
+                copy: u => this._actions?.copy?.([u]),
+                remove: u => this.remove(u),
+            });
+            this._items.set(uri, item);
+            this._list.add_child(item.row);
             added++;
         }
         if (added > 0)
-            this._syncState();
+            this._syncState(true);
         return added;
     }
 
-    _createItem(uri) {
-        const row = new St.BoxLayout({style_class: 'di-shelf-item', x_expand: true});
-        const main = new St.Button({style_class: 'di-shelf-item-main', x_expand: true});
-        const content = new St.BoxLayout({style_class: 'di-shelf-item-content', x_expand: true});
-        const icon = new St.Icon({style_class: 'di-shelf-item-icon', icon_name: FALLBACK_ICON, icon_size: 20, y_align: Clutter.ActorAlign.CENTER});
-        const label = new St.Label({style_class: 'di-shelf-item-name', text: fallbackName(uri), x_expand: true, y_align: Clutter.ActorAlign.CENTER});
-        label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        content.add_child(icon);
-        content.add_child(label);
-        main.set_child(content);
-        main.connect('clicked', () => {
-            try { Gio.AppInfo.launch_default_for_uri(uri, null); } catch (e) {
-                console.warn(`dynamic-island: open shelf item failed: ${e.message}`);
-            }
-        });
-
-        const iconBtn = (styleClass, iconName, onClick) => {
-            const btn = new St.Button({
-                style_class: styleClass,
-                y_align: Clutter.ActorAlign.CENTER,
-                child: new St.Icon({icon_name: iconName, icon_size: 14}),
-            });
-            btn.connect('clicked', onClick);
-            return btn;
-        };
-
-        const copyBtn = iconBtn('di-shelf-item-btn', 'edit-copy-symbolic', () => {
-            let text = uri;
-            try { text = Gio.File.new_for_uri(uri).get_path() ?? uri; } catch {}
-            St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text);
-        });
-        const removeBtn = iconBtn('di-shelf-item-close', 'window-close-symbolic', () => this.remove(uri));
-
-        row.add_child(main);
-        row.add_child(copyBtn);
-        row.add_child(removeBtn);
-        return {row, icon, label, cancellable: new Gio.Cancellable()};
-    }
-
-    _queryFileInfo(uri, entry) {
-        let file;
-        try { file = Gio.File.new_for_uri(uri); } catch { return; }
-        file.query_info_async('standard::icon,standard::display-name', Gio.FileQueryInfoFlags.NONE,
-            GLib.PRIORITY_DEFAULT, entry.cancellable, (f, res) => {
-                let info;
-                try {
-                    info = f.query_info_finish(res);
-                } catch (e) {
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        console.debug(`dynamic-island: shelf info failed: ${e.message}`);
-                    return;
-                }
-                if (this._destroyed || this._items.get(uri) !== entry)
-                    return;
-                const gicon = info.get_icon();
-                if (gicon)
-                    entry.icon.gicon = gicon;
-                const displayName = info.get_display_name();
-                if (displayName)
-                    entry.label.text = displayName;
-            });
-    }
-
     remove(uri) {
-        const entry = this._items.get(uri);
-        if (!entry)
+        const item = this._items.get(uri);
+        if (!item)
             return false;
-        entry.cancellable?.cancel();
-        entry.cancellable = null;
+        item.cancel();
         this._items.delete(uri);
-        entry.row.destroy();
-        this._syncState();
+        item.row.destroy();
+        this._syncState(true);
         return true;
     }
 
     clear() {
-        for (const entry of this._items.values()) {
-            entry.cancellable?.cancel();
-            entry.cancellable = null;
-        }
+        const had = this._items.size > 0;
+        for (const item of this._items.values())
+            item.cancel();
         this._items.clear();
         this._list.destroy_all_children();
-        this._syncState();
+        this._syncState(had);
     }
 
     handleDragOver(source, _actor, _x, _y, _time) {
@@ -271,7 +240,7 @@ export class ShelfView {
         return true;
     }
 
-    _syncState() {
+    _syncState(changed = false) {
         const count = this._items.size;
         const any = count > 0;
         this._empty.visible = !any;
@@ -279,16 +248,22 @@ export class ShelfView {
         this._clearBtn.reactive = any;
         this._clearBtn.opacity = any ? 255 : 90;
         this._title.text = any ? `Drop Shelf · ${count}` : 'Drop Shelf';
+        this._syncActionBar();
         this._actions?.onCountChanged?.(count);
+        if (changed)
+            this._actions?.onItemsChanged?.(this.items);
     }
 
     destroy() {
         if (this._destroyed)
             return;
+        // Don't announce the teardown clear to D-Bus listeners.
+        this._actions = null;
+        for (const item of this._items.values())
+            item.cancel();
+        this._items.clear();
         this._destroyed = true;
         this.actor._delegate = null;
-        this.clear();
-        this._actions = null;
         this.actor.destroy();
     }
 }

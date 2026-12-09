@@ -37,6 +37,7 @@ import {TopBarLookTweaks} from './tweaks/topBarLook.js';
 import {DesktopTweaks} from './tweaks/desktop.js';
 import {TrayTweaks} from './tweaks/tray.js';
 import {DashboardProvider} from './providers/dashboard.js';
+import {ShelfBridge} from './core/shelfBridge.js';
 
 const HOVER_LEAVE_MS = 250;
 const EDGE_HIDE_MS = 350;
@@ -136,6 +137,18 @@ export default class DynamicIslandExtension extends Extension {
             onNewNotification: item => this._onNewNotification(item),
         });
         this._privacy = new PrivacyProvider(state => this._onPrivacyChanged(state));
+        this._shelf = new ShelfBridge({
+            queue: this._queue,
+            settings: this._settings,
+            path: this.path,
+            getShelf: () => this._views?.dashboard?.shelf,
+            getIslandBottom: () => {
+                const [, y] = this._island?.get_transformed_position() ?? [0, null];
+                return y === null ? null : y + (this._island?.height ?? 0);
+            },
+            openShelf: () => this._settings?.get_boolean('enable-file-shelf') && this._openDashboard('shelf'),
+            closeIsland: () => this._userExpanded && this._close(),
+        });
         this._tweaks = [
             new TopBarTweaks(this._settings),
             new TopBarLookTweaks(this._settings),
@@ -598,6 +611,9 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     disable() {
+        // First: it kills the drop helper and unexports the Shelf object while the view lives.
+        this._shelf?.destroy();
+        this._shelf = null;
         this._dashboard?.destroy();
         this._dashboard = null;
         this._timer?.destroy();

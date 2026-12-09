@@ -1259,6 +1259,35 @@
     background-color: rgba(255, 255, 255, 0.16);
 }
 
+.di-shelf-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 11px;
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+.di-shelf-pill:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.di-shelf-pill-icon {
+    padding: 3px 6px;
+}
+
+.di-shelf-pill-active {
+    background-color: rgba(77, 163, 255, 0.35);
+}
+
+.di-shelf-pill-content {
+    spacing: 5px;
+}
+
+.di-shelf-actions {
+    spacing: 6px;
+    padding: 2px 2px 0;
+}
+
 /* Notification Banner Peek */
 .di-notif-banner {
     spacing: 4px;
