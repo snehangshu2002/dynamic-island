@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs a test body inside a throwaway nested GNOME Shell (46) session.
+# Runs a test body inside a throwaway headless GNOME Shell (46) session.
 # Config/data/cache dirs are temporary, so the real session's settings are never touched.
 # Usage: tests/nested/run.sh tests/nested/t_shell.sh
 set -u
@@ -14,7 +14,10 @@ export XDG_CONFIG_HOME=$T/config XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
 export BODY=$(realpath "$1") LOG=$T/shell.log T HERE UUID
 echo "TMP=$T"
 timeout "${DI_TIMEOUT:-150}" dbus-run-session -- bash -c '
-  gnome-shell --nested --wayland --wayland-display=di-nested-$$ >"$LOG" 2>&1 &
+  # Headless, not --nested: a nested shell is a window in the host session, and closing it
+  # crashed the host gnome-shell (Clutter destroy_all_children assertion) with window-effect
+  # extensions enabled. A headless shell never touches the host compositor.
+  gnome-shell --headless --virtual-monitor 1920x1080 --wayland --wayland-display=di-nested-$$ >"$LOG" 2>&1 &
   SP=$!
   for i in $(seq 60); do
     gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.freedesktop.DBus.Properties.Get org.gnome.Shell ShellVersion >/dev/null 2>&1 && break

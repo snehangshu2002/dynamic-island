@@ -47,9 +47,13 @@ Legend: `[x]` done and verified in nested session · `[ ]` not done · `[~]` blo
 All five MVP steps implemented and verified in a nested GNOME Shell 46 session (2026-12-09). Full run of all 12 `tests/nested/t_*.sh`: every test reached ACTIVE, no JS errors/warnings from the extension except the deliberate safeguard warning in `t_osd.sh`. Everything under "Needs manual check" is still unverified.
 
 ## How to test
-`tests/nested/run.sh tests/nested/<test>.sh` starts a throwaway nested shell with temporary
+`tests/nested/run.sh tests/nested/<test>.sh` starts a throwaway GNOME Shell with temporary
 XDG config/data/cache dirs (real settings untouched) and a scratch helper extension that turns on
 unsafe mode so tests can use `org.gnome.Shell.Eval`.
+It runs GNOME Shell headless (`--headless --virtual-monitor 1920x1080`), not `--nested`: on
+2026-12-09 closing nested test windows crashed the real desktop's gnome-shell four times
+(Clutter `destroy_all_children` assertion, with window-effect extensions enabled there).
+`tests/nested/try.sh` still opens a visible nested window for looking at the island by hand.
 
 ## Needs manual check
 Not verifiable from the automated nested session. Ticked items were confirmed by the user on their real GNOME 46 Wayland desktop; everything else is still unverified.
