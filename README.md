@@ -488,9 +488,6 @@ you used the voice agent, `~/.local/share/dynamic-island`.
 
 Notchbar is free software under the [GNU General Public License v2.0 or later](LICENSE).
 
-- The visual style (black pill, hairline edge, light sweep, album-colour glow) is inspired by
-  [rajsriv/dynamic-island-for-windows](https://github.com/rajsriv/dynamic-island-for-windows).
-  No code was taken from it.
 - The shell tweaks were written from scratch for this project.
 - Phone notifications come through [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect).
 - The voice agent uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp),
