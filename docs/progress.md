@@ -38,6 +38,11 @@ Legend: `[x]` done and verified in nested session · `[ ]` not done · `[~]` blo
 - [x] P8 Auto-hide when idle — `auto-hide-idle` (default off) fades the pill to opacity 0 when nothing is displayed; any activity brings it back
 - Verified with `t_polish.sh`: split media/task/OSD in all orders with 12 px gap and centring, grow 250 / shrink 320 / snappy 200 ms, nudge, hover open/close, pin/unpin/drop on idle, idle not reactive, auto-hide, real `Main.screenshotUI.open()` hides both pills, disable/enable leaves 0 actors and re-creates 2 (island + split). Regression: t_queue, t_shell, t_taskview, t_osdview, t_otpview, t_media
 
+## Polish — media
+- [x] P9 Track-change peek — `MediaView.autoExpand` is a getter: true for 5 s after a track/player change while playing with a title, then back to compact; calls `actions.relayout()` at start and end. No peek on enable (login/unlock with music playing) or within 3 s of the previous change (short-video feeds)
+- [x] P10 Album-art tint — `ui/views/artTint.js` reads local `file://` art asynchronously (cancellable `Gio` read + `GdkPixbuf` at 16×16), averages the coloured pixels (skips transparent, near-black, near-white, grey), boosts saturation a little, and sets it as an inline `rgba(…, 0.25)` background on the expanded media box. Web art or no art → no tint, nothing fetched. The tint clears as soon as the art changes; loads are cancelled on change and destroy. Known look: the box is inset 14 px by the island padding, so it reads as a tinted card inside the pill
+- Verified with `t_mediapolish.sh` (`fake_mpris.py` takes optional `FAKE_ART_DIR`): no peek on appear, peek + new tint on next track, peek over after 5 s, no-art clears tint, rapid change cancels, no peek while paused, no stale tint, disable during peek leaves 0 islands. Regression: t_media, t_mpris
+
 ## Status
 All five MVP steps implemented and verified in a nested GNOME Shell 46 session (2026-12-09). Full run of all 12 `tests/nested/t_*.sh`: every test reached ACTIVE, no JS errors/warnings from the extension except the deliberate safeguard warning in `t_osd.sh`. Everything under "Needs manual check" is still unverified.
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Minimal fake MPRIS player for nested-session tests.
 Usage: fake_mpris.py <name-suffix> <title> [Playing|Paused]
-Logs method calls to stdout so tests can assert the extension called them."""
+Logs method calls to stdout so tests can assert the extension called them.
+Optional: FAKE_ART_DIR=<dir> sends file://<dir>/track<N>.png as art when that file exists."""
+import os
 import sys
 from gi.repository import Gio, GLib
 
@@ -26,12 +28,18 @@ node = Gio.DBusNodeInfo.new_for_xml(XML)
 PI = "org.mpris.MediaPlayer2.Player"
 
 def metadata():
-    return GLib.Variant("a{sv}", {
+    meta = {
         "mpris:trackid": GLib.Variant("o", f"/fake/track{state['track']}"),
         "xesam:title": GLib.Variant("s", f"{title} {state['track']}"),
         "xesam:artist": GLib.Variant("as", ["Fake Artist"]),
         "mpris:length": GLib.Variant("x", 180_000_000),
-    })
+    }
+    art_dir = os.environ.get("FAKE_ART_DIR")
+    if art_dir:
+        art = os.path.join(art_dir, f"track{state['track']}.png")
+        if os.path.exists(art):
+            meta["mpris:artUrl"] = GLib.Variant("s", "file://" + art)
+    return GLib.Variant("a{sv}", meta)
 
 def get_prop(conn, sender, path, iface, prop):
     return {

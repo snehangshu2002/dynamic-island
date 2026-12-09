@@ -3,15 +3,18 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
+import {ArtTint} from './artTint.js';
+
 const ART_SIZE = 64;
 const FALLBACK_ICON = 'audio-x-generic-symbolic';
+const PEEK_MS = 5000;
+// Feeds of short videos change "track" every few seconds; peeking on each would never stop.
+const MIN_TRACK_GAP_MS = 3000;
 
 // Now-playing view. Talks only to the `actions` callbacks it is given, never to D-Bus.
-// actions: {playPause(bus), next(bus), previous(bus), getPosition(bus, cb), nextPlayer()}
+// actions: {playPause(bus), next(bus), previous(bus), getPosition(bus, cb), nextPlayer(), relayout()}
 export class MediaView {
     constructor(actions) {
-        // Media is ambient: it sits compact in the pill and opens on click.
-        this.autoExpand = false;
         this.expandedSize = [380, 108];
         this.compactSize = [120, 32];
 
@@ -20,9 +23,18 @@ export class MediaView {
         this._artUrl = null;
         this._pollId = 0;
         this._destroyed = false;
+        this._peekId = 0;
+        this._lastTrackChange = 0;
+        this._tint = new ArtTint();
 
         this._buildCompact();
         this._buildExpanded();
+    }
+
+    // Media is ambient: it sits compact in the pill and opens on click, except for a short
+    // peek when a new track starts.
+    get autoExpand() {
+        return this._peekId !== 0;
     }
 
     _buildCompact() {
@@ -106,6 +118,7 @@ export class MediaView {
     }
 
     update(data) {
+        const firstUpdate = this._data === null;
         const trackChanged = this._data?.title !== data.title || this._data?.busName !== data.busName;
         this._data = data;
         const playing = data.status === 'Playing';
@@ -136,9 +149,52 @@ export class MediaView {
                 if (!gicon)
                     icon.icon_name = FALLBACK_ICON;
             }
+            // Clear first so a slow load never leaves the previous cover's colour behind.
+            this._applyTint(null);
+            this._tint.load(data.artUrl, color => this._applyTint(color));
         }
         if (this._pollId)
             this._refreshPosition();
+
+        // The first update is the player already playing when the extension starts (login,
+        // unlock), not a new track, so it doesn't peek. It also starts the rapid-change window,
+        // because the provider may hop to another running player while it settles.
+        if (firstUpdate)
+            this._lastTrackChange = GLib.get_monotonic_time() / 1000;
+        else if (trackChanged)
+            this._onTrackChanged(playing && data.title !== '');
+    }
+
+    _onTrackChanged(canPeek) {
+        const now = GLib.get_monotonic_time() / 1000;
+        const rapid = now - this._lastTrackChange < MIN_TRACK_GAP_MS;
+        this._lastTrackChange = now;
+        if (rapid || !canPeek) {
+            this._stopPeek();
+            return;
+        }
+        if (this._peekId)
+            GLib.source_remove(this._peekId);
+        this._peekId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PEEK_MS, () => {
+            this._peekId = 0;
+            this._actions.relayout?.();
+            return GLib.SOURCE_REMOVE;
+        });
+        this._actions.relayout?.();
+    }
+
+    _stopPeek() {
+        if (!this._peekId)
+            return;
+        GLib.source_remove(this._peekId);
+        this._peekId = 0;
+        this._actions.relayout?.();
+    }
+
+    _applyTint(color) {
+        this.actor.style = color
+            ? `background-color: rgba(${color[0]}, ${color[1]}, ${color[2]}, 0.25); border-radius: 22px;`
+            : null;
     }
 
     // Position is only polled while the details are on screen.
@@ -168,6 +224,11 @@ export class MediaView {
 
     destroy() {
         this._destroyed = true;
+        this._tint.cancel();
+        if (this._peekId) {
+            GLib.source_remove(this._peekId);
+            this._peekId = 0;
+        }
         this.setExpanded(false);
         this.actor.destroy();
         this.compactActor.destroy();
