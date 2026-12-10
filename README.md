@@ -54,6 +54,7 @@ pieces of the top bar you would otherwise keep around.
   - [Phone OTP copy](#phone-otp-copy)
   - [System alerts and notifications](#system-alerts-and-notifications)
   - [Dashboard](#dashboard)
+  - [File Drop Shelf](#file-drop-shelf)
   - [Optional extras](#optional-extras)
   - [Desktop tweaks](#desktop-tweaks)
 - [Installation](#installation)
@@ -192,13 +193,33 @@ Click the idle island to open the dashboard. Scroll or swipe on the tab bar to s
 | **System** | CPU graph and per-core bars, RAM / swap / disk, network up and down, uptime, load, top processes. Detailed sampling runs only while this tab is on screen. |
 | **Notifications** | Notification list with dismiss, Clear all and a Do Not Disturb switch |
 | **Timer** | Countdown and Pomodoro timer; the island shows a ring while it runs |
-| **Shelf** | Drop files on the island to keep them for later, then drag them out again |
+| **Shelf** | A tray for files: drop, paste or pick them, then drag them out, copy them or send them to your phone ([details](#file-drop-shelf)) |
 | **AI** | Chat with Gemini or ChatGPT (see below) |
 | **Clipboard** | Last 15 copied texts, optional (Super+V) |
 | **Notes** | A scratchpad saved to your data folder, optional |
 
 The top bar's tray icons can move into a row inside the dashboard, leaving only Quick Settings in
 the bar.
+
+### File Drop Shelf
+
+A temporary tray for files you want to move between windows, apps or workspaces without
+keeping two windows side by side.
+
+- **Drop files on the notch.** Drag a file from Files, a browser or any app to the island: it
+  opens on the Shelf tab, and you drop the file on the open panel. The thin top-bar strip above
+  it doesn't take the drop.
+- **Paste.** Copied files, file paths and copied images all work. A copied screenshot has no
+  file behind it, so it is saved as `Pasted image <date time>.png` in
+  `~/.cache/notchbar/shelf` and added from there (the newest 30 are kept).
+- **Pick.** The **+** button opens a file chooser.
+- **Take files out.** Drag a row (or **Drag All**) into any app or folder, click a row to open
+  the file, use **Copy All** to paste the files in Files, or **Send to Phone** through
+  [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/).
+
+The Shelf holds references to your files, not copies. It empties when you lock the screen, log
+out or disable the extension. On Wayland, drops and drags go through a small invisible helper window
+over the island. Window-effect extensions such as Burn My Windows are told to leave it alone.
 
 ### Optional extras
 
@@ -355,7 +376,7 @@ Extensions app. There are three pages.
 | Expand on hover | Off | Open details while the pointer is over the island |
 | Hide when idle | Off | Fade out when there is nothing to show; hover the top edge to reveal |
 | Notification banner peek | On | New notifications peek out of the island |
-| File drop shelf | On | Drop files on the island |
+| File drop shelf | On | The [Shelf](#file-drop-shelf) tab: drop, paste or pick files to hold for later |
 | Scroll wheel volume | On | Scroll on the island or media card |
 | Task alert threshold | 10 s | Minimum command duration for task alerts |
 | Clear OTP from clipboard | 60 s | 0 keeps it |
@@ -386,6 +407,8 @@ clipboard history, notes, weather (location and units).
 - **OTP codes, clipboard contents, notes and AI conversations are never logged.** Clipboard
   history lives in memory only and never includes OTPs.
 - **Task alerts** send only the command line, exit code and duration over the local session bus.
+- **Shelf** items are kept in memory only. Images pasted into the Shelf are written to
+  `~/.cache/notchbar/shelf` (the newest 30 are kept), because a copied image has no file of its own.
 
 ## Contributing
 
@@ -424,8 +447,9 @@ between releases. Support for newer GNOME versions will be added after testing o
 gnome-extensions uninstall notchbar@snehangshu2002.github.io
 ```
 
-Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island` link, and, if
-you used the voice agent, `~/.local/share/dynamic-island`.
+Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island` link,
+`~/.cache/notchbar` (images pasted into the Shelf), and, if you used the voice agent,
+`~/.local/share/dynamic-island`.
 
 ## License and credits
 
