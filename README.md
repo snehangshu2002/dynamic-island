@@ -64,6 +64,7 @@ pieces of the top bar you would otherwise keep around.
 - [Privacy and network use](#privacy-and-network-use)
 - [Architecture](#architecture)
 - [Development](#development)
+  - [Releasing](#releasing)
 - [Compatibility](#compatibility)
 - [Troubleshooting](#troubleshooting)
 - [Uninstall](#uninstall)
@@ -438,12 +439,51 @@ tests/nested/run.sh tests/nested/t_taskview.sh
 Run test scripts one at a time. `tests/nested/try.sh` opens a visible nested session for looking at
 the island by hand.
 
-Build the package that is uploaded to the release and to extensions.gnome.org:
+To build the same zip locally, for testing an install by hand:
 
 ```bash
 gnome-extensions pack --force --extra-source=ui --extra-source=providers --extra-source=core \
   --extra-source=tweaks --extra-source=prefs --extra-source=tools
 ```
+
+### Releasing
+
+Releases are built and published by the [Release workflow](.github/workflows/release.yml), not by
+hand. Pushing a version tag:
+
+1. checks that the tag matches `version-name` in `metadata.json`,
+2. validates the settings schema and builds `notchbar@snehangshu2002.github.io.shell-extension.zip`,
+3. attaches the zip to a GitHub release,
+4. uploads it to extensions.gnome.org, where it waits for review.
+
+To make a release:
+
+1. Bump `"version-name"` in `metadata.json` (for example to `0.1.2`), then commit and push:
+
+   ```bash
+   git commit -am "Bump version to 0.1.2" && git push
+   ```
+
+2. Tag that commit with the same version and push the tag:
+
+   ```bash
+   git tag v0.1.2 && git push origin v0.1.2
+   ```
+
+3. Watch the run in the repo's **Actions** tab. If the tag and `version-name` don't match, it stops
+   before building anything. Bump the version, then move the tag to the new commit:
+
+   ```bash
+   git push origin :refs/tags/v0.1.2 && git tag -f v0.1.2 && git push origin v0.1.2
+   ```
+
+The upload needs two repository secrets, `EGO_USERNAME` and `EGO_PASSWORD` (your
+extensions.gnome.org login); without them the release is still made and the upload is skipped.
+The upload agrees to extensions.gnome.org's upload terms, as ticking the boxes on its upload
+page does. Every upload is a new version in the review queue, so tag only real releases.
+
+To build the zip in CI without publishing, run the workflow by hand from the **Actions** tab and
+leave **publish** unticked.
 
 Contributions are welcome. Please keep changes small (one provider or view at a time), follow the
 conventions in [CLAUDE.md](CLAUDE.md), and run the relevant test scripts before opening a pull
