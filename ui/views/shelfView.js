@@ -16,13 +16,14 @@ const MAX_ITEMS = 20;
  * (clipboard, the drop helper, GSConnect) is reached through `actions` callbacks.
  *
  * actions (all optional):
- *   onCountChanged(count), onItemsChanged(uris)
- *   paste(cb(uris)), pick(), toggleDropMode(), copy(uris), sendToPhone(uris)
+ *   onCountChanged(count), onItemsChanged(uris), onLayoutChanged()
+ *   paste(cb(uris)), pick(), copy(uris), sendToPhone(uris)
  */
 export class ShelfView {
     constructor(actions = {}) {
         this._actions = actions;
         this._items = new Map();
+        this._passthrough = false;
         this._destroyed = false;
 
         this.actor = new St.BoxLayout({
@@ -41,7 +42,6 @@ export class ShelfView {
         this._buildHeader();
         this._buildBody();
         this._buildActionBar();
-        this.setDropModeActive(false);
         this.setPhoneAvailable(false);
         this._syncState();
     }
@@ -82,15 +82,12 @@ export class ShelfView {
         this._title = new St.Label({style_class: 'di-shelf-title', text: 'Drop Shelf', y_align: Clutter.ActorAlign.CENTER});
         this._pasteBtn = this._pill('Paste', 'edit-paste-symbolic', () => this._paste());
         this._pickBtn = this._pill('', 'list-add-symbolic', () => this._actions?.pick?.(), 'di-shelf-pill-icon');
-        this._dropModeBtn = this._pill('Drop / Drag Mode', 'object-flip-vertical-symbolic',
-            () => this._actions?.toggleDropMode?.());
         this._clearBtn = new St.Button({style_class: 'di-shelf-clear', label: 'Clear All', y_align: Clutter.ActorAlign.CENTER});
         this._clearBtn.connect('clicked', () => this.clear());
         header.add_child(this._title);
         header.add_child(new St.Widget({x_expand: true}));
         header.add_child(this._pasteBtn);
         header.add_child(this._pickBtn);
-        header.add_child(this._dropModeBtn);
         header.add_child(this._clearBtn);
         this.actor.add_child(header);
     }
@@ -111,7 +108,7 @@ export class ShelfView {
         }));
         this._emptyText = new St.Label({
             style_class: 'di-shelf-empty-text',
-            text: 'Use Drop / Drag Mode to drop files from other apps, or Paste',
+            text: 'Drop files on the notch, or Paste / +',
             x_align: Clutter.ActorAlign.CENTER,
         });
         this._empty.add_child(this._emptyText);
@@ -127,14 +124,20 @@ export class ShelfView {
         });
         this._list = new St.BoxLayout({style_class: 'di-shelf-list', vertical: true, x_expand: true});
         this._scroll.add_child(this._list);
+        this._scroll.connect('notify::allocation', () => this._actions?.onLayoutChanged?.());
+        this._list.connect('notify::allocation', () => this._actions?.onLayoutChanged?.());
+        const vadj = this._scroll.vadjustment ?? this._scroll.get_vadjustment?.();
+        vadj?.connect('notify::value', () => this._actions?.onLayoutChanged?.());
         this.actor.add_child(this._empty);
         this.actor.add_child(this._scroll);
     }
 
     _buildActionBar() {
         this._actionBar = new St.BoxLayout({style_class: 'di-shelf-actions', x_expand: true});
+        this._dragAllBtn = this._pill('Drag All', 'view-paged-symbolic', () => {});
         this._copyAllBtn = this._pill('Copy All', 'edit-copy-symbolic', () => this._actions?.copy?.(this.items));
         this._phoneBtn = this._pill('Send to Phone', 'phone-symbolic', () => this._actions?.sendToPhone?.(this.items));
+        this._actionBar.add_child(this._dragAllBtn);
         this._actionBar.add_child(this._copyAllBtn);
         this._actionBar.add_child(this._phoneBtn);
         this.actor.add_child(this._actionBar);
@@ -147,15 +150,106 @@ export class ShelfView {
         });
     }
 
-    setDropModeActive(active) {
+    setDragHover(active) {
         if (this._destroyed)
             return;
-        this._dropModeActive = active;
-        this._dropModeBtn._diLabel.text = active ? 'Close Drop Mode' : 'Drop / Drag Mode';
-        if (active)
-            this._dropModeBtn.add_style_class_name('di-shelf-pill-active');
-        else
-            this._dropModeBtn.remove_style_class_name('di-shelf-pill-active');
+        if (active) {
+            this.actor.add_style_class_name('di-shelf-dragover');
+            this._emptyText.text = 'Drop files or links to add to Shelf';
+        } else {
+            this.actor.remove_style_class_name('di-shelf-dragover');
+            this._emptyText.text = 'Drop files on the notch, or Paste / +';
+        }
+    }
+
+    setPassthrough(on) {
+        if (this._destroyed)
+            return;
+        this._passthrough = Boolean(on);
+        this.actor.reactive = !on;
+        if (this._scroll)
+            this._scroll.reactive = !on;
+        if (this._list)
+            this._list.reactive = !on;
+        if (this._empty)
+            this._empty.reactive = !on;
+        if (this._dragAllBtn)
+            this._dragAllBtn.reactive = !on;
+        for (const item of this._items.values())
+            item.setPassthrough(on);
+    }
+
+    getOverlayLayout() {
+        if (this._destroyed || !this.actor.mapped)
+            return {visible: false, x: 0, y: 0, width: 0, height: 0, rows: []};
+
+        if (this._items.size === 0) {
+            const [ax, ay] = this.actor.get_transformed_position();
+            const [aw, ah] = this.actor.get_transformed_size();
+            return {
+                visible: aw >= 4 && ah >= 4,
+                x: Math.round(ax),
+                y: Math.round(ay),
+                width: Math.max(1, Math.round(aw)),
+                height: Math.max(1, Math.round(ah)),
+                rows: [],
+            };
+        }
+
+        const [sx, sy] = this._scroll.get_transformed_position();
+        const [sw, sh] = this._scroll.get_transformed_size();
+        const rawRows = [];
+        for (const item of this._items.values()) {
+            const [rx, ry] = item.main.get_transformed_position();
+            const [rw, rh] = item.main.get_transformed_size();
+            const top = Math.max(sy, ry);
+            const bottom = Math.min(sy + sh, ry + rh);
+            if (bottom - top >= 4 && rw >= 4) {
+                rawRows.push({
+                    uris: [item.uri],
+                    name: item.name,
+                    x: Math.round(rx),
+                    y: Math.round(top),
+                    width: Math.round(rw),
+                    height: Math.round(bottom - top),
+                });
+            }
+        }
+        if (this._dragAllBtn?.visible && this._dragAllBtn.mapped) {
+            const [dx, dy] = this._dragAllBtn.get_transformed_position();
+            const [dw, dh] = this._dragAllBtn.get_transformed_size();
+            if (dw >= 4 && dh >= 4) {
+                rawRows.push({
+                    uris: this.items,
+                    name: `${this._items.size} items`,
+                    x: Math.round(dx),
+                    y: Math.round(dy),
+                    width: Math.round(dw),
+                    height: Math.round(dh),
+                });
+            }
+        }
+
+        const layoutX = Math.round(sx);
+        const layoutY = Math.round(sy);
+        const maxRight = rawRows.reduce((m, r) => Math.max(m, r.x + r.width), Math.round(sx + sw));
+        const maxBottom = rawRows.reduce((m, r) => Math.max(m, r.y + r.height), Math.round(sy + sh));
+        const rows = rawRows.map(r => ({
+            uris: r.uris,
+            name: r.name,
+            x: r.x - layoutX,
+            y: r.y - layoutY,
+            width: r.width,
+            height: r.height,
+        }));
+        return {
+            visible: true,
+            x: layoutX,
+            y: layoutY,
+            width: Math.max(1, maxRight - layoutX),
+            height: Math.max(1, maxBottom - layoutY),
+            rows,
+        };
     }
 
     setPhoneAvailable(available) {
@@ -168,13 +262,13 @@ export class ShelfView {
     _syncActionBar() {
         const any = this._items.size > 0;
         this._actionBar.visible = any;
+        this._dragAllBtn.visible = this._items.size > 1;
         this._copyAllBtn.visible = Boolean(this._actions?.copy);
         // Hidden, not greyed: no GSConnect means the feature quietly isn't there.
         this._phoneBtn.visible = this._phoneAvailable && Boolean(this._actions?.sendToPhone) &&
             this.items.some(u => u.startsWith('file://'));
         this._pasteBtn.visible = Boolean(this._actions?.paste);
         this._pickBtn.visible = Boolean(this._actions?.pick);
-        this._dropModeBtn.visible = Boolean(this._actions?.toggleDropMode);
     }
 
     addUris(uris) {
@@ -190,6 +284,7 @@ export class ShelfView {
                 copy: u => this._actions?.copy?.([u]),
                 remove: u => this.remove(u),
             });
+            item.setPassthrough(this._passthrough);
             this._items.set(uri, item);
             this._list.add_child(item.row);
             added++;
@@ -222,7 +317,7 @@ export class ShelfView {
     handleDragOver(source, _actor, _x, _y, _time) {
         if (this._destroyed)
             return DND.DragMotionResult.NO_DROP;
-        if (extractUris(source).length > 0 || source?._dragActor) {
+        if (extractUris(source).length > 0) {
             this.actor.add_style_class_name('di-shelf-dragover');
             return DND.DragMotionResult.COPY_DROP;
         }

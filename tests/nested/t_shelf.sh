@@ -16,7 +16,7 @@ WD=$(ev 'JSON.stringify([GLib.getenv("WAYLAND_DISPLAY"), GLib.getenv("DISPLAY")]
 echo "-- add: path + uri dedupe, escaping dedupe, bad schemes dropped (expect 3)"
 call AddUris "['file:///tmp/a%20b.txt', '/tmp/a b.txt', '/tmp/c.txt', 'file:///tmp/c.txt', 'javascript:alert(1)', 'data:text/plain,x', 'relative/path', 'https://example.com/x']"
 call GetUris
-echo "-- view agrees"; ev "$X JSON.stringify({count:s.count, actionBar:s._actionBar.visible, phone:s._phoneBtn.visible, copyAll:s._copyAllBtn.visible, paste:s._pasteBtn.visible, drop:s._dropModeBtn.visible})"
+echo "-- view agrees"; ev "$X JSON.stringify({count:s.count, actionBar:s._actionBar.visible, phone:s._phoneBtn.visible, copyAll:s._copyAllBtn.visible, paste:s._pasteBtn.visible, dragAll:s._dragAllBtn.visible})"
 
 echo "-- Changed signal on add"
 ( timeout 3 gdbus monitor --session --dest $DEST --object-path $OP > $T/mon.log 2>&1 & ); sleep 1
@@ -44,16 +44,16 @@ ev "$X String(e._shelf._actions.canSendToPhone)"
 
 case "$WD" in
   *di-nested*)
-    echo "-- drop helper: start, window placed under the island, chips from GetUris"
-    ev "$X e._shelf._toggleDropMode(); JSON.stringify({running:e._shelf.provider.helperRunning, label:s._dropModeBtn._diLabel.text})"
+    echo "-- drop helper: start, window placed, overlay mode"
+    ev "$X e._shelf.provider.openDropHelper({mode:'drop'}); JSON.stringify({running:e._shelf.provider.isDropHelperOpen(), mode:e._shelf.provider.helperMode})"
     sleep 4
     pgrep -fc "gjs -m .*tools/shelf-dn[d]" || true
     ev "JSON.stringify(global.get_window_actors().map(a=>a.meta_window).filter(w=>w.get_gtk_application_id()==='io.github.snehangshu2002.DynamicIsland.ShelfHelper').map(w=>{const r=w.get_frame_rect(); return {x:r.x,y:r.y,w:r.width,h:r.height,above:w.is_above()};}))"
-    echo "-- toggle off kills it"
-    ev "$X e._shelf._toggleDropMode(); String(e._shelf.provider.helperRunning)"; sleep 1
+    echo "-- closeDropHelper kills it"
+    ev "$X e._shelf.provider.closeDropHelper(); String(e._shelf.provider.isDropHelperOpen())"; sleep 1
     pgrep -fc "gjs -m .*tools/shelf-dn[d]" || true
     echo "-- start again, then disable must kill it"
-    ev "$X e._shelf._toggleDropMode(); 'started'" >/dev/null; sleep 3
+    ev "$X e._shelf.provider.openDropHelper({mode:'drop'}); 'started'" >/dev/null; sleep 3
     pgrep -fc "gjs -m .*tools/shelf-dn[d]" || true
     ;;
   *)

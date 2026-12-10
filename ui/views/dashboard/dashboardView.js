@@ -175,6 +175,17 @@ export class DashboardView {
         return this._shelf;
     }
 
+    setShelfPassthrough(on, {allReactiveOff = false} = {}) {
+        if (this._destroyed)
+            return;
+        this.actor.reactive = !on;
+        if (this._tabBar)
+            this._tabBar.reactive = !(on && allReactiveOff);
+        for (const btn of Object.values(this._tabButtons ?? {}))
+            btn.reactive = !(on && allReactiveOff);
+        this._shelf?.setPassthrough(on);
+    }
+
     get tab() {
         return this._tab;
     }

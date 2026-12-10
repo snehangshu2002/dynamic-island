@@ -18,7 +18,17 @@ const IFACE_XML = `<node>
     <method name="GetUris">
       <arg type="as" name="uris" direction="out"/>
     </method>
+    <method name="GetOverlayLayout">
+      <arg type="s" name="layout" direction="out"/>
+    </method>
+    <method name="SetDragHover">
+      <arg type="b" name="hover" direction="in"/>
+    </method>
+    <method name="SetDragging">
+      <arg type="b" name="dragging" direction="in"/>
+    </method>
     <signal name="Changed"/>
+    <signal name="LayoutChanged"/>
   </interface>
 </node>`;
 
@@ -43,13 +53,17 @@ function acceptableUri(raw) {
 // The bus name itself is owned by TasksProvider; we only export an object on the same
 // connection, so it is reachable as BUS_NAME or org.gnome.Shell alike.
 export class ShelfProvider {
-    // store: {addUris(uris) -> number added, getUris() -> string[]}
+    // store: {addUris(uris) -> number added, getUris() -> string[], onUrisAdded?(added, uris),
+    //         getOverlayLayout?() -> object, onDragHover?(hover)}
     // onHelperChanged(running): called when the helper starts or exits.
     constructor(extensionPath, store, onHelperChanged = () => {}) {
         this._toolPath = GLib.build_filenamev([extensionPath, 'tools', 'shelf-dnd.js']);
         this._store = store;
         this._onHelperChanged = onHelperChanged;
         this._helper = null;
+        this._helperMode = null;
+        this._dragging = false;
+        this._pendingClose = false;
         this._helperCancellable = null;
         this._pickers = new Set();
 
@@ -62,11 +76,37 @@ export class ShelfProvider {
         if (!Array.isArray(uris))
             return 0;
         const clean = uris.slice(0, MAX_URIS_PER_CALL).map(acceptableUri).filter(Boolean);
-        return clean.length ? this._store?.addUris(clean) ?? 0 : 0;
+        if (!clean.length)
+            return 0;
+        const added = this._store?.addUris(clean) ?? 0;
+        if (added > 0)
+            this._store?.onUrisAdded?.(added, clean);
+        return added;
     }
 
     GetUris() {
         return this._store?.getUris() ?? [];
+    }
+
+    GetOverlayLayout() {
+        const layout = this._store?.getOverlayLayout?.() ?? null;
+        return JSON.stringify(layout ?? {visible: false, x: 0, y: 0, width: 0, height: 0, rows: []});
+    }
+
+    SetDragHover(hover) {
+        this._store?.onDragHover?.(Boolean(hover));
+    }
+
+    SetDragging(dragging) {
+        const next = Boolean(dragging);
+        if (this._dragging === next)
+            return;
+        this._dragging = next;
+        this._store?.onDraggingChanged?.(next);
+        if (!next && this._pendingClose) {
+            this._pendingClose = false;
+            this.closeDropHelper();
+        }
     }
 
     // The view calls this (through extension.js) whenever its list changes, so the helper's
@@ -75,13 +115,29 @@ export class ShelfProvider {
         this._dbusImpl?.emit_signal('Changed', null);
     }
 
+    notifyLayoutChanged() {
+        this._dbusImpl?.emit_signal('LayoutChanged', null);
+    }
+
     get helperRunning() {
         return Boolean(this._helper);
+    }
+
+    get helperMode() {
+        return this._helperMode;
+    }
+
+    get dragging() {
+        return this._dragging;
     }
 
     get helperPid() {
         const id = this._helper?.get_identifier();
         return id ? Number(id) : 0;
+    }
+
+    isDropHelperOpen() {
+        return Boolean(this._helper);
     }
 
     toggleHelper() {
@@ -92,12 +148,28 @@ export class ShelfProvider {
     }
 
     startHelper() {
-        if (this._helper || !this._dbusImpl)
-            return;
-        const proc = this._spawn([]);
+        return this.openDropHelper({mode: 'drop'});
+    }
+
+    openNotchDropHelper() {
+        return this.openDropHelper({mode: 'notch'});
+    }
+
+    openDropHelper({mode = 'drop'} = {}) {
+        if (!this._dbusImpl)
+            return false;
+        const resolvedMode = mode === 'notch' ? 'notch' : 'drop';
+        if (this._helper) {
+            if (this._helperMode === resolvedMode)
+                return true;
+            this.stopHelper();
+        }
+        const extraArgs = resolvedMode === 'notch' ? ['--notch-drop'] : ['--drag-overlay'];
+        const proc = this._spawn(extraArgs);
         if (!proc)
-            return;
+            return false;
         this._helper = proc;
+        this._helperMode = resolvedMode;
         this._helperCancellable = new Gio.Cancellable();
         proc.wait_async(this._helperCancellable, (p, res) => {
             try {
@@ -108,18 +180,36 @@ export class ShelfProvider {
             }
             if (this._helper !== p)
                 return;
+            const wasDragging = this._dragging;
             this._helper = null;
+            this._helperMode = null;
+            this._dragging = false;
+            this._pendingClose = false;
             this._helperCancellable = null;
+            if (wasDragging)
+                this._store?.onDraggingChanged?.(false);
             this._onHelperChanged?.(false);
         });
         this._onHelperChanged?.(true);
+        return true;
     }
 
-    stopHelper() {
+    closeDropHelper() {
+        this.stopHelper();
+    }
+
+    stopHelper({force = false} = {}) {
         const proc = this._helper;
         if (!proc)
             return;
+        if (!force && this._dragging) {
+            this._pendingClose = true;
+            return;
+        }
         this._helper = null;
+        this._helperMode = null;
+        this._dragging = false;
+        this._pendingClose = false;
         this._helperCancellable?.cancel();
         this._helperCancellable = null;
         proc.force_exit();
@@ -154,7 +244,7 @@ export class ShelfProvider {
 
     destroy() {
         this._onHelperChanged = null;
-        this.stopHelper();
+        this.stopHelper({force: true});
         for (const p of this._pickers)
             p.force_exit();
         this._pickers.clear();

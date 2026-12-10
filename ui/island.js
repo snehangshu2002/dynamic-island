@@ -48,6 +48,7 @@ class Island extends St.Widget {
         this._targetSize = [...IDLE_SIZE];
         this._hoverBreathing = false;
         this._interactive = true;
+        this._passthrough = false;
         this._hiddenBy = new Set();
         this._signals = [];
         this._pressRestoreId = 0;
@@ -381,8 +382,13 @@ class Island extends St.Widget {
         return this._hiddenBy.has(reason);
     }
 
+    setPassthrough(on) {
+        this._passthrough = Boolean(on);
+        this._syncReactive();
+    }
+
     _syncReactive() {
-        this.reactive = this._interactive && this._hiddenBy.size === 0;
+        this.reactive = this._interactive && this._hiddenBy.size === 0 && !this._passthrough;
     }
 
     setPinned(pinned) {

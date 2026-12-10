@@ -35,21 +35,21 @@ export class ShelfItem {
         this._cancellable = new Gio.Cancellable();
 
         this.row = new St.BoxLayout({style_class: 'di-shelf-item', x_expand: true});
-        const main = new St.Button({style_class: 'di-shelf-item-main', x_expand: true});
+        this.main = new St.Button({style_class: 'di-shelf-item-main', x_expand: true});
         const content = new St.BoxLayout({style_class: 'di-shelf-item-content', x_expand: true});
         this._icon = new St.Icon({style_class: 'di-shelf-item-icon', icon_name: FALLBACK_ICON, icon_size: 20, y_align: Clutter.ActorAlign.CENTER});
         this._label = new St.Label({style_class: 'di-shelf-item-name', text: fallbackName(uri), x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this._label.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
         content.add_child(this._icon);
         content.add_child(this._label);
-        main.set_child(content);
-        main.connect('clicked', () => {
+        this.main.set_child(content);
+        this.main.connect('clicked', () => {
             try { Gio.AppInfo.launch_default_for_uri(uri, null); } catch (e) {
                 console.warn(`dynamic-island: open shelf item failed: ${e.message}`);
             }
         });
 
-        this.row.add_child(main);
+        this.row.add_child(this.main);
         this.row.add_child(iconButton('di-shelf-item-btn', 'edit-copy-symbolic', 'Copy', () => handlers.copy(uri)));
         this.row.add_child(iconButton('di-shelf-item-close', 'window-close-symbolic', 'Remove', () => handlers.remove(uri)));
         this._queryFileInfo();
@@ -80,6 +80,15 @@ export class ShelfItem {
                 if (displayName)
                     this._label.text = displayName;
             });
+    }
+
+    get name() {
+        return this._label?.text ?? '';
+    }
+
+    setPassthrough(on) {
+        if (this.main)
+            this.main.reactive = !on;
     }
 
     // Cancels pending I/O; the row actor itself is destroyed by whoever owns the list.

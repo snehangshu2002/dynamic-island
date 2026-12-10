@@ -169,6 +169,7 @@ export default class DynamicIslandExtension extends Extension {
             // arrives, and the peek shows once it has faded out.
             canReplaceBanner: () => Boolean(this._settings?.get_boolean('notification-peek') &&
                 this._island?.visible &&
+                !this._shelf?.isDragging &&
                 !Main.layoutManager.primaryMonitor?.inFullscreen &&
                 (this._displayed()?.priority ?? 0) <= Priority.NOTIFICATION),
         });
@@ -180,10 +181,48 @@ export default class DynamicIslandExtension extends Extension {
             getShelf: () => this._views?.dashboard?.shelf,
             getIslandBottom: () => {
                 const [, y] = this._island?.get_transformed_position() ?? [0, null];
-                return y === null ? null : y + (this._island?.height ?? 0);
+                if (y === null)
+                    return null;
+                const h = Math.max(this._island?.height ?? 0, this._island?._targetSize?.[1] ?? 0);
+                return y + h;
             },
+            getIslandBounds: () => {
+                const mon = this._island?._lastMonitor ?? Main.layoutManager.primaryMonitor;
+                if (!this._island)
+                    return mon ? {x: mon.x + mon.width / 2 - 110, y: mon.y, width: 220, height: 34, monitor: mon} : null;
+                const [x, y] = this._island.get_transformed_position();
+                return {x, y, width: this._island.width, height: this._island.height, monitor: mon};
+            },
+            getNotchOverlayBounds: () => {
+                const mon = this._island?._lastMonitor ?? Main.layoutManager.primaryMonitor;
+                if (!mon)
+                    return null;
+                const panelH = Main.panel?.visible ? (Main.panel.height ?? 0) : 0;
+                const [w, h] = this._views?.dashboard?.expandedSize ?? [560, 330];
+                const x = Math.round(mon.x + (mon.width - w) / 2);
+                const y = Math.round(mon.y + panelH);
+                return {visible: true, x, y, width: w, height: Math.max(1, h - panelH), rows: []};
+            },
+            isShelfOpen: () => Boolean(this._activeView === this._views?.dashboard &&
+                this._isExpanded() && this._views.dashboard.tab === 'shelf'),
             openShelf: () => this._settings?.get_boolean('enable-file-shelf') && this._openDashboard('shelf'),
+            openShelfForDrag: () => this._settings?.get_boolean('enable-file-shelf') && this._openDashboard('shelf'),
+            setShelfOverlayPassthrough: (on, opts) => {
+                this._island?.setPassthrough(on);
+                this._views?.dashboard?.setShelfPassthrough(on, opts);
+            },
             closeIsland: () => this._userExpanded && this._close(),
+            syncGrab: () => this._syncGrab(),
+            onShelfDragEnded: () => this._onQueueChanged(),
+        });
+        this._signals.connect(this._views.dashboard.shelf.actor, 'notify::mapped', () =>
+            this._shelf?.onShelfTabVisibilityChanged(this._views?.dashboard?.shelf?.actor?.mapped));
+        this._signals.connect(global.display, 'notify::focus-window', () => {
+            if (!this._userExpanded || !this._shelf?.isDropHelperOpen || this._shelf?.isDragging)
+                return;
+            const win = global.display.focus_window;
+            if (win && !this._shelf.isHelperWindow(win))
+                this._close();
         });
         this._extras = new DashboardExtras({
             settings: this._settings,
@@ -192,7 +231,10 @@ export default class DynamicIslandExtension extends Extension {
             getDashboard: () => this._views?.dashboard ?? null,
             getIslandBottom: () => {
                 const [, y] = this._island?.get_transformed_position() ?? [0, null];
-                return y === null ? null : y + (this._island?.height ?? 0);
+                if (y === null)
+                    return null;
+                const h = Math.max(this._island?.height ?? 0, this._island?._targetSize?.[1] ?? 0);
+                return y + h;
             },
             openDashboard: tab => this._openDashboard(tab),
             closeIsland: () => this._userExpanded && this._close(),
@@ -414,6 +456,12 @@ export default class DynamicIslandExtension extends Extension {
 
     _onQueueChanged() {
         this._pager.sync();
+        if (this._shelf?.isDragging) {
+            const timerAct = this._queue.all.find(a => a.id === 'timer');
+            this._views.dashboard?.setTimerState?.(timerAct?.data ?? null);
+            this._updateMirrors();
+            return;
+        }
         const primary = this._displayed();
         const view = primary ? this._views[primary.view] : null;
 
@@ -482,7 +530,8 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     _syncGrab() {
-        const want = this._userExpanded && !this._pinned && Boolean(this._activeView);
+        const want = this._userExpanded && !this._pinned && Boolean(this._activeView) &&
+            !this._shelf?.isDragging && !this._shelf?.isDropHelperOpen;
         if (want && !this._grab) {
             this._grab = Main.pushModal(this._island, {actionMode: Shell.ActionMode.POPUP});
             // pushModal moved key focus to the island; a tab with a text entry takes it back.
