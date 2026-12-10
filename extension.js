@@ -206,7 +206,9 @@ export default class DynamicIslandExtension extends Extension {
             isShelfOpen: () => Boolean(this._activeView === this._views?.dashboard &&
                 this._isExpanded() && this._views.dashboard.tab === 'shelf'),
             openShelf: () => this._settings?.get_boolean('enable-file-shelf') && this._openDashboard('shelf'),
-            openShelfForDrag: () => this._settings?.get_boolean('enable-file-shelf') && this._openDashboard('shelf'),
+            // The drag hold in _onQueueChanged would swallow this open, so it goes through it.
+            openShelfForDrag: () => this._settings?.get_boolean('enable-file-shelf') &&
+                this._openDashboard('shelf', {duringDrag: true}),
             setShelfOverlayPassthrough: (on, opts) => {
                 this._island?.setPassthrough(on);
                 this._views?.dashboard?.setShelfPassthrough(on, opts);
@@ -215,8 +217,15 @@ export default class DynamicIslandExtension extends Extension {
             syncGrab: () => this._syncGrab(),
             onShelfDragEnded: () => this._onQueueChanged(),
         });
-        this._signals.connect(this._views.dashboard.shelf.actor, 'notify::mapped', () =>
-            this._shelf?.onShelfTabVisibilityChanged(this._views?.dashboard?.shelf?.actor?.mapped));
+        // Deferred: reacting inside the unmap (popping the modal grab, flipping reactive)
+        // aborts Clutter on GNOME 46 (clutter_actor_real_unrealize assertion) and takes
+        // the Shell down. The callback reads the current state, so repeats are harmless.
+        this._signals.connect(this._views.dashboard.shelf.actor, 'notify::mapped', () => {
+            this._signals.timeout(0, () => {
+                this._shelf?.onShelfTabVisibilityChanged(this._views?.dashboard?.shelf?.actor?.mapped);
+                return false;
+            });
+        });
         this._signals.connect(global.display, 'notify::focus-window', () => {
             if (!this._userExpanded || !this._shelf?.isDropHelperOpen || this._shelf?.isDragging)
                 return;
@@ -417,7 +426,7 @@ export default class DynamicIslandExtension extends Extension {
         }) ?? null;
     }
 
-    _openDashboard(tabId = null) {
+    _openDashboard(tabId = null, {duringDrag = false} = {}) {
         if (!this._pager?.select('dashboard'))
             return;
         this._swapping = true;
@@ -425,7 +434,7 @@ export default class DynamicIslandExtension extends Extension {
         try {
             if (tabId)
                 this._views.dashboard?.openTab(tabId);
-            this._onQueueChanged();
+            this._onQueueChanged({duringDrag});
         } finally {
             this._swapping = false;
         }
@@ -454,9 +463,9 @@ export default class DynamicIslandExtension extends Extension {
         }
     }
 
-    _onQueueChanged() {
+    _onQueueChanged({duringDrag = false} = {}) {
         this._pager.sync();
-        if (this._shelf?.isDragging) {
+        if (this._shelf?.isDragging && !duringDrag) {
             const timerAct = this._queue.all.find(a => a.id === 'timer');
             this._views.dashboard?.setTimerState?.(timerAct?.data ?? null);
             this._updateMirrors();
@@ -652,6 +661,11 @@ export default class DynamicIslandExtension extends Extension {
         }
         if (!want && this._hoverExpanded) {
             this._hoverLeaveId = this._signals.timeout(HOVER_LEAVE_MS, () => {
+                // Over the Shelf's drag-out window the island is non-reactive, so it reports
+                // no hover with the pointer still on it. Collapsing there removes the window,
+                // the island hovers again and reopens: an endless open/close flicker.
+                if (this._pointerOnIsland())
+                    return true;
                 this._hoverLeaveId = 0;
                 this._hoverExpanded = false;
                 this._applyState();
@@ -661,6 +675,16 @@ export default class DynamicIslandExtension extends Extension {
         }
         this._hoverExpanded = want;
         this._applyState();
+    }
+
+    _pointerOnIsland() {
+        const island = this._island;
+        if (!island?.visible)
+            return false;
+        const [px, py] = global.get_pointer();
+        const [x, y] = island.get_transformed_position();
+        const [w, h] = island.get_transformed_size();
+        return px >= x && px < x + w && py >= y && py < y + h;
     }
 
     _applyState() {
