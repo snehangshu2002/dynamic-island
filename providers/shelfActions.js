@@ -4,6 +4,7 @@ import St from 'gi://St';
 
 import {pushAlert} from '../core/alerts.js';
 import {isFileUri, splitUriLines} from '../core/uris.js';
+import {IMAGE_TYPES, MAX_IMAGE_BYTES, savePastedImage} from './pastedImages.js';
 
 // Checked against GSConnect v58 (service/plugins/share.js, nautilus-gsconnect.py) and GNOME
 // Shell 46: devices live under the service's ObjectManager, each device path also exports
@@ -60,8 +61,9 @@ export class ShelfActions {
         this._onGsconnectChanged?.(on);
     }
 
-    // Reads files from the clipboard: text/uri-list, then Nautilus' copied-files, then plain
-    // text holding paths or URIs. cb(uris) is called once, possibly with [].
+    // Reads files from the clipboard: text/uri-list, then Nautilus' copied-files, then image
+    // data (a copied screenshot, saved to a file first), then plain text holding paths or
+    // URIs. cb(uris) is called once, possibly with [].
     paste(cb) {
         const clipboard = St.Clipboard.get_default();
         const types = clipboard.get_mimetypes(St.ClipboardType.CLIPBOARD) ?? [];
@@ -84,8 +86,30 @@ export class ShelfActions {
             readAs(URI_LIST, false);
         else if (types.includes(GNOME_COPIED))
             readAs(GNOME_COPIED, true);
+        else if (IMAGE_TYPES.some(t => types.includes(t)))
+            this._pasteImage(clipboard, IMAGE_TYPES.find(t => types.includes(t)), done);
         else
             clipboard.get_text(St.ClipboardType.CLIPBOARD, (_c, text) => done(splitUriLines(text ?? '')));
+    }
+
+    _pasteImage(clipboard, mime, done) {
+        clipboard.get_content(St.ClipboardType.CLIPBOARD, mime, (_c, bytes) => {
+            const size = bytes?.get_size?.() ?? 0;
+            if (this._cancellable?.is_cancelled())
+                return;
+            // Too large gets its own alert; done([]) would add a misleading "no files" one.
+            if (size > MAX_IMAGE_BYTES) {
+                this._alert('image-x-generic-symbolic', 'Image too large', 'Over 32 MB', 'warn');
+                return;
+            }
+            if (size === 0) {
+                done([]);
+                return;
+            }
+            // The clipboard owns these bytes only for this callback; the write is async.
+            const copy = new GLib.Bytes(bytes.toArray());
+            savePastedImage(copy, mime, this._cancellable, uri => done(uri ? [uri] : []));
+        });
     }
 
     // File items go out as text/uri-list so a file manager pastes the files themselves; a
