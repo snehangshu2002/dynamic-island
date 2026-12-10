@@ -1,5 +1,6 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {EffectGuard} from './effectGuard.js';
 import {SignalTracker} from './signals.js';
 import {pushAlert} from './alerts.js';
 import {HELPER_APP_ID, ShelfProvider} from '../providers/shelf.js';
@@ -8,6 +9,8 @@ import {ShelfActions} from '../providers/shelfActions.js';
 const HELPER_GAP = 10;
 const NOTCH_PAD_X = 40;
 const NOTCH_DROP_HEIGHT = 80;
+// Helper process ids still remembered after exit, so their closing windows stay exempt.
+const MAX_HELPER_PIDS = 8;
 
 // Glue between the File Drop Shelf view and its providers, kept out of extension.js so the
 // view stays pure UI and providers stay UI-free. Also places the drop helper window: a GTK4
@@ -29,6 +32,8 @@ export class ShelfBridge {
         this._dndActive = false;
         this._draggingOut = false;
         this._activeHelperWin = null;
+        this._helperPids = [];
+        this._effectGuard = new EffectGuard(win => this._isOwnWindow(win));
 
         this._provider = new ShelfProvider(host.path, {
             addUris: uris => this._shelf?.addUris(uris) ?? 0,
@@ -43,6 +48,8 @@ export class ShelfBridge {
                     this._host?.openShelf();
             },
         }, running => {
+            if (running)
+                this._onHelperStarted();
             const prevMode = this._lastHelperMode;
             this._lastHelperMode = running ? this._provider?.helperMode ?? null : null;
             this._host?.syncGrab?.();
@@ -233,6 +240,23 @@ export class ShelfBridge {
         }
     }
 
+    _onHelperStarted() {
+        const pid = this._provider?.helperPid ?? 0;
+        if (pid > 0 && !this._helperPids.includes(pid))
+            this._helperPids = [...this._helperPids, pid].slice(-MAX_HELPER_PIDS);
+        // Before its window maps, so no window effect gets to it first.
+        this._effectGuard?.ensureFirst();
+    }
+
+    // Any helper window, running or already exiting (its close effect is decided after the
+    // process is gone, so the pid has to be remembered).
+    _isOwnWindow(win) {
+        if (!win)
+            return false;
+        return win.get_gtk_application_id?.() === HELPER_APP_ID ||
+            this._helperPids.includes(win.get_pid?.());
+    }
+
     _isHelper(win) {
         if (!this._provider?.helperRunning)
             return false;
@@ -309,6 +333,8 @@ export class ShelfBridge {
         this._actions = null;
         this._provider?.destroy();
         this._provider = null;
+        this._effectGuard?.destroy();
+        this._effectGuard = null;
         this._host = null;
     }
 }
