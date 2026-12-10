@@ -29,7 +29,10 @@ export class NotchEars {
         this._left = this._createEar(true);
         this._right = this._createEar(false);
 
-        for (const prop of ['x', 'y', 'width', 'height', 'opacity', 'visible', 'translation-y'])
+        // Scale too: the press feedback shrinks the island, and ears left at the old size
+        // came apart from its top corners.
+        for (const prop of ['x', 'y', 'width', 'height', 'opacity', 'visible', 'translation-y',
+            'scale-x', 'scale-y', 'pivot-point'])
             this._track(island, `notify::${prop}`, () => this.sync());
         // The corner radius comes from CSS (:notch / :expanded), so restyling resizes the ears.
         this._track(island, 'style-changed', () => this.sync());
@@ -121,11 +124,16 @@ export class NotchEars {
         if (!this._island)
             return;
         const {x, y, width, height, opacity, visible, translation_y: ty} = this._island;
-        const size = this._earSize(height);
+        // Where the island actually is on screen, with its scale about its pivot point.
+        const {scale_x: sx, scale_y: sy} = this._island;
+        const pivot = this._island.pivot_point;
+        const left = x + width * pivot.x * (1 - sx);
+        const top = y + ty + height * pivot.y * (1 - sy);
+        const size = this._earSize(height * sy);
         const show = this._enabled && visible && opacity > 0 && size >= MIN_EAR_SIZE;
-        const earY = Math.round(y + ty);
-        const leftX = Math.round(x) - size;
-        const rightX = Math.round(x + width) - OVERLAP;
+        const earY = Math.round(top);
+        const leftX = Math.round(left) - size;
+        const rightX = Math.round(left + width * sx) - OVERLAP;
         for (const [ear, ex] of [[this._left, leftX], [this._right, rightX]]) {
             const fading = Boolean(ear.get_transition('opacity'));
             if (!show || (this._barSolid && !fading)) {

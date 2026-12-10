@@ -418,9 +418,15 @@ class Island extends St.Widget {
         this._ears?.setBarSolid(solid);
     }
 
+    // A notch is fixed to the top edge of the screen, so it shrinks toward the top instead
+    // of its centre; a floating pill shrinks about its centre.
+    _pressPivot() {
+        this.set_pivot_point(0.5, this.has_style_pseudo_class('notch') ? 0 : 0.5);
+    }
+
     pressFeedback() {
         this._clearPressTimer();
-        this.set_pivot_point(0.5, 0.5);
+        this._pressPivot();
         this.remove_transition('scale-x');
         this.remove_transition('scale-y');
         this.ease({scale_x: 0.97, scale_y: 0.97, duration: 80, mode: A.EASE_OUT_QUAD});
@@ -433,7 +439,7 @@ class Island extends St.Widget {
 
     _releaseFeedback() {
         this._clearPressTimer();
-        this.set_pivot_point(0.5, 0.5);
+        this._pressPivot();
         this.ease({scale_x: 1, scale_y: 1, duration: 100, mode: A.EASE_OUT_QUAD});
     }
 
