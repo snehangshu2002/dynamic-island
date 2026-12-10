@@ -1,0 +1,118 @@
+name: Release
+
+# Pushing a tag like v0.1.1 builds the extension zip, attaches it to a GitHub
+# release and submits it to extensions.gnome.org. Every EGO upload becomes a
+# new version in the review queue, so this runs on tags only, never on every push.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Also submit to extensions.gnome.org'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y libglib2.0-bin zip jq
+
+      - name: Check tag matches metadata.json
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          meta=$(jq -r '."version-name"' metadata.json)
+          if [ "v$meta" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match version-name $meta in metadata.json"
+            exit 1
+          fi
+
+      - name: Validate schema
+        run: glib-compile-schemas --strict --dry-run schemas/
+
+      # Same file set as `gnome-extensions pack` with the --extra-source list in
+      # CLAUDE.md, built with plain zip so the runner doesn't need gnome-shell.
+      # GNOME 45+ compiles schemas itself, so only the .xml goes in.
+      - name: Build zip
+        id: pack
+        run: |
+          uuid=$(jq -r .uuid metadata.json)
+          zipfile="$uuid.shell-extension.zip"
+          zip -r "$zipfile" metadata.json extension.js prefs.js stylesheet.css \
+              schemas/*.gschema.xml ui providers core tweaks prefs tools \
+              -x '*/.*'
+          unzip -l "$zipfile" | tail -1
+          echo "zip=$zipfile" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-zip
+          path: ${{ steps.pack.outputs.zip }}
+
+      - name: Attach to GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          ZIP: ${{ steps.pack.outputs.zip }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+          else
+            gh release create "$TAG" "$ZIP" --title "Notchbar $TAG" --generate-notes
+          fi
+
+      # Login returns a token; the upload is the same form as the web page.
+      # Ticking shell_license_compliant / tos_compliant here is the maintainer
+      # agreeing to EGO's terms, exactly as on https://extensions.gnome.org/upload/.
+      - name: Submit to extensions.gnome.org
+        if: github.ref_type == 'tag' || inputs.publish
+        env:
+          EGO_USERNAME: ${{ secrets.EGO_USERNAME }}
+          EGO_PASSWORD: ${{ secrets.EGO_PASSWORD }}
+          ZIP: ${{ steps.pack.outputs.zip }}
+        run: |
+          if [ -z "$EGO_USERNAME" ] || [ -z "$EGO_PASSWORD" ]; then
+            echo "::warning::EGO_USERNAME / EGO_PASSWORD secrets not set; skipping upload"
+            exit 0
+          fi
+
+          token=$(curl -sS --fail --max-time 60 \
+              -H 'Accept: application/json' \
+              --data-urlencode "login=$EGO_USERNAME" \
+              --data-urlencode "password=$EGO_PASSWORD" \
+              https://extensions.gnome.org/api/v1/accounts/login/ \
+            | jq -r '.token.token // empty')
+          if [ -z "$token" ]; then
+            echo "::error::EGO login failed; check the EGO_USERNAME / EGO_PASSWORD secrets"
+            exit 1
+          fi
+          echo "::add-mask::$token"
+
+          status=$(curl -sS --max-time 120 -o ego_response.json -w '%{http_code}' \
+              -H "Authorization: Token $token" \
+              -F "source=@$ZIP;type=application/zip" \
+              -F shell_license_compliant=true \
+              -F tos_compliant=true \
+              https://extensions.gnome.org/api/v1/extensions)
+
+          curl -sS --max-time 30 -o /dev/null -X POST \
+              -H "Authorization: Token $token" \
+              -F revoke_token=true \
+              https://extensions.gnome.org/api/v1/accounts/logout/ || true
+
+          if [ "$status" != 201 ]; then
+            echo "::error::EGO upload failed (HTTP $status)"
+            cat ego_response.json
+            exit 1
+          fi
+          echo "Submitted to extensions.gnome.org; it now waits for review."
