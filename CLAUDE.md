@@ -118,11 +118,29 @@ gnome-extensions disable notchbar@snehangshu2002.github.io
 # Logs
 journalctl -f -o cat /usr/bin/gnome-shell
 
-# Package for upload
+# Build the zip locally (for a hand install only; releases come from CI)
 gnome-extensions pack --extra-source=ui --extra-source=providers --extra-source=core --extra-source=tweaks --extra-source=prefs --extra-source=tools
 ```
 
 On Wayland the main session can't reload extensions without logging out, so always test in a nested session first.
+
+## Releases
+
+Releases are made by `.github/workflows/release.yml`, never by uploading a zip by hand. Full steps for humans: `docs/development.md#releasing`.
+
+```bash
+# 1. Bump "version-name" in metadata.json, commit, push
+git commit -am "Bump version to X.Y.Z" && git push
+# 2. Tag the bump commit with the same version and push the tag
+git tag vX.Y.Z && git push origin vX.Y.Z
+```
+
+A `v*` tag push checks the tag equals `v` + `version-name` (fails first otherwise), validates the schema, builds the zip with plain `zip` (same file set as `gnome-extensions pack`; no `gschemas.compiled`), attaches it to a GitHub release, then uploads to extensions.gnome.org with the `EGO_USERNAME` / `EGO_PASSWORD` repo secrets (skipped if missing). A manual run from the Actions tab builds only, unless **publish** is ticked.
+
+- Every EGO upload is a new version in the review queue: tag only real releases, never on every push.
+- If you add a new top-level source folder, add it to both the `zip` line in the workflow and the `pack` command above.
+- Never tag or push a tag without the user asking; it publishes to extensions.gnome.org. Never set the EGO secrets yourself; the user enters them (`gh secret set`).
+- A tag that failed the version check can be moved: bump, then `git push origin :refs/tags/vX.Y.Z && git tag -f vX.Y.Z && git push origin vX.Y.Z`.
 
 ## Testing checklist (before every commit)
 
