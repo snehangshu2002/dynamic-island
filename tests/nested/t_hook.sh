@@ -1,6 +1,6 @@
 # Shell hook: real interactive bash and zsh drive the tasks service; record every task state.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj;'
 gnome-extensions enable $U; wait_active; sleep 1
 # The hook reads this via gsettings --schemadir (temp dconf, not the real one).
 ev "$X e._settings.set_int('task-threshold-sec', 1); 'ok'"

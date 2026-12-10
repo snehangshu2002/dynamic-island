@@ -1,7 +1,7 @@
 # Shell tweaks (Desktop page): each one on → effect, off → GNOME back to normal;
 # all on + disable → everything restored; re-enable re-applies.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const s=e._settings; const St=imports.gi.St; const dm=Main.panel.statusArea.dateMenu;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const s=e._settings; const St=imports.gi.St; const dm=Main.panel.statusArea.dateMenu;'
 # Snapshot of everything the tweaks touch. Prototype patches are detected by comparing with the
 # originals saved at the start of the test.
 snap="$X const W=global._diProto; const kb=Main.panel.statusArea.keyboard?.container; JSON.stringify({clock: dm.container.get_parent()===Main.panel._rightBox ? 'right' : (dm.container.get_parent()===Main.panel._centerBox ? 'centre' : 'other'), kb: kb?.visible ?? null, dot: dm._indicator.visible, events: dm._eventsItem.visible, clocks: dm._clocksItem.visible, weather: dm._weatherItem.visible, wsPopupPatched: W.ws.prototype.display !== W.wsDisplay, bgMenuPatched: W.bg.prototype.open !== W.bgOpen, searchH: Main.overview.searchEntry.get_parent().height, slow: St.Settings.get().slow_down_factor, active: [...(e._tweaks?.[0].active ?? []), ...(e._tweaks?.[1].active ?? [])].length})"

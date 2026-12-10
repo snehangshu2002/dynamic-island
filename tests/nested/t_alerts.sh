@@ -1,6 +1,6 @@
 # System alerts: Caps/Num Lock, Do Not Disturb, power, removable drives.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const Gio=imports.gi.Gio; const Clutter=imports.gi.Clutter; const [lk, dnd, pw, rm]=e._alertProviders ?? [];'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const Gio=imports.gi.Gio; const Clutter=imports.gi.Clutter; const [lk, dnd, pw, rm]=e._alertProviders ?? [];'
 state="$X const v=e._views.alert; const a=e._queue.all.find(x=>x.id==='alert'); JSON.stringify({main:e._displayed()?.view ?? null, src:a?.source ?? null, title:a ? v._title.text : null, detail:a ? v._detail.text : null, tone:a?.data.tone ?? null, exp:e._island.expanded, w:Math.round(e._island.width)})"
 count='JSON.stringify(Main.layoutManager.uiGroup.get_children().filter(a => a.style_class?.startsWith("di-island")).length)'
 key() { ev "$X const d=Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE); const t=GLib.get_monotonic_time(); d.notify_keyval(t, Clutter.KEY_$1, Clutter.KeyState.PRESSED); d.notify_keyval(t+1000, Clutter.KEY_$1, Clutter.KeyState.RELEASED); 'ok'" >/dev/null; }

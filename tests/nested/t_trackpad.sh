@@ -3,7 +3,7 @@
 # opened dashboard it moves one tab (also over a scrolling list), vertical over the tab bar
 # moves one tab. Clipboard history keeps a copied PNG, shows a thumbnail, re-copies it.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island; const d=e._views?.dashboard;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island; const d=e._views?.dashboard;'
 state="$X JSON.stringify({main:e._displayed()?.view, exp:i.expanded, tab:d._tab})"
 dev="$X global._diDev = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); 'ok'"
 posOf() { ev "$X const a=$1; const [x,y]=a.get_transformed_position(); JSON.stringify([Math.round(x+a.width/2), Math.round(y+a.height/2)])" | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr ',' ' '; }

@@ -6,7 +6,7 @@
 # and duration are sent; output is never read. Short commands cause no D-Bus calls at all.
 #
 # Install: add this line to ~/.bashrc or ~/.zshrc (adjust the path):
-#   source ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io/tools/shell-hook.sh
+#   source ~/.local/share/gnome-shell/extensions/notchbar@snehangshu2002.github.io/tools/shell-hook.sh
 #
 # Threshold: the extension's "Task alert threshold" preference, read once when the shell
 # starts. Override with DI_TASK_THRESHOLD=<seconds> before sourcing. Disable with DI_DISABLE=1.
@@ -22,7 +22,7 @@ __di_loaded=1
 __di_dir=$(cd "$(dirname "${BASH_SOURCE[0]:-${(%):-%x}}")" 2>/dev/null && pwd)
 if [ -z "${DI_TASK_THRESHOLD:-}" ]; then
     DI_TASK_THRESHOLD=$(gsettings --schemadir "$__di_dir/../schemas" get \
-        org.gnome.shell.extensions.dynamic-island task-threshold-sec 2>/dev/null)
+        org.gnome.shell.extensions.notchbar task-threshold-sec 2>/dev/null)
     DI_TASK_THRESHOLD=${DI_TASK_THRESHOLD##* }
 fi
 case $DI_TASK_THRESHOLD in ''|*[!0-9]*) DI_TASK_THRESHOLD=10 ;; esac

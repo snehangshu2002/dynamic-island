@@ -1,6 +1,6 @@
 # `island run` wrapper: immediate running state, exit code passthrough, progress, stdin, hook dedupe.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj;'
 export PATH="$HERE/../../tools:$PATH"
 tasks="$X JSON.stringify(e._queue.all.filter(a=>a.source==='tasks').map(a=>[a.data.state, a.data.command, a.data.progress ?? null, a.data.exitCode ?? null]))"
 rec="$X globalThis.__diLog=new Set(); globalThis.__diRecId=e._queue.connect('changed', ()=>{ for (const a of e._queue.all.filter(a=>a.source==='tasks')) __diLog.add(JSON.stringify([a.data.state, a.data.command, a.data.progress ?? null, a.data.exitCode ?? null])); }); 'rec'"

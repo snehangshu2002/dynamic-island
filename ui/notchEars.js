@@ -6,6 +6,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const EAR_SIZE = 14;
 const MIN_EAR_SIZE = 4;
 const FADE_MS = 250;
+// Each ear reaches this far into the island. Butting edges leave a 1px seam (the expanded
+// island's hairline side border, or wallpaper when the island sits at a fractional x).
+const OVERLAP = 1;
 
 /**
  * Draws two concave black corners (up to 14x14) flanking the island in macOS notch mode,
@@ -35,7 +38,7 @@ export class NotchEars {
     _createEar(isLeft) {
         const area = new St.DrawingArea({
             style_class: 'di-notch-ear',
-            width: EAR_SIZE,
+            width: EAR_SIZE + OVERLAP,
             height: EAR_SIZE,
             reactive: false,
             visible: false,
@@ -51,14 +54,19 @@ export class NotchEars {
     _drawEar(area, isLeft) {
         const cr = area.get_context();
         try {
-            const s = area.width;
-            cr.moveTo(0, 0);
-            cr.lineTo(s, 0);
+            const s = area.height;
+            const w = area.width;
             if (isLeft) {
+                cr.moveTo(0, 0);
+                cr.lineTo(w, 0);
+                cr.lineTo(w, s);
                 cr.lineTo(s, s);
                 cr.arcNegative(0, s, s, 0, -Math.PI / 2);
             } else {
-                cr.arcNegative(s, s, s, -Math.PI / 2, Math.PI);
+                cr.moveTo(0, 0);
+                cr.lineTo(w, 0);
+                cr.arcNegative(w, s, s, -Math.PI / 2, Math.PI);
+                cr.lineTo(0, s);
             }
             cr.closePath();
             cr.setSourceRGB(0, 0, 0);
@@ -115,8 +123,10 @@ export class NotchEars {
         const {x, y, width, height, opacity, visible, translation_y: ty} = this._island;
         const size = this._earSize(height);
         const show = this._enabled && visible && opacity > 0 && size >= MIN_EAR_SIZE;
-        const earY = y + ty;
-        for (const [ear, ex] of [[this._left, x - size], [this._right, x + width]]) {
+        const earY = Math.round(y + ty);
+        const leftX = Math.round(x) - size;
+        const rightX = Math.round(x + width) - OVERLAP;
+        for (const [ear, ex] of [[this._left, leftX], [this._right, rightX]]) {
             const fading = Boolean(ear.get_transition('opacity'));
             if (!show || (this._barSolid && !fading)) {
                 ear.remove_transition('opacity');
@@ -129,8 +139,8 @@ export class NotchEars {
             } else if (!fading) {
                 ear.opacity = opacity;
             }
-            if (ear.width !== size) {
-                ear.set_size(size, size);
+            if (ear.height !== size) {
+                ear.set_size(size + OVERLAP, size);
                 ear.queue_repaint();
             }
             ear.set_position(ex, earY);

@@ -3,7 +3,7 @@
 # If Blur my Shell is installed on the host, its stylesheet and popup class are loaded too,
 # since its !important popup rules restyle the same menu.
 U=$UUID
-Q='const qs=Main.panel.statusArea.quickSettings; const m=qs.menu; const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io")?.stateObj;'
+Q='const qs=Main.panel.statusArea.quickSettings; const m=qs.menu; const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io")?.stateObj;'
 info="$Q const box=m.box; JSON.stringify({tagged:m.actor.has_style_class_name('di-qs'), boxClass:box.get_style_class_name(), bg:box.get_theme_node().get_background_color().to_string(), toggles:m.actor.get_children().length})"
 : "${SHOTS:=$T/shots}"; mkdir -p "$SHOTS"
 shot() { gdbus call --session -d org.gnome.Shell.Screenshot -o /org/gnome/Shell/Screenshot -m org.gnome.Shell.Screenshot.ScreenshotArea 1380 0 540 520 false "$SHOTS/$1.png" >/dev/null; }

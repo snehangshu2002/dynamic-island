@@ -1,6 +1,6 @@
 # Fake players drive the MPRIS provider; assert the 'media' activity follows them.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj;'
 cur="$X const c=e._queue.current; c ? JSON.stringify([c.id, c.data.title, c.data.status, c.data.identity, c.data.playerCount, c.data.canGoNext]) : 'none'"
 # Player that exists before enable: picked up via ListNames.
 python3 "$HERE/fake_mpris.py" alpha "Song A" Paused > $T/alpha.log 2>&1 & A=$!

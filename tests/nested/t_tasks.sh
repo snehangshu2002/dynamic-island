@@ -1,6 +1,6 @@
 # Tasks D-Bus service: threshold, progress, success/failure flash, short tasks ignored, cleanup.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj;'
 call() { gdbus call --session -d io.github.snehangshu2002.DynamicIsland -o /io/github/snehangshu2002/DynamicIsland/Tasks -m io.github.snehangshu2002.DynamicIsland.Tasks.$1 "${@:2}"; }
 tasks="$X JSON.stringify(e._queue.all.filter(a=>a.source==='tasks').map(a=>[a.id, a.priority, a.data.state, a.data.command, a.data.progress ?? null, a.data.exitCode ?? null, a.data.durationSec ?? null, a.sticky]))"
 gnome-extensions enable $U; wait_active; sleep 1

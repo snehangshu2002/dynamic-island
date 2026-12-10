@@ -3,7 +3,7 @@
 # Shell is alive and a hidden tray indicator stays hidden in the island.
 U=$UUID
 PNG='/usr/share/pixmaps/Zoom.png'
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const d=e._views?.dashboard; const St=imports.gi.St; const Gio=imports.gi.Gio;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const d=e._views?.dashboard; const St=imports.gi.St; const Gio=imports.gi.Gio;'
 gnome-extensions enable $U; wait_active; sleep 2
 ev "$X e._settings.set_boolean('enable-clipboard-history', true); 'ok'" >/dev/null; sleep 0.5
 for i in 1 2 3 4 5 6; do

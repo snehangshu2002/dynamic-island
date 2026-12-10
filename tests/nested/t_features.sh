@@ -2,7 +2,7 @@
 # Media seek + openDashboard, Notification Banner Peek (skips initial, GSConnect, DND),
 # File Drop Shelf, Scroll volume, and clean disable.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const i=e._island;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const i=e._island;'
 gnome-extensions enable $U; wait_active; sleep 1.5
 
 echo "-- 1: Bluetooth pure alert helper"

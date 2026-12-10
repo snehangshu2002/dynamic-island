@@ -245,12 +245,12 @@ maximized, is on by default and can be turned off on the Island page.
 
 ### Option 1: from the GitHub release (recommended for now)
 
-1. Download `dynamic-island@snehangshu2002.github.io.shell-extension.zip` from the
+1. Download `notchbar@snehangshu2002.github.io.shell-extension.zip` from the
    [latest release](https://github.com/snehangshu2002/notchbar/releases/latest).
 2. Install it:
 
    ```bash
-   gnome-extensions install --force dynamic-island@snehangshu2002.github.io.shell-extension.zip
+   gnome-extensions install --force notchbar@snehangshu2002.github.io.shell-extension.zip
    ```
 
 3. Log out and back in. On Wayland, GNOME Shell only loads new extensions at login. On X11 you
@@ -258,7 +258,7 @@ maximized, is on by default and can be turned off on the Island page.
 4. Turn it on:
 
    ```bash
-   gnome-extensions enable dynamic-island@snehangshu2002.github.io
+   gnome-extensions enable notchbar@snehangshu2002.github.io
    ```
 
    Or use the **Extensions** app or **Extension Manager**, where it now shows up as Notchbar.
@@ -276,7 +276,7 @@ one click. Until then, use Option 1.
 git clone https://github.com/snehangshu2002/notchbar.git
 cd notchbar
 glib-compile-schemas schemas/
-ln -s "$PWD" ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io
+ln -s "$PWD" ~/.local/share/gnome-shell/extensions/notchbar@snehangshu2002.github.io
 ```
 
 Log out and back in, then enable it as in Option 1. `git pull` updates it; log in again to load
@@ -292,7 +292,7 @@ OTP copy and the voice agent need one extra step each.
 Add this line to the end of `~/.bashrc` or `~/.zshrc`:
 
 ```bash
-source ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io/tools/shell-hook.sh
+source ~/.local/share/gnome-shell/extensions/notchbar@snehangshu2002.github.io/tools/shell-hook.sh
 ```
 
 Open a new terminal and run something slow, for example `sleep 12`. The island shows a spinner
@@ -309,7 +309,7 @@ after 10 seconds and a green flash when it ends.
 To report a command explicitly, put the `island` helper on your `PATH`:
 
 ```bash
-ln -s ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io/tools/island ~/.local/bin/island
+ln -s ~/.local/share/gnome-shell/extensions/notchbar@snehangshu2002.github.io/tools/island ~/.local/bin/island
 ```
 
 ```bash
@@ -332,7 +332,7 @@ The next verification code that arrives on your phone appears on the island.
 ### Voice agent
 
 ```bash
-~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io/tools/voice-setup.sh
+~/.local/share/gnome-shell/extensions/notchbar@snehangshu2002.github.io/tools/voice-setup.sh
 ```
 
 This builds whisper.cpp and downloads the speech models (about 0.65 GB, checked against pinned
@@ -342,7 +342,7 @@ signed in.
 
 ## Settings
 
-Open them with `gnome-extensions prefs dynamic-island@snehangshu2002.github.io`, or from the
+Open them with `gnome-extensions prefs notchbar@snehangshu2002.github.io`, or from the
 Extensions app. There are three pages.
 
 **Island**
@@ -424,7 +424,7 @@ gdbus call --session -d io.github.snehangshu2002.DynamicIsland \
 
 ```bash
 glib-compile-schemas schemas/
-ln -s "$PWD" ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io
+ln -s "$PWD" ~/.local/share/gnome-shell/extensions/notchbar@snehangshu2002.github.io
 journalctl -f -o cat /usr/bin/gnome-shell      # logs
 ```
 
@@ -465,7 +465,7 @@ between releases. Support for newer GNOME versions will be added after testing o
 ## Troubleshooting
 
 - **Nothing appears after installing.** Log out and back in (Wayland), then check that it is
-  enabled with `gnome-extensions info dynamic-island@snehangshu2002.github.io`.
+  enabled with `gnome-extensions info notchbar@snehangshu2002.github.io`.
 - **Errors.** Run `journalctl -f -o cat /usr/bin/gnome-shell` and look for lines mentioning
   `dynamic-island`. Please include them when you open an issue.
 - **Task alerts do not show.** Open a new terminal after adding the `source` line, and check that
@@ -478,7 +478,7 @@ between releases. Support for newer GNOME versions will be added after testing o
 ## Uninstall
 
 ```bash
-gnome-extensions uninstall dynamic-island@snehangshu2002.github.io
+gnome-extensions uninstall notchbar@snehangshu2002.github.io
 ```
 
 Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island` link, and, if

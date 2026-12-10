@@ -3,7 +3,7 @@
 # Run with the host display unset so the helper can only ever reach the headless compositor:
 #   env -u DISPLAY -u WAYLAND_DISPLAY tests/nested/run.sh tests/nested/t_shelf.sh
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const s=e._views.dashboard.shelf;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const s=e._views.dashboard.shelf;'
 DEST=io.github.snehangshu2002.DynamicIsland
 OP=/io/github/snehangshu2002/DynamicIsland/Shelf
 IF=$DEST.Shelf

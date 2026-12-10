@@ -1,6 +1,6 @@
 # OSD view in replace mode: island shows the level, GNOME's OSD stays hidden; fallbacks go to GNOME.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const Gio=imports.gi.Gio; const m=Main.osdWindowManager; const v=e._views?.osd;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const Gio=imports.gi.Gio; const m=Main.osdWindowManager; const v=e._views?.osd;'
 state="$X const c=e._island._content.get_child(); JSON.stringify({exp:e._island.expanded, w:e._island.width, h:e._island.height, child:c?.style_class ?? null, value:v._value.text, fill:Math.round(v._fill.scale_x*100)/100, over:v._fill.has_style_class_name('di-osd-fill-over'), icon:v._icon.gicon?.to_string() ?? null, gnome:m._osdWindows.map(w=>w.visible)})"
 vol="m.show(-1, new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null"
 gnome-extensions enable $U; wait_active; sleep 1

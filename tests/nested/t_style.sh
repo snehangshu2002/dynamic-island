@@ -3,7 +3,7 @@
 # Saves screenshots of the island to $SHOTS (default: the run's temp dir).
 U=$UUID
 SHOTS=${SHOTS:-$T}
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island; const fx=i._fx;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island; const fx=i._fx;'
 shot() { ev "$X const Shell=imports.gi.Shell; const [x,y]=i.get_transformed_position(); const s=new Shell.Screenshot(); const f=imports.gi.Gio.File.new_for_path('$SHOTS/$1.png').replace(null,false,0,null); s.screenshot_area(Math.round(x)-40, 0, Math.round(i.width)+80+300, Math.round(i.height)+y+30, f, () => f.close(null)); 'ok'" >/dev/null; sleep 0.6; }
 gnome-extensions enable $U; wait_active; sleep 2
 echo "-- default style is fluid"; ev "$X e._settings.get_string('animation-style')"

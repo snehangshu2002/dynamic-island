@@ -8,7 +8,7 @@
 # flash still follows the extension's "Task alert threshold". Only the command line, exit
 # code and duration are sent; output is never read. If the extension isn't running, the
 # command just runs normally. Install: symlink into a directory on your PATH, e.g.
-#   ln -s ~/.local/share/gnome-shell/extensions/dynamic-island@snehangshu2002.github.io/tools/island ~/.local/bin/island
+#   ln -s ~/.local/share/gnome-shell/extensions/notchbar@snehangshu2002.github.io/tools/island ~/.local/bin/island
 
 __di_call() {
     # `--` stops gdbus reading negative numbers as options.

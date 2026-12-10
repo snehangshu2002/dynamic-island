@@ -5,7 +5,7 @@
 # island, a real third-party indicator (clipboard-indicator) is moved, top bar styles unwind.
 # Prints only titles this test sent.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj;'
 APP=org.example.BannerApp
 mkdir -p $XDG_DATA_HOME/applications
 printf '[Desktop Entry]\nType=Application\nName=BannerApp\nExec=true\nNoDisplay=true\n' > $XDG_DATA_HOME/applications/$APP.desktop

@@ -1,6 +1,6 @@
 # OTP view: shows code, one-click copy, clipboard cleared only if unchanged. Prints only true/false.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const v=e._views?.otp; const St=imports.gi.St; const CB=St.ClipboardType.CLIPBOARD;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const v=e._views?.otp; const St=imports.gi.St; const CB=St.ClipboardType.CLIPBOARD;'
 GS=org.gnome.Shell.Extensions.GSConnect
 mkdir -p $XDG_DATA_HOME/applications
 printf '[Desktop Entry]\nType=Application\nName=GSConnect\nExec=true\nNoDisplay=true\n' > $XDG_DATA_HOME/applications/$GS.desktop

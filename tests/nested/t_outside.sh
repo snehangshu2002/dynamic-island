@@ -1,7 +1,7 @@
 # Outside clicks close the dashboard even when they land on an app window (which mutter
 # routes straight to the client, past the stage's captured-event).
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island;'
 state="$X JSON.stringify({exp:i.expanded, user:e._userExpanded, w:Math.round(i.width), modal:Main.modalCount, grab:!!e._grab})"
 dev="$X global._diDev = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); 'ok'"
 clickAt() { ev "$X const t=GLib.get_monotonic_time(); global._diDev.notify_absolute_motion(t, $1, $2); 'ok'" >/dev/null; sleep 0.3; ev "$X const t=GLib.get_monotonic_time(); global._diDev.notify_button(t, C.BUTTON_PRIMARY, C.ButtonState.PRESSED); global._diDev.notify_button(t+1000, C.BUTTON_PRIMARY, C.ButtonState.RELEASED); 'ok'" >/dev/null; sleep 0.8; }

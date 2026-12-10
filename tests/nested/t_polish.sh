@@ -1,7 +1,7 @@
 # Island polish: split pill, grow/shrink timing, nudge, animation style, screenshot hide,
 # hover expand + pin, idle click-through, auto-hide when idle.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const i=e._island; const s=i?._split; const Gio=imports.gi.Gio;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const i=e._island; const s=i?._split; const Gio=imports.gi.Gio;'
 call() { gdbus call --session -d io.github.snehangshu2002.DynamicIsland -o /io/github/snehangshu2002/DynamicIsland/Tasks -m io.github.snehangshu2002.DynamicIsland.Tasks.$1 "${@:2}" >/dev/null; }
 state="$X const mon=Main.layoutManager.primaryMonitor; const right=s.shown ? s.x+s.width : i.x+i.width; JSON.stringify({main:e._displayed()?.view ?? null, sec:e._secondaryView ? Object.keys(e._views).find(k=>e._views[k]===e._secondaryView) : null, exp:i.expanded, w:Math.round(i.width), splitShown:s.shown, splitW:Math.round(s.width), gap:s.shown ? Math.round(s.x-(i.x+i.width)) : null, centred:Math.abs((i.x - mon.x) - (mon.x+mon.width-right)) <= 2, reactive:i.reactive, op:i.opacity, pinned:e._pinned})"
 count='JSON.stringify(Main.layoutManager.uiGroup.get_children().filter(a => a.style_class === "di-island" || a.style_class === "di-island di-island-secondary").length)'

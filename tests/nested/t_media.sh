@@ -1,6 +1,6 @@
 # Media view: compact by default, click opens details, buttons drive the fake player.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const v=e._views?.media;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const v=e._views?.media;'
 state="$X const c=e._island._content.get_child(); JSON.stringify({exp:e._island.expanded, w:e._island.width, h:e._island.height, child:c?.style_class ?? null, title:v._title.text, artist:v._artist.text, play:v._playButton.child.icon_name, playerBtn:v._playerButton.visible, fill:Math.round(v._fill.scale_x*1000)/1000, poll:v._pollId>0})"
 gnome-extensions enable $U; wait_active; sleep 1
 echo "-- no player: idle"; ev "$state"

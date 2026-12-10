@@ -2,7 +2,7 @@
 # the island stays open, dots follow, arrows swap, a brief pop-up still takes over and hands
 # back, closing returns to media, a new task drops the pick.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island;'
 state="$X JSON.stringify({main:e._displayed()?.view, exp:i.expanded, pick:e._pager.picking, dots:i._dots.visible ? i._dotRow.get_children().filter(d=>d.visible).map(d=>d.child.has_style_pseudo_class('active')?1:0).join('') : '-', sec: e._secondaryView ? Object.keys(e._views).find(k=>e._views[k]===e._secondaryView) : null})"
 dev="$X global._diDev = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); 'ok'"
 centre="$X const [x,y]=i.get_transformed_position(); JSON.stringify([Math.round(x+i.width/2), Math.round(y+8)])"

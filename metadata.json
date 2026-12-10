@@ -1,11 +1,11 @@
 {
-  "uuid": "dynamic-island@snehangshu2002.github.io",
+  "uuid": "notchbar@snehangshu2002.github.io",
   "name": "Notchbar",
   "description": "A dynamic island for GNOME Shell. A small pill at the top of the screen that expands for media, volume and brightness, developer task alerts (long terminal commands finish with a success or failure flash) and one-tap copy of OTP codes mirrored from your phone through GSConnect. Clicking it opens a dashboard with a calendar, system monitor and notifications.",
   "shell-version": [
     "46"
   ],
-  "settings-schema": "org.gnome.shell.extensions.dynamic-island",
+  "settings-schema": "org.gnome.shell.extensions.notchbar",
   "url": "https://github.com/snehangshu2002/notchbar",
   "version-name": "0.1.0"
 }

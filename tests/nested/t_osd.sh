@@ -1,6 +1,6 @@
 # OSD provider: level OSDs become 'osd' activities; others go only to GNOME; disable restores.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const Gio=imports.gi.Gio; const m=Main.osdWindowManager;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const Gio=imports.gi.Gio; const m=Main.osdWindowManager;'
 act="$X const a=e._queue.all.find(a=>a.id==='osd'); a ? JSON.stringify([a.data.kind, a.data.level, a.data.maxLevel, a.data.icon.to_string()]) : 'no-osd-activity'"
 gnome_osd="$X JSON.stringify(m._osdWindows.map(w=>[w.visible, w._label.text]))"
 patched="$X JSON.stringify({showOwn: Object.hasOwn(m,'show'), hideOwn: Object.hasOwn(m,'hideAll'), active: e?._osd?.active ?? null})"

@@ -1,7 +1,7 @@
 # macOS Notch vs Pill mode, NotchEars, auto-hide-idle with Dashboard + edge reveal,
 # TopBarLookTweaks transparent/glass + clean disable restore, Privacy dots, monitor-mode.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const i=e._island; const ears=i?._ears;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const i=e._island; const ears=i?._ears;'
 count='JSON.stringify({islands:Main.layoutManager.uiGroup.get_children().filter(a => a.style_class?.startsWith("di-island")).length, ears:Main.layoutManager.uiGroup.get_children().filter(a => a.style_class === "di-notch-ear").length})'
 gnome-extensions enable $U; wait_active; sleep 2
 

@@ -5,7 +5,7 @@
 # and 3 enable/disable cycles with no leftover actors, processes or keybindings.
 # Never touches the network: weather stays off; the popup's page load may fail headless.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const i=e._island; const d=e._views?.dashboard; const C=imports.gi.Clutter;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const i=e._island; const d=e._views?.dashboard; const C=imports.gi.Clutter;'
 kb="$X global._diKb ??= C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); 'ok'"
 key() { ev "$X const t=GLib.get_monotonic_time(); for (const k of [$1]) global._diKb.notify_keyval(t, k, C.KeyState.PRESSED); for (const k of [$1].reverse()) global._diKb.notify_keyval(t+2000, k, C.KeyState.RELEASED); 'ok'" >/dev/null; sleep 0.4; }
 typeText() { for ch in $(echo "$1" | grep -o .); do key "C.KEY_$ch"; done; }

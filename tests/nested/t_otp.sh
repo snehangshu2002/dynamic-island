@@ -1,6 +1,6 @@
 # OTP provider with fake GSConnect-style notifications. Never prints a code: only true/false.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj;'
 GS=org.gnome.Shell.Extensions.GSConnect
 # GTK notifications need a matching .desktop file (GNOME 46 GtkNotificationDaemonAppSource).
 mkdir -p $XDG_DATA_HOME/applications

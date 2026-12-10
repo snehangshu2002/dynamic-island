@@ -8,7 +8,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
-UUID=dynamic-island@snehangshu2002.github.io
+UUID=notchbar@snehangshu2002.github.io
 T=$(mktemp -d "${TMPDIR:-/tmp}/di-try.XXXX")
 mkdir -p "$T/config" "$T/data/gnome-shell/extensions" "$T/cache"
 ln -s "$REPO" "$T/data/gnome-shell/extensions/$UUID"

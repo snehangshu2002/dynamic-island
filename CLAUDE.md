@@ -7,7 +7,7 @@ A GNOME Shell extension that adds a pill-shaped "dynamic island" at the top-cent
 **Positioning:** GNOME already has several island extensions (music, volume, battery, clipboard). This one stands out with **developer task alerts** and **one-tap OTP copy from the phone**. Don't add features that make it look like every other island before those two work well.
 
 - Project name: `TBD` (placeholder `dynamic-island`; the names "Island", "Isle" and "Dynamic Island" are already taken on extensions.gnome.org)
-- UUID: `dynamic-island@<your-domain-or-github>`
+- UUID: `notchbar@snehangshu2002.github.io` (renamed from `dynamic-island@...` on 2026-12-10, before EGO approval); schema `org.gnome.shell.extensions.notchbar`
 - Target: GNOME Shell 46+ (ESM extension format), Wayland first, X11 should still work
 - Language: GJS (JavaScript, ES modules), St/Clutter for UI, CSS for styling
 - License: GPL-2.0-or-later (matches GNOME Shell)
@@ -27,7 +27,7 @@ Build in this order. Each step should work on its own before starting the next.
 ## Architecture
 
 ```
-dynamic-island@.../
+notchbar@.../
 ├── metadata.json          # uuid, name, shell-version, settings-schema
 ├── extension.js           # enable()/disable() only; wires everything up
 ├── prefs.js               # Adw preferences window
@@ -102,7 +102,7 @@ Priority (high → low): OTP > task finished > OSD > system alert (lock keys, Do
 
 ```bash
 # Link into the extensions folder
-ln -s "$PWD" ~/.local/share/gnome-shell/extensions/dynamic-island@<id>
+ln -s "$PWD" ~/.local/share/gnome-shell/extensions/notchbar@snehangshu2002.github.io
 
 # Compile settings schema after changes
 glib-compile-schemas schemas/
@@ -112,8 +112,8 @@ dbus-run-session -- gnome-shell --nested --wayland
 # GNOME 49+: nested mode was replaced by the devkit; check `gnome-shell --help` for your version
 
 # Enable / disable
-gnome-extensions enable dynamic-island@<id>
-gnome-extensions disable dynamic-island@<id>
+gnome-extensions enable notchbar@snehangshu2002.github.io
+gnome-extensions disable notchbar@snehangshu2002.github.io
 
 # Logs
 journalctl -f -o cat /usr/bin/gnome-shell

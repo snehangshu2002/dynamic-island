@@ -1,6 +1,6 @@
 # Voice agent provider + view, driven by a fake agent (no mic/whisper/claude needed).
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj;'
 FAKE="$PWD/tests/nested/fake_voice_agent.js"
 voice="$X JSON.stringify(e._queue.all.filter(a=>a.id==='voice').map(a=>[a.priority, a.data.state, a.data.heard ?? null, a.data.tool ?? null, a.data.text ?? null, a.sticky]))"
 view="$X const v=e._views.voice; JSON.stringify([v._compactLabel.text, v._title.text, v._detail.text, v.autoExpand])"

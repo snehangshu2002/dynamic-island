@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.dynamic-island"
-          path="/org/gnome/shell/extensions/dynamic-island/">
+  <schema id="org.gnome.shell.extensions.notchbar"
+          path="/org/gnome/shell/extensions/notchbar/">
     <key name="island-style" type="s">
       <choices>
         <choice value="notch"/>

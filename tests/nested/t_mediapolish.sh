@@ -2,7 +2,7 @@
 # and accent tint from local cover art (cleared without art, no stale tint).
 # islandExpanded is informational: it only follows the peek once extension.js passes `relayout`.
 U=$UUID
-X='const e=Main.extensionManager.lookup("dynamic-island@snehangshu2002.github.io").stateObj; const v=e._views?.media;'
+X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const v=e._views?.media;'
 state="$X JSON.stringify({title:v._title.text, peek:v.autoExpand, tint:v.actor.style ?? null, islandExpanded:e._island.expanded})"
 ART=$T/art; mkdir -p $ART
 python3 - "$ART" <<'EOF'
