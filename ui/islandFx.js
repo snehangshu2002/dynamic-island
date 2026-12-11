@@ -6,6 +6,33 @@ const SHINE_MS = 1800;
 const DRIFT_MS = [5200, 7400];
 const DEFAULT_GLOW = [0, 120, 215];
 
+// The glow sits behind text, so a pale album colour at full strength washed secondary text
+// (white at 65%) down to 1.9:1. Each colour gets the strongest alpha up to GLOW_MAX_ALPHA that
+// still leaves that text 4.5:1 where both blobs overlap (Apple HIG, Accessibility > Vision).
+const GLOW_MAX_ALPHA = 0.42;
+const GLOW_MIN_ALPHA = 0.05;
+const TEXT_ALPHA = 0.65;
+const MIN_CONTRAST = 4.5;
+
+function luminance(rgb) {
+    const [r, g, b] = rgb.map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function glowAlpha(rgb) {
+    for (let a = GLOW_MAX_ALPHA; a > GLOW_MIN_ALPHA; a -= 0.01) {
+        const overlap = 1 - (1 - a) ** 2;
+        const bg = rgb.map(c => c * overlap);
+        const fg = bg.map(c => 255 * TEXT_ALPHA + c * (1 - TEXT_ALPHA));
+        if ((luminance(fg) + 0.05) / (luminance(bg) + 0.05) >= MIN_CONTRAST)
+            return Math.round(a * 100) / 100;
+    }
+    return GLOW_MIN_ALPHA;
+}
+
 // Light effects drawn inside the island, behind its content: a sweep of light when a new
 // activity takes over, and two slow colour glows (e.g. the album colour) while media plays.
 // Clutter's rectangle clip can't follow rounded corners, so CSS insets this layer by the
@@ -109,9 +136,11 @@ class IslandFx extends St.Widget {
         if (rgb) {
             const [r, g, b] = rgb;
             const light = rgb.map(c => Math.min(255, Math.round(c * 1.25)));
-            this._blobs[0].style = `background-gradient-start: rgba(${r},${g},${b},0.42);`;
+            // The lighter blob is the brighter of the two, so it sets the cap for both.
+            const alpha = glowAlpha(light);
+            this._blobs[0].style = `background-gradient-start: rgba(${r},${g},${b},${alpha});`;
             this._blobs[1].style =
-                `background-gradient-start: rgba(${light[0]},${light[1]},${light[2]},0.42);`;
+                `background-gradient-start: rgba(${light[0]},${light[1]},${light[2]},${alpha});`;
         }
         this._blobs.forEach((blob, i) => {
             blob.ease({

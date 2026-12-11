@@ -1,3 +1,10 @@
+/* Text colour tiers on the black island (WCAG contrast on #000 / on a 7% card):
+     primary    #fff                       21:1
+     strong     rgba(255, 255, 255, 0.85)  ~14:1   headers, icons
+     secondary  rgba(255, 255, 255, 0.65)  8.6:1 / 8.3:1   artist, details, labels
+     tertiary   rgba(255, 255, 255, 0.5)   5.3:1   least important text; floor is 4.5:1
+     disabled   0.3-0.4                    decorative icons and insensitive controls only
+   Small text in activity views uses weight 500 or more (Apple HIG, Live Activities). */
 .di-island {
     background-color: #000;
     border-radius: 18px;
@@ -114,7 +121,8 @@
 }
 
 .di-island-blob {
-    background-gradient-start: rgba(0, 120, 215, 0.42);
+    /* Overridden from islandFx.js (glowAlpha); 0.31 is what it gives the default blue. */
+    background-gradient-start: rgba(0, 120, 215, 0.31);
 }
 
 .di-island-shine-halo {
@@ -141,17 +149,18 @@
 
 .di-island-dots {
     spacing: 2px;
-    margin-bottom: 2px;
 }
 
 .di-island-dot-row {
     spacing: 0;
 }
 
-/* Hit area around each 5px dot so it is easy to click. */
+/* Hit area around each 5px dot: 21x20, over the 20x20 desktop minimum (Apple HIG,
+   Accessibility > Mobility). More padding below than above keeps the dot about where it
+   was (the old 2px margin is folded in), so it reaches only 6px into the content strip. */
 .di-island-dot-hit {
-    padding: 4px 3px;
-    border-radius: 6px;
+    padding: 6px 8px 9px 8px;
+    border-radius: 8px;
 }
 
 .di-island-dot-hit:hover .di-island-dot {
@@ -159,10 +168,12 @@
 }
 
 .di-island-page-arrow {
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.5);
     font-size: 13px;
     font-weight: 600;
     padding: 0 6px;
+    min-width: 8px;
+    min-height: 20px;
     border-radius: 8px;
 }
 
@@ -229,7 +240,7 @@
 }
 
 .di-media-art-fallback {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.5);
 }
 
 .di-media-info {
@@ -243,7 +254,8 @@
 }
 
 .di-media-artist {
-    color: #9a9aa0;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
     font-size: 12px;
 }
 
@@ -252,7 +264,7 @@
 }
 
 .di-media-player {
-    color: rgba(255, 255, 255, 0.72);
+    color: rgba(255, 255, 255, 0.65);
     font-size: 10px;
     padding: 2px 7px;
     border-radius: 999px;
@@ -286,7 +298,8 @@
 }
 
 .di-media-time {
-    color: #9a9aa0;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
     font-size: 11px;
     font-feature-settings: "tnum";
     min-width: 3.1em;
@@ -360,6 +373,7 @@
 }
 
 .di-osd-value {
+    font-weight: 500;
     min-width: 3em;
     text-align: right;
     font-feature-settings: "tnum";
@@ -371,6 +385,7 @@
 }
 
 .di-task-elapsed {
+    font-weight: 500;
     font-feature-settings: "tnum";
     font-size: 0.9em;
 }
@@ -389,7 +404,8 @@
 }
 
 .di-task-detail {
-    color: rgba(255, 255, 255, 0.7);
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
     font-size: 0.9em;
     font-feature-settings: "tnum";
 }
@@ -422,6 +438,7 @@
 }
 
 .di-voice-state {
+    font-weight: 500;
     font-feature-settings: "tnum";
     font-size: 0.9em;
 }
@@ -439,7 +456,8 @@
 }
 
 .di-voice-detail {
-    color: rgba(255, 255, 255, 0.75);
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
     font-size: 0.9em;
     font-feature-settings: "tnum";
 }
@@ -453,7 +471,8 @@
 }
 
 .di-otp-origin {
-    color: rgba(255, 255, 255, 0.7);
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
     font-size: 0.85em;
 }
 
@@ -481,7 +500,7 @@
 }
 
 .di-otp-copy-icon {
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-otp:copied .di-otp-copy-icon {
@@ -489,7 +508,7 @@
 }
 
 .di-otp-close {
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
     border-radius: 999px;
     padding: 4px;
 }
@@ -512,7 +531,8 @@
 }
 
 .di-alert-detail {
-    color: #a0a0a0;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
     font-size: 11px;
     font-feature-settings: "tnum";
 }
@@ -543,7 +563,7 @@
 .di-dash-compact-value {
     font-size: 11px;
     font-weight: 600;
-    color: #cccccc;
+    color: rgba(255, 255, 255, 0.85);
     min-width: 2.4em;
     text-align: right;
 }
@@ -564,7 +584,7 @@
 .di-dash-tab {
     padding: 3px 14px;
     border-radius: 999px;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.65);
     font-size: 0.92em;
 }
 
@@ -609,7 +629,7 @@
 }
 
 .di-dash-dim {
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.65);
     font-size: 0.88em;
 }
 
@@ -641,7 +661,7 @@
 }
 
 .di-dash-date {
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-dash-today {
@@ -669,7 +689,7 @@
 }
 
 .di-dash-nav {
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.65);
     padding: 3px 8px;
     border-radius: 999px;
 }
@@ -693,18 +713,19 @@
 }
 
 .di-dash-weekday {
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.5);
     font-size: 0.8em;
     font-weight: bold;
     height: 20px;
 }
 
 .di-dash-day-other {
-    color: rgba(255, 255, 255, 0.28);
+    color: rgba(255, 255, 255, 0.5);
 }
 
+/* Black on the accent: white on #4da3ff is only 2.6:1, black is 8.0:1 (same as .di-dash-timer-start). */
 .di-dash-day-today {
-    color: #fff;
+    color: #000;
     font-weight: bold;
     background-color: #4da3ff;
 }
@@ -755,7 +776,7 @@
 .di-dash-meter-name {
     min-width: 2.6em;
     font-size: 0.88em;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-dash-meter-value {
@@ -798,7 +819,7 @@
 }
 
 .di-dash-proc-head {
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.5);
     font-size: 0.9em;
 }
 
@@ -814,7 +835,7 @@
 .di-dash-proc-mem {
     min-width: 5em;
     text-align: right;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 /* Notifications */
@@ -912,7 +933,7 @@
 
 .di-dash-notif-app {
     font-size: 0.8em;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-dash-notif-title {
@@ -921,7 +942,7 @@
 
 .di-dash-notif-body {
     font-size: 0.88em;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.65);
     max-height: 2.7em;
 }
 
@@ -930,7 +951,7 @@
     padding: 4px;
     height: 12px;
     border-radius: 999px;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-dash-notif-close:hover {
@@ -1174,12 +1195,13 @@
 }
 
 .di-timer-label {
+    font-weight: 500;
     font-size: 11px;
-    color: #a0a0a0;
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-timer-close {
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
     border-radius: 999px;
     padding: 4px;
 }
@@ -1276,7 +1298,7 @@
 .di-dash-timer-section {
     font-size: 11px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
     padding-top: 2px;
 }
 
@@ -1368,7 +1390,7 @@
 
 .di-shelf-empty-text {
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-shelf-scroll {
@@ -1414,7 +1436,7 @@
 .di-shelf-item-close {
     padding: 4px;
     border-radius: 999px;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-shelf-item-btn:hover,
@@ -1472,7 +1494,7 @@
 }
 
 .di-notif-banner-icon {
-    color: rgba(255, 255, 255, 0.9);
+    color: rgba(255, 255, 255, 0.85);
 }
 
 .di-notif-banner-text {
@@ -1480,8 +1502,9 @@
 }
 
 .di-notif-banner-app {
+    font-weight: 500;
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-notif-banner-title {
@@ -1491,15 +1514,16 @@
 }
 
 .di-notif-banner-body {
+    font-weight: 500;
     font-size: 11px;
-    color: #a0a0a0;
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-notif-banner-close {
     margin-top: 4px;
     padding: 4px;
     border-radius: 999px;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-notif-banner-close:hover {
@@ -1597,7 +1621,7 @@
     padding: 2px 10px;
     border-radius: 999px;
     font-size: 0.85em;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .di-dash-ai-backend:hover {
@@ -1652,7 +1676,7 @@
 .di-dash-compact-date {
     font-size: 13px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 /* Island-style Quick Settings (tweak-island-quick-settings). Everything is scoped under
