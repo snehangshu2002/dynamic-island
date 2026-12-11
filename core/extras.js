@@ -14,6 +14,7 @@ import {NotesProvider} from '../providers/notes.js';
 import {TodoProvider} from '../providers/todo.js';
 import {WeatherProvider} from '../providers/weather.js';
 import {WorldClocks} from '../providers/worldClocks.js';
+import {CallBridge} from './callBridge.js';
 
 const POPUP_GAP = 10;
 const SHORTCUT_KEY = 'ai-shortcut';
@@ -70,6 +71,8 @@ export class DashboardExtras {
         this._syncNotes();
         this._startCalendar();
         this._syncReminders();
+        // call tab
+        this._call = new CallBridge(host);
     }
 
     get _view() {
@@ -338,6 +341,8 @@ export class DashboardExtras {
         this._ai = null;
         this._weather?.destroy();
         this._weather = null;
+        this._call?.destroy();
+        this._call = null;
         this._clips?.destroy();
         this._clips = null;
         this._notes?.destroy();

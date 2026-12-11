@@ -202,6 +202,18 @@ export class DashboardView {
         this._ai.setReply(error, text);
     }
 
+    // call tab: the tab is listed only while a call is active.
+    setCallHandlers(handlers) {
+        this._call.handlers = handlers;
+    }
+
+    setCallState(state) {
+        if (this._destroyed)
+            return;
+        this._call.update(state);
+        this.setTabEnabled('call', state.active);
+    }
+
     setTimerState(data) {
         this._timer?.update(data);
     }
@@ -293,6 +305,7 @@ export class DashboardView {
         this._signals.destroy();
         this._shelf?.destroy();
         this._shelf = null;
+        this._call?.destroy(); // call tab (before its actor goes with the body)
         this.actor.destroy();
         this._compact.destroy();
     }

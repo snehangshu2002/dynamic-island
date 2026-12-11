@@ -125,6 +125,7 @@ export function buildExtrasPage(settings) {
     addShortcut(widgets, 'clipboard-shortcut', 'Clipboard shortcut (e.g. <Super>v)');
     addSwitch(widgets, 'enable-notes', 'Scratchpad', 'Notes saved to ~/.local/share/dynamic-island/scratchpad.txt');
     addSwitch(widgets, 'enable-reminders', 'Reminders', 'To-do list saved to ~/.local/share/dynamic-island/todo.json');
+    addSwitch(widgets, 'enable-call-tab', 'Call tab', 'While a call app or a browser call holds the microphone: mute, back to call, live window preview');
     addSwitch(widgets, 'enable-weather', 'Weather', 'Asks Open-Meteo (internet) every 30 minutes; off means no network use');
     addEntry(widgets, 'weather-location', 'Weather city');
     addCombo(widgets, 'weather-units', 'Temperature unit', null, UNITS);

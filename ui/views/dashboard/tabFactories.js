@@ -7,6 +7,7 @@ import {AiTab} from './aiTab.js';
 import {ClipboardTab} from './clipboardTab.js';
 import {NotesTab} from './notesTab.js';
 import {RemindersTab} from './remindersTab.js';
+import {CallTab} from './callTab.js';
 
 // id -> (actions, view) => tab. A tab exposes `actor` and optionally `focus()`; it may call
 // view.setBadge(id, count) for a count on its icon. Registry entries without a factory here are
@@ -21,4 +22,5 @@ export const TAB_FACTORIES = {
     clipboard: actions => new ClipboardTab(actions),
     notes: actions => new NotesTab(actions),
     reminders: actions => new RemindersTab(actions),
+    call: () => new CallTab(),
 };

@@ -13,6 +13,7 @@ export const TAB_REGISTRY = [
     {id: 'ai', title: 'AI', icon: 'isle-sparkle-symbolic', iconFill: 'isle-sparkle-symbolic', optional: true},
     {id: 'clipboard', title: 'Clipboard', icon: 'isle-clipboard', iconFill: 'isle-clipboard', optional: true},
     {id: 'notes', title: 'Notes', icon: 'isle-text', iconFill: 'isle-text', optional: true},
+    {id: 'call', title: 'Call', icon: 'isle-phone', iconFill: 'isle-phone-fill', optional: true},
     {id: 'reminders', title: 'Reminders', icon: 'isle-tasks', iconFill: 'isle-tasks-fill', optional: true},
 ];
 

@@ -313,5 +313,9 @@
       <default>false</default>
       <summary>Reminders (to-do list) tab in the dashboard, saved to the user data folder</summary>
     </key>
+    <key name="enable-call-tab" type="b">
+      <default>true</default>
+      <summary>Show a Call tab while an app or a browser tab is on a call (microphone held), with mute, a way back and a live preview of the call window</summary>
+    </key>
   </schema>
 </schemalist>
