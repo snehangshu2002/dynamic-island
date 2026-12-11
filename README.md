@@ -66,6 +66,7 @@ pieces of the top bar you would otherwise keep around.
 - [Compatibility](#compatibility)
 - [Troubleshooting](#troubleshooting)
 - [Uninstall](#uninstall)
+- [Changelog](#changelog)
 - [License and credits](#license-and-credits)
 
 ## Features
@@ -450,6 +451,35 @@ gnome-extensions uninstall notchbar@snehangshu2002.github.io
 Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island` link,
 `~/.cache/notchbar` (images pasted into the Shelf), and, if you used the voice agent,
 `~/.local/share/dynamic-island`.
+
+## Changelog
+
+### 0.1.3 (2026-12-11)
+
+- Easier-to-read text on the black island: text colours use four contrast levels, each at least 4.5:1.
+  Days from other months, weekday letters, process headers and page arrows were too faint before.
+- The calendar's today cell is now black on the accent colour, for better contrast.
+- Small text in activity views is slightly bolder (weight 500).
+- The album-colour glow dims itself on pale covers, so text over it stays readable.
+- Page dots and arrows have a larger click area (20x20).
+
+### 0.1.2 (2026-12-10)
+
+- File Drop Shelf: drag files onto the expanded notch on Wayland, paste copied images such as screenshots,
+  open the shelf by dragging onto the notch. A close crash and hover flicker are fixed.
+- The notch's ears stay joined to the island while it is pressed.
+- Window effects from other extensions no longer apply to the shelf's helper windows.
+
+### 0.1.1 (2026-12-10)
+
+- New UUID: `notchbar@snehangshu2002.github.io`.
+- The notch's ears blend smoothly into the island's bottom corners.
+- Tray icons that their app has hidden stay hidden.
+- Fixed a GNOME Shell crash caused by clipboard image thumbnails.
+
+### 0.1.0 (2026-12-10)
+
+- First release.
 
 ## License and credits
 
