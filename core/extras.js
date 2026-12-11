@@ -260,6 +260,8 @@ export class DashboardExtras {
         this._worldClocks = new WorldClocks(null);
         this._alarm = new CalendarAlarm(this._host.queue, this._settings, this._calendar);
         this._view?.setCalendarModel({calendar: this._calendar, worldClocks: this._worldClocks});
+    }
+
     _syncReminders() {
         const on = this._settings.get_boolean('enable-reminders');
         this._view?.setTabEnabled('reminders', on);
