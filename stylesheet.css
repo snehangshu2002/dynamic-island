@@ -575,40 +575,51 @@
 }
 
 .di-dash-tabs {
-    spacing: 4px;
     padding: 3px;
     border-radius: 999px;
     background-color: rgba(255, 255, 255, 0.09);
 }
 
+.di-dash-tabs-row {
+    spacing: 2px;
+}
+
+/* Icon buttons; the open one lights a pill and shows its name. Icon brightness is eased in
+ * tabStrip.js, so the colour here only matters for symbolic icons. */
 .di-dash-tab {
-    padding: 3px 14px;
+    padding: 5px 10px;
     border-radius: 999px;
-    color: rgba(255, 255, 255, 0.65);
-    font-size: 0.92em;
+    color: #fff;
+    transition-duration: 150ms;
 }
 
 .di-dash-tab:hover {
-    color: #fff;
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(255, 255, 255, 0.07);
 }
 
-.di-dash-tab-active,
-.di-dash-tab-active:hover {
-    color: #000;
-    font-weight: bold;
-    background-color: #fff;
+.di-dash-tab:checked,
+.di-dash-tab:checked:hover {
+    background-color: rgba(255, 255, 255, 0.18);
 }
 
 .di-dash-tab-box {
-    spacing: 6px;
+    spacing: 0;
+    min-height: 18px;
 }
 
+/* The gap from the icon is the name's own margin, so a closed name takes no room. */
+.di-dash-tab-label {
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 6px;
+}
+
+/* A count on the tab icon's corner. */
 .di-dash-badge {
-    font-size: 0.78em;
+    font-size: 9px;
     font-weight: bold;
-    min-width: 1.1em;
-    padding: 0 5px;
+    min-width: 12px;
+    padding: 0 3px;
     border-radius: 999px;
     text-align: center;
     color: #fff;
@@ -1668,8 +1679,11 @@
 }
 
 .di-dash-tabs-tight .di-dash-tab {
-    padding: 3px 7px;
-    font-size: 0.85em;
+    padding: 5px 7px;
+}
+
+.di-dash-tabs-tight .di-dash-tab-label {
+    font-size: 11px;
 }
 
 /* Idle pill date: same size as the time, quieter, so the time still leads. */

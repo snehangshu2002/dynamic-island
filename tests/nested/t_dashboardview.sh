@@ -61,7 +61,7 @@ ev "const v=globalThis.__v; JSON.stringify({compactPref: v.compactActor.get_pref
 ev "String(globalThis.__ready) + (globalThis.__err ?? '')"
 state='const v=globalThis.__v; JSON.stringify({tab:v._tab, calls:globalThis.__calls.join(","), tray:v._trayRow.visible, badge:v._badge.visible ? v._badge.text : null})'
 ev "$state"
-tab() { ev "globalThis.__v._showTab('$1'); 'ok'" >/dev/null; sleep 0.3; }
+tab() { ev "globalThis.__v._showTab('$1'); 'ok'" >/dev/null; sleep 0.5; }
 echo "-- expand on calendar: no setDetail"
 ev "globalThis.__v.setExpanded(true); 'ok'" >/dev/null; sleep 0.3
 shot compact 80 0 240 72; shot calendar 80 80 600 370; ev "$state"
@@ -79,7 +79,7 @@ ev "const v=globalThis.__v; const C=imports.gi.Clutter; const out=[]; const fake
 ev "$state"
 echo "-- Notifications tab (click via emit)"
 ev "globalThis.__v.update(__data()); 'ok'" >/dev/null
-ev "const v=globalThis.__v; v._tabButtons.notifications.emit('clicked', 1); 'ok'" >/dev/null; sleep 0.3
+ev "const v=globalThis.__v; v._tabButtons.notifications.emit('clicked', 1); 'ok'" >/dev/null; sleep 0.5
 shot notifications 80 80 600 370; ev "$state"
 ev "const v=globalThis.__v; const rows=v._notifications._list.get_children(); rows[1].get_child_at_index(0).emit('clicked',1); rows[0].get_child_at_index(1).emit('clicked',1); v._notifications._clear.emit('clicked',1); v._notifications._dnd.emit('clicked',1); globalThis.__calls.join(',')"
 echo "-- DND on and empty state"
