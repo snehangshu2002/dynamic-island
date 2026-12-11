@@ -454,6 +454,24 @@ Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island
 
 ## Changelog
 
+### 0.2.0 (2026-12-11)
+
+- **Spring motion** (new default style): the island opens and closes on a smooth spring that
+  you can reverse mid-way; it keeps its speed instead of jumping. Corner rounding now moves with the size,
+  and content cross-fades pick up where they left off. The older styles are still in settings.
+- **Icon tabs:** dashboard sections are now icons; the open tab shows its name. Pages slide left or right
+  depending on direction. Ctrl+Tab and Ctrl+1–9 switch tabs.
+- **Calendar events:** click a day, type something like "Dinner 20:00" and press Enter. Days with events
+  get a dot, and an alert rings 10 minutes before a timed event. GNOME calendars can be shown
+  read-only (off by default). World clocks from GNOME Clocks appear under the agenda.
+- **Reminders tab** (optional): a to-do list saved to `~/.local/share/dynamic-island/todo.json`.
+- **Call tab:** while a call app or a browser call uses the microphone, shows the app, call length,
+  a mute button, "Back to call" and a live preview of the call window.
+- **System tab:** labelled bars, plus GPU load and CPU temperature where available.
+- **Alert motions:** short bounce, shake, rise and bell animations on volume/brightness, task results and codes.
+- Preparation for GNOME 51: the newer BoxLayout, volume/brightness pop-up and keyboard APIs are used when present.
+- License is now GPL-3.0-or-later.
+
 ### 0.1.3 (2026-12-11)
 
 - Easier-to-read text on the black island: text colours use four contrast levels, each at least 4.5:1.
