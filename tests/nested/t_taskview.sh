@@ -10,7 +10,7 @@ echo "-- click: details"; ev "$X e._onIslandClicked(); 'ok'"; call Progress t1 0
 echo "-- success flash (auto-expand)"; call Finish t1 0 125; sleep 0.6; ev "$state"
 sleep 4; echo "-- flash gone: idle, ticking stopped"; ev "$state"
 echo "-- failure flash"; call Start t2 "npm test"; sleep 1.3; call Finish t2 1 3725; sleep 0.6; ev "$state"
-echo "-- OSD interrupts failure? no: task finished outranks OSD -> GNOME OSD"; ev "$X const Gio=imports.gi.Gio; Main.osdWindowManager.show(-1, new Gio.ThemedIcon({name:'audio-volume-high-symbolic'}), null, 0.5, 1); JSON.stringify([e._displayed().id, Main.osdWindowManager._osdWindows.map(w=>w.visible)])"
+echo "-- OSD interrupts failure? no: task finished outranks OSD -> GNOME OSD"; ev "$X const Gio=imports.gi.Gio; $OSD(new Gio.ThemedIcon({name:'audio-volume-high-symbolic'}), null, 0.5, 1); JSON.stringify([e._displayed().id, Main.osdWindowManager._osdWindows.map(w=>w.visible)])"
 echo "-- running task outranks media"
 python3 "$HERE/fake_mpris.py" alpha "Song A" Playing > $T/alpha.log 2>&1 & A=$!
 sleep 8.5; ev "$X e._displayed().id"; call Start t3 "make"; sleep 1.3; ev "$X e._displayed().id + ' ' + e._island._content.get_child()?.style_class"

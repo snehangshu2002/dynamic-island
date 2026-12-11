@@ -5,6 +5,7 @@ import St from 'gi://St';
 
 import {ArtTint} from './artTint.js';
 import {AudioVisualizer} from './visualizer.js';
+import {VERTICAL} from '../../core/compat.js';
 
 const EXPANDED_ART_SIZE = 48;
 const COMPACT_ART_SIZE = 20;
@@ -112,7 +113,7 @@ export class MediaView {
     }
 
     _buildExpanded() {
-        this.actor = new St.BoxLayout({style_class: 'di-media', vertical: true, x_expand: true, y_expand: true});
+        this.actor = new St.BoxLayout({style_class: 'di-media', ...VERTICAL, x_expand: true, y_expand: true});
 
         const header = new St.BoxLayout({style_class: 'di-media-header', y_align: Clutter.ActorAlign.CENTER});
         [this._art, this._artFallback] = this._makeArtBox('di-media-art', EXPANDED_ART_SIZE, 24);
@@ -120,7 +121,7 @@ export class MediaView {
 
         const info = new St.BoxLayout({
             style_class: 'di-media-info',
-            vertical: true,
+            ...VERTICAL,
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
         });

@@ -20,7 +20,7 @@ ev "$X const C=imports.gi.Clutter; global._diPtr = C.get_default_backend().get_d
 ev "$X JSON.stringify({edgeHoverRevealOp:i.opacity, reactive:i.reactive, idleHidden:i.isHiddenBy('idle')})"
 ev "$X global._diPtr.notify_absolute_motion(GLib.get_monotonic_time(), 960, 500); 'ok'" >/dev/null; sleep 0.8
 ev "$X JSON.stringify({afterEdgeLeaveOp:i.opacity, idleHidden:i.isHiddenBy('idle')})"
-ev "$X Main.osdWindowManager.show(-1, new imports.gi.Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.5, 1); 'ok'" >/dev/null; sleep 0.5
+ev "$X $OSD(new imports.gi.Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.5, 1); 'ok'" >/dev/null; sleep 0.5
 ev "$X JSON.stringify({osdWakesOp:i.opacity, main:e._displayed()?.view})"
 sleep 1.8
 ev "$X JSON.stringify({osdGoneOp:i.opacity, idleHidden:i.isHiddenBy('idle')})"

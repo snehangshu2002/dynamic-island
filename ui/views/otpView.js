@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
+import {VERTICAL} from '../../core/compat.js';
 
 const COPIED_LINGER_MS = 1200;
 
@@ -23,7 +24,7 @@ export class OtpView {
         this._clipboard = St.Clipboard.get_default();
 
         this.actor = new St.BoxLayout({style_class: 'di-otp', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
-        const info = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        const info = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this._origin = new St.Label({style_class: 'di-otp-origin'});
         info.add_child(this._origin);
 

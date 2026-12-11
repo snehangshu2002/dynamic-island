@@ -12,11 +12,17 @@ ln -s "$REPO" "$T/data/gnome-shell/extensions/$UUID"
 ln -s "$HERE/helper@di-test" "$T/data/gnome-shell/extensions/helper@di-test"
 export XDG_CONFIG_HOME=$T/config XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
 export BODY=$(realpath "$1") LOG=$T/shell.log T HERE UUID
+# All-monitor level OSD for test bodies: GNOME 51 has showAll(icon, label, level, max);
+# GNOME 46 has show(monitorIndex, icon, label, level, max) with -1 for all monitors.
+export OSD='((...a) => Main.osdWindowManager.showAll ? Main.osdWindowManager.showAll(...a) : Main.osdWindowManager.show(-1, ...a))'
+
 echo "TMP=$T"
 timeout "${DI_TIMEOUT:-150}" dbus-run-session -- bash -c '
   # Headless, not --nested: a nested shell is a window in the host session, and closing it
   # crashed the host gnome-shell (Clutter destroy_all_children assertion) with window-effect
   # extensions enabled. A headless shell never touches the host compositor.
+  # Container runs test newer shells than metadata.json lists; let them load anyway.
+  [ "${DI_NO_VERSION_CHECK:-}" = 1 ] && gsettings set org.gnome.shell disable-extension-version-validation true
   gnome-shell --headless --virtual-monitor 1920x1080 --wayland --wayland-display=di-nested-$$ >"$LOG" 2>&1 &
   SP=$!
   for i in $(seq 60); do
@@ -32,4 +38,4 @@ timeout "${DI_TIMEOUT:-150}" dbus-run-session -- bash -c '
   kill $SP; wait $SP
 ' 2>"$T/session.err"
 echo "=== extension-related log lines ==="
-grep -n -i -E "dynamic-island|JS ERROR|JS WARNING|Exception|TypeError|ReferenceError" "$LOG" | head -80
+grep -n -i -E "dynamic-island|notchbar@|JS ERROR|JS WARNING|Exception|TypeError|ReferenceError" "$LOG" | head -80

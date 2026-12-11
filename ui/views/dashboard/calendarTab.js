@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {label} from './widgets.js';
+import {VERTICAL} from '../../../core/compat.js';
 
 const WEEKS = 6;
 
@@ -23,7 +24,7 @@ export class CalendarTab {
     _buildSide() {
         const side = new St.BoxLayout({
             style_class: 'di-dash-cal-side',
-            vertical: true,
+            ...VERTICAL,
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
@@ -66,7 +67,7 @@ export class CalendarTab {
     }
 
     _buildMonth() {
-        const month = new St.BoxLayout({style_class: 'di-dash-month', vertical: true});
+        const month = new St.BoxLayout({style_class: 'di-dash-month', ...VERTICAL});
 
         const nav = new St.BoxLayout({style_class: 'di-dash-month-nav'});
         this._prev = this._navButton('go-previous-symbolic', () => this._goTo(this._monthOffset - 1));

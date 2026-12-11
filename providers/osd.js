@@ -5,11 +5,31 @@ import {Priority} from '../core/activityQueue.js';
 const ACTIVITY_ID = 'osd';
 const TIMEOUT_MS = 1500;
 
-// Checked against GNOME Shell 46 ui/osdWindow.js: OsdWindowManager.show(monitorIndex, icon,
-// label, level, maxLevel) and hideAll(). Callers: status/volume.js (volume, with level),
-// shellDBus.js ShowOSD (gsd-media-keys: brightness with level; caps lock, airplane mode etc.
-// without), windowManager.js (no level), switcherPopup.js (hideAll).
-const EXPECTED_SHOW_ARGS = 5;
+// Two OsdWindowManager shapes are known; anything else is left alone.
+// GNOME 46 ui/osdWindow.js: show(monitorIndex, icon, label, level, maxLevel) and hideAll().
+//   Callers: status/volume.js (level), shellDBus.js ShowOSD (gsd-media-keys: brightness with
+//   level; caps lock, airplane mode etc. without), windowManager.js (no level), switcherPopup.js.
+// GNOME 51.1: showAll(icon, label, level, maxLevel) from volume.js and shellDBus.js;
+//   showOne(monitorIndex, icon, label, level, maxLevel) from shellDBus.js and windowManager.js
+//   (no level); show(icon, label, {monitorIndex: {level, maxLevel}}) from misc/brightnessManager.js
+//   (per-monitor brightness); hideAll() from switcherPopup.js.
+function osdShape(m) {
+    const fn = name => typeof m?.[name] === 'function';
+    if (!fn('show') || !fn('hideAll'))
+        return null;
+    if (m.show.length === 5 && !fn('showAll'))
+        return 'gnome46';
+    if (m.show.length === 3 && fn('showOne') && fn('showAll'))
+        return 'gnome51';
+    return null;
+}
+
+// The island sits on the primary monitor, so prefer that monitor's level.
+function pickLevel(levels) {
+    const primary = Main.layoutManager.primaryIndex;
+    const entry = levels?.[primary] ?? Object.values(levels ?? {}).find(Boolean);
+    return entry ? [entry.level, entry.maxLevel] : [undefined, undefined];
+}
 
 function kindFromIcon(icon) {
     const name = icon?.to_string?.() ?? '';
@@ -35,32 +55,49 @@ export class OsdProvider {
         this.active = false;
 
         // Safeguard: if GNOME changed this API, leave it alone and GNOME's OSD keeps working.
-        const show = this._manager?.show;
-        const hideAll = this._manager?.hideAll;
-        if (typeof show !== 'function' || typeof hideAll !== 'function' ||
-            show.length !== EXPECTED_SHOW_ARGS) {
+        const shape = osdShape(this._manager);
+        if (!shape) {
             console.warn('dynamic-island: OsdWindowManager API not as expected; leaving GNOME OSD untouched');
             return;
         }
 
-        this._origShow = show;
-        this._origHideAll = hideAll;
+        this._patched = [];
+        if (shape === 'gnome46') {
+            this._wrap('show', (_monitorIndex, icon, label, level, maxLevel) => [icon, label, level, maxLevel]);
+        } else {
+            this._wrap('showAll', (icon, label, level, maxLevel) => [icon, label, level, maxLevel]);
+            this._wrap('showOne', (_monitorIndex, icon, label, level, maxLevel) => [icon, label, level, maxLevel]);
+            this._wrap('show', (icon, label, levels) => [icon, label, ...pickLevel(levels)]);
+        }
         const provider = this;
-        this._manager.show = function (monitorIndex, icon, label, level, maxLevel) {
+        this._wrapRaw('hideAll', function (orig, args) {
+            provider._queue?.remove(ACTIVITY_ID);
+            return orig.apply(this, args);
+        });
+        this.active = true;
+    }
+
+    // `toOsd` maps the method's arguments to (icon, label, level, maxLevel).
+    _wrap(name, toOsd) {
+        const provider = this;
+        this._wrapRaw(name, function (orig, args) {
             let handled = false;
             try {
-                handled = provider._onShow(icon, label, level, maxLevel);
+                handled = provider._onShow(...toOsd(...args));
             } catch (e) {
                 logError(e, 'dynamic-island: OSD intercept failed, falling back');
             }
             if (!handled || !provider._replace)
-                provider._origShow.call(this, monitorIndex, icon, label, level, maxLevel);
+                orig.apply(this, args);
+        });
+    }
+
+    _wrapRaw(name, body) {
+        const orig = this._manager[name];
+        this._patched.push([name, orig]);
+        this._manager[name] = function (...args) {
+            return body.call(this, orig, args);
         };
-        this._manager.hideAll = function () {
-            provider._queue?.remove(ACTIVITY_ID);
-            provider._origHideAll.call(this);
-        };
-        this.active = true;
     }
 
     // Returns true when the island takes this OSD; false sends it to GNOME's own.
@@ -89,14 +126,15 @@ export class OsdProvider {
 
     destroy() {
         if (this.active) {
-            this._manager.show = this._origShow;
-            this._manager.hideAll = this._origHideAll;
-            // Instance properties shadowed the prototype methods; removing them restores the
-            // prototype lookup exactly as before.
-            if (this._manager.show === Object.getPrototypeOf(this._manager).show)
-                delete this._manager.show;
-            if (this._manager.hideAll === Object.getPrototypeOf(this._manager).hideAll)
-                delete this._manager.hideAll;
+            const proto = Object.getPrototypeOf(this._manager);
+            for (const [name, orig] of this._patched) {
+                // Instance properties shadowed the prototype methods; removing them restores
+                // the prototype lookup exactly as before.
+                this._manager[name] = orig;
+                if (orig === proto[name])
+                    delete this._manager[name];
+            }
+            this._patched = null;
         }
         this.active = false;
         this._queue?.remove(ACTIVITY_ID);

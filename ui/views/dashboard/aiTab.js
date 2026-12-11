@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import {label} from './widgets.js';
+import {VERTICAL} from '../../../core/compat.js';
 
 export const AI_BACKENDS = [
     ['cli', 'Auto CLI'],
@@ -18,7 +19,7 @@ export class AiTab {
         this._backend = 'cli';
         this._reply = '';
 
-        this.actor = new St.BoxLayout({style_class: 'di-dash-ai', vertical: true, x_expand: true, y_expand: true});
+        this.actor = new St.BoxLayout({style_class: 'di-dash-ai', ...VERTICAL, x_expand: true, y_expand: true});
 
         const head = new St.BoxLayout({style_class: 'di-dash-notif-head'});
         this._backendButtons = {};
@@ -41,7 +42,7 @@ export class AiTab {
         }
         this.actor.add_child(this._webBox);
 
-        this._chat = new St.BoxLayout({vertical: true, x_expand: true, y_expand: true});
+        this._chat = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true});
         const scroll = new St.ScrollView({
             style_class: 'di-dash-scroll di-dash-ai-reply-scroll',
             x_expand: true,
@@ -53,7 +54,7 @@ export class AiTab {
         this._replyLabel = label('', 'di-dash-ai-reply', {x_expand: true, y_align: Clutter.ActorAlign.START});
         this._replyLabel.clutter_text.line_wrap = true;
         this._replyLabel.clutter_text.selectable = true;
-        const replyBox = new St.BoxLayout({vertical: true, x_expand: true});
+        const replyBox = new St.BoxLayout({...VERTICAL, x_expand: true});
         replyBox.add_child(this._replyLabel);
         scroll.add_child(replyBox);
         this._chat.add_child(scroll);

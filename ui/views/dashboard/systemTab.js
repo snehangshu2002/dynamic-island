@@ -7,6 +7,7 @@ import {COLORS, CoreBars, Sparkline} from './graph.js';
 import {
     NO_VALUE, formatMem, formatPercent, formatRate, formatUptime, formatUsage, toneFor,
 } from './format.js';
+import {VERTICAL} from '../../../core/compat.js';
 
 const PROC_ROWS = 6;
 
@@ -22,7 +23,7 @@ export class SystemTab {
     _column(extraClass) {
         return new St.BoxLayout({
             style_class: `di-dash-column ${extraClass}`,
-            vertical: true,
+            ...VERTICAL,
             x_expand: true,
             y_expand: true,
         });
@@ -90,7 +91,7 @@ export class SystemTab {
     }
 
     _buildProcs() {
-        const table = new St.BoxLayout({style_class: 'di-dash-procs', vertical: true});
+        const table = new St.BoxLayout({style_class: 'di-dash-procs', ...VERTICAL});
         const head = new St.BoxLayout({style_class: 'di-dash-proc-row'});
         head.add_child(label('Process', 'di-dash-proc-head', {x_expand: true}));
         head.add_child(label('CPU', 'di-dash-proc-head di-dash-proc-cpu', {x_align: Clutter.ActorAlign.END}));

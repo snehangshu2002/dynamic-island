@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
+import {VERTICAL} from '../../core/compat.js';
 
 const RING_SIZE = 20;
 const RING_STROKE = 2.4;
@@ -99,7 +100,7 @@ export class TimerView {
 
         this._runningBox = new St.BoxLayout({
             style_class: 'di-timer-running',
-            vertical: true,
+            ...VERTICAL,
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
         });

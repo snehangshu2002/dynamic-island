@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import {label} from './widgets.js';
+import {VERTICAL} from '../../../core/compat.js';
 
 // Multi-line scratchpad. Each edit is handed to setNotes(); the provider debounces the save.
 // actions: {setNotes(text), copyText(text)}
@@ -10,7 +11,7 @@ export class NotesTab {
         this._actions = actions;
         this._loading = false;
 
-        this.actor = new St.BoxLayout({style_class: 'di-dash-notes', vertical: true, x_expand: true, y_expand: true});
+        this.actor = new St.BoxLayout({style_class: 'di-dash-notes', ...VERTICAL, x_expand: true, y_expand: true});
         const head = new St.BoxLayout({style_class: 'di-dash-notif-head'});
         head.add_child(label('Scratchpad', 'di-dash-section-title', {x_expand: true}));
         const copy = new St.Button({style_class: 'di-dash-button', label: 'Copy all'});
@@ -48,7 +49,7 @@ export class NotesTab {
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
             overlay_scrollbars: true,
         });
-        const holder = new St.BoxLayout({vertical: true, x_expand: true, y_expand: true});
+        const holder = new St.BoxLayout({...VERTICAL, x_expand: true, y_expand: true});
         holder.add_child(this.entry);
         scroll.add_child(holder);
         this.actor.add_child(scroll);

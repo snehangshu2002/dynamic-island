@@ -19,7 +19,7 @@ ev "$X e._settings.set_string('island-style', 'pill'); 'ok'" >/dev/null; sleep 0
 echo "pill mode collapsed (expect splitShown:true, splitW:34, gap:8):"; ev "$state"
 ev "$X JSON.stringify({secHoldsMediaBadge: i.secondaryContent === e._views.media.badgeActor, mainHoldsTask: i.content === e._views.task.compactActor})"
 echo "-- 1: OSD expanded on top -> split pill hides immediately"
-ev "$X Main.osdWindowManager.show(-1, new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.5, 1); 'ok'"; sleep 0.6
+ev "$X $OSD(new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.5, 1); 'ok'"; sleep 0.6
 ev "$state"
 sleep 2; echo "-- OSD gone: task back in main, media badge back in split"; ev "$state"
 
@@ -48,7 +48,7 @@ ev "$pin"; kill $A; sleep 2; ev "$state"
 
 echo "-- 10: auto-hide when idle"
 ev "$X e._settings.set_boolean('auto-hide-idle', true); 'ok'"; sleep 0.5; ev "$state"
-ev "$X Main.osdWindowManager.show(-1, new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.4, 1); 'ok'"; sleep 0.5; ev "$state"
+ev "$X $OSD(new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.4, 1); 'ok'"; sleep 0.5; ev "$state"
 sleep 2; ev "$state"; ev "$X e._settings.set_boolean('auto-hide-idle', false); 'ok'"; sleep 0.5; ev "$state"
 
 echo "-- 7: screenshot UI hides the island and the split pill; OSD goes to GNOME meanwhile"

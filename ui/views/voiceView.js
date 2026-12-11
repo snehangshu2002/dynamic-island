@@ -7,6 +7,7 @@ import St from 'gi://St';
 import * as Animation from 'resource:///org/gnome/shell/ui/animation.js';
 
 import {formatDuration} from './taskView.js';
+import {VERTICAL} from '../../core/compat.js';
 
 const SPINNER_SIZE = 16;
 const MAX_REPLY_CHARS = 180;
@@ -73,7 +74,7 @@ export class VoiceView {
         this._icon = new St.Icon({style_class: 'di-voice-status', icon_size: 24});
         this._spinner = new Animation.Spinner(SPINNER_SIZE * 1.5, {animate: false});
         this.actor.add_child(this._iconBin);
-        const info = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER, style_class: 'di-voice-info'});
+        const info = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER, style_class: 'di-voice-info'});
         this._title = new St.Label({style_class: 'di-voice-title'});
         this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._detail = new St.Label({style_class: 'di-voice-detail'});

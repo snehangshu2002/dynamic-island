@@ -4,6 +4,7 @@ import St from 'gi://St';
 
 import {label} from './widgets.js';
 import {formatAge} from './format.js';
+import {VERTICAL} from '../../../core/compat.js';
 
 const FALLBACK_ICON = 'dialog-information-symbolic';
 
@@ -17,7 +18,7 @@ export class NotificationsTab {
 
         this.actor = new St.BoxLayout({
             style_class: 'di-dash-notifs',
-            vertical: true,
+            ...VERTICAL,
             x_expand: true,
             y_expand: true,
         });
@@ -31,10 +32,10 @@ export class NotificationsTab {
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
             overlay_scrollbars: true,
         });
-        this._list = new St.BoxLayout({style_class: 'di-dash-notif-list', vertical: true, x_expand: true});
+        this._list = new St.BoxLayout({style_class: 'di-dash-notif-list', ...VERTICAL, x_expand: true});
         this._scroll.add_child(this._list);
 
-        this._empty = new St.BoxLayout({style_class: 'di-dash-empty', vertical: true, x_expand: true, y_expand: true});
+        this._empty = new St.BoxLayout({style_class: 'di-dash-empty', ...VERTICAL, x_expand: true, y_expand: true});
         this._empty.add_child(new St.Icon({
             icon_name: 'preferences-system-notifications-symbolic',
             icon_size: 28,
@@ -160,7 +161,7 @@ export class NotificationsTab {
         else
             icon.icon_name = FALLBACK_ICON;
 
-        const text = new St.BoxLayout({style_class: 'di-dash-notif-text', vertical: true, x_expand: true});
+        const text = new St.BoxLayout({style_class: 'di-dash-notif-text', ...VERTICAL, x_expand: true});
         const age = label('', 'di-dash-notif-app');
         age.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const title = label(item.title, 'di-dash-notif-title');

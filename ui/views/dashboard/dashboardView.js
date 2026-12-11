@@ -13,6 +13,7 @@ import {ClipboardTab} from './clipboardTab.js';
 import {NotesTab} from './notesTab.js';
 import {CompactPill} from './compactPill.js';
 import {label} from './widgets.js';
+import {VERTICAL} from '../../../core/compat.js';
 
 const TABS = ['calendar', 'system', 'notifications', 'timer', 'shelf', 'ai', 'clipboard', 'notes'];
 const TAB_TITLES = {
@@ -75,7 +76,7 @@ export class DashboardView {
     _buildExpanded() {
         // Reactive so scrolls over the dashboard's background target it (and reach the
         // captured handler below) instead of the island; clicks still bubble to the island.
-        this.actor = new St.BoxLayout({style_class: 'di-dash', vertical: true, x_expand: true, y_expand: true, reactive: true});
+        this.actor = new St.BoxLayout({style_class: 'di-dash', ...VERTICAL, x_expand: true, y_expand: true, reactive: true});
 
         this._tabBar = new St.BoxLayout({style_class: 'di-dash-tabs', reactive: true, x_align: Clutter.ActorAlign.CENTER});
         this._tabButtons = {};

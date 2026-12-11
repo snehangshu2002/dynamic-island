@@ -5,6 +5,7 @@ import St from 'gi://St';
 
 // GNOME Shell 46 ui/animation.js: Spinner(size, {animate}) with play()/stop().
 import * as Animation from 'resource:///org/gnome/shell/ui/animation.js';
+import {VERTICAL} from '../../core/compat.js';
 
 const SPINNER_SIZE = 16;
 
@@ -82,7 +83,7 @@ export class TaskView {
         this._statusIcon = new St.Icon({style_class: 'di-task-status', icon_size: 24});
         this.actor.add_child(this._iconBin);
 
-        const info = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER, style_class: 'di-task-info'});
+        const info = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER, style_class: 'di-task-info'});
         this._command = new St.Label({style_class: 'di-task-command'});
         this._command.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._detail = new St.Label({style_class: 'di-task-detail'});

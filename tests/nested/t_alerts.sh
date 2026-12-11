@@ -48,7 +48,7 @@ sleep 6.5; mount true true; sleep 0.5
 ev "$state"; ev "$X JSON.stringify({split:e._island._split.shown, sec:e._island.secondaryContent === e._views.media.compactActor})"
 sleep 2.2; ev "$state"
 echo "-- OSD outranks an alert"
-mount true true; sleep 0.3; ev "$X Main.osdWindowManager.show(-1, new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.5, 1); 'ok'"; sleep 0.4; ev "$state"
+mount true true; sleep 0.3; ev "$X $OSD(new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.5, 1); 'ok'"; sleep 0.4; ev "$state"
 kill $A; sleep 2.5
 
 echo "-- disable during an alert, then enable"

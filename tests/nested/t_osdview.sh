@@ -2,7 +2,7 @@
 U=$UUID
 X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const Gio=imports.gi.Gio; const m=Main.osdWindowManager; const v=e._views?.osd;'
 state="$X const c=e._island._content.get_child(); JSON.stringify({exp:e._island.expanded, w:e._island.width, h:e._island.height, child:c?.style_class ?? null, value:v._value.text, fill:Math.round(v._fill.scale_x*100)/100, over:v._fill.has_style_class_name('di-osd-fill-over'), icon:v._icon.gicon?.to_string() ?? null, gnome:m._osdWindows.map(w=>w.visible)})"
-vol="m.show(-1, new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null"
+vol="$OSD(new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null"
 gnome-extensions enable $U; wait_active; sleep 1
 echo "-- volume 0.5"; ev "$X $vol, 0.5, 1); 'ok'"; sleep 0.6; ev "$state"
 echo "-- held key: 0.6 then 0.7"; ev "$X $vol, 0.6, 1); 'ok'"; sleep 0.3; ev "$X $vol, 0.7, 1); 'ok'"; sleep 0.6; ev "$state"

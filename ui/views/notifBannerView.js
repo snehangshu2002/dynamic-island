@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
+import {VERTICAL} from '../../core/compat.js';
 
 const FALLBACK_ICON = 'dialog-information-symbolic';
 
@@ -51,7 +52,7 @@ export class NotifBannerView {
 
         const text = new St.BoxLayout({
             style_class: 'di-notif-banner-text',
-            vertical: true,
+            ...VERTICAL,
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
         });

@@ -1,0 +1,8 @@
+# Throwaway GNOME Shell for headless tests on versions this machine doesn't have.
+# Build: podman build --build-arg FEDORA=45 -t notchbar-test:45 tests/container
+ARG FEDORA=45
+FROM registry.fedoraproject.org/fedora:${FEDORA}
+RUN dnf install -y --setopt=install_weak_deps=False \
+        gnome-shell dbus-daemon glib2 python3 python3-gobject gtk4 libnotify \
+        mesa-dri-drivers procps-ng util-linux findutils which \
+    && dnf clean all

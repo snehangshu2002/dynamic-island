@@ -5,6 +5,7 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 
 import {extractUris} from '../../core/uris.js';
 import {ShelfItem} from './shelfItem.js';
+import {VERTICAL} from '../../core/compat.js';
 
 export {extractUris};
 
@@ -28,7 +29,7 @@ export class ShelfView {
 
         this.actor = new St.BoxLayout({
             style_class: 'di-shelf',
-            vertical: true,
+            ...VERTICAL,
             reactive: true,
             x_expand: true,
             y_expand: true,
@@ -95,7 +96,7 @@ export class ShelfView {
     _buildBody() {
         this._empty = new St.BoxLayout({
             style_class: 'di-shelf-empty',
-            vertical: true,
+            ...VERTICAL,
             x_expand: true,
             y_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
@@ -122,7 +123,7 @@ export class ShelfView {
             overlay_scrollbars: true,
             visible: false,
         });
-        this._list = new St.BoxLayout({style_class: 'di-shelf-list', vertical: true, x_expand: true});
+        this._list = new St.BoxLayout({style_class: 'di-shelf-list', ...VERTICAL, x_expand: true});
         this._scroll.add_child(this._list);
         this._scroll.connect('notify::allocation', () => this._actions?.onLayoutChanged?.());
         this._list.connect('notify::allocation', () => this._actions?.onLayoutChanged?.());

@@ -3,6 +3,7 @@ import St from 'gi://St';
 
 import {TIMER_PRESETS, formatCountdown} from '../timerView.js';
 import {label} from './widgets.js';
+import {VERTICAL} from '../../../core/compat.js';
 
 const EXTRA_PRESETS = [
     {label: '1m', sec: 60},
@@ -17,7 +18,7 @@ export class TimerTab {
 
         this.actor = new St.BoxLayout({
             style_class: 'di-dash-timer',
-            vertical: true,
+            ...VERTICAL,
             x_expand: true,
             y_expand: true,
         });
@@ -28,7 +29,7 @@ export class TimerTab {
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
-        const statusInfo = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        const statusInfo = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this._countdown = label('00:00', 'di-dash-timer-clock');
         this._stateLabel = label('Ready — pick a preset or custom duration', 'di-dash-dim');
         statusInfo.add_child(this._countdown);

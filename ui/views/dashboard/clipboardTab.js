@@ -6,6 +6,7 @@ import St from 'gi://St';
 
 import {label} from './widgets.js';
 import {formatAge} from './format.js';
+import {VERTICAL} from '../../../core/compat.js';
 
 const PREVIEW_CHARS = 120;
 const THUMB_SIZE = 44;
@@ -23,7 +24,7 @@ export class ClipboardTab {
         this._actions = actions;
         this._items = [];
 
-        this.actor = new St.BoxLayout({style_class: 'di-dash-clips', vertical: true, x_expand: true, y_expand: true});
+        this.actor = new St.BoxLayout({style_class: 'di-dash-clips', ...VERTICAL, x_expand: true, y_expand: true});
         const head = new St.BoxLayout({style_class: 'di-dash-notif-head'});
         head.add_child(label('Recent copies', 'di-dash-section-title', {x_expand: true}));
         const clear = new St.Button({style_class: 'di-dash-button', label: 'Clear all'});
@@ -39,7 +40,7 @@ export class ClipboardTab {
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
             overlay_scrollbars: true,
         });
-        this._list = new St.BoxLayout({style_class: 'di-dash-notif-list', vertical: true, x_expand: true});
+        this._list = new St.BoxLayout({style_class: 'di-dash-notif-list', ...VERTICAL, x_expand: true});
         this._scroll.add_child(this._list);
         this.actor.add_child(this._scroll);
         this._empty = label('Copied text and images show up here (kept in memory only)', 'di-dash-empty-text',
@@ -61,7 +62,7 @@ export class ClipboardTab {
     _row(item, now) {
         const row = new St.BoxLayout({style_class: 'di-dash-notif di-dash-clip', x_expand: true});
         const main = new St.Button({style_class: 'di-dash-notif-main di-dash-clip-main', x_expand: true, can_focus: false});
-        const box = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        const box = new St.BoxLayout({...VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         if (item.kind === 'image') {
             box.add_child(label(`Image · ${formatBytes(item.size)}`, 'di-dash-clip-text', {x_expand: true}));
         } else {
