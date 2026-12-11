@@ -11,10 +11,11 @@ import {ShelfView} from '../shelfView.js';
 import {AiTab} from './aiTab.js';
 import {ClipboardTab} from './clipboardTab.js';
 import {NotesTab} from './notesTab.js';
+import {CallTab} from './callTab.js'; // call tab
 import {CompactPill} from './compactPill.js';
 import {label} from './widgets.js';
 
-const TABS = ['calendar', 'system', 'notifications', 'timer', 'shelf', 'ai', 'clipboard', 'notes'];
+const TABS = ['calendar', 'system', 'notifications', 'timer', 'shelf', 'ai', 'clipboard', 'notes', 'call' /* call tab */];
 const TAB_TITLES = {
     calendar: 'Calendar',
     system: 'System',
@@ -24,9 +25,10 @@ const TAB_TITLES = {
     ai: 'AI',
     clipboard: 'Clipboard',
     notes: 'Notes',
+    call: 'Call', // call tab
 };
 // Opt-in tabs start hidden until the owner enables them.
-const OPTIONAL_TABS = new Set(['shelf', 'ai', 'clipboard', 'notes']);
+const OPTIONAL_TABS = new Set(['shelf', 'ai', 'clipboard', 'notes', 'call' /* call tab */]);
 
 // Idle pill (mascot, time, CPU, RAM) and the tabbed dashboard it opens into. Talks only to
 // the `actions` callbacks, never to D-Bus or the filesystem.
@@ -107,6 +109,7 @@ export class DashboardView {
         this._ai = new AiTab(this._actions);
         this._clipboard = new ClipboardTab(this._actions);
         this._notes = new NotesTab(this._actions);
+        this._call = new CallTab(); // call tab
         this._tabs = {
             calendar: this._calendar,
             system: this._system,
@@ -116,6 +119,7 @@ export class DashboardView {
             ai: this._ai,
             clipboard: this._clipboard,
             notes: this._notes,
+            call: this._call, // call tab
         };
         for (const id of OPTIONAL_TABS)
             this._tabButtons[id].visible = false;
@@ -245,6 +249,18 @@ export class DashboardView {
         this._ai.setReply(error, text);
     }
 
+    // call tab: the tab is listed only while a call is active.
+    setCallHandlers(handlers) {
+        this._call.handlers = handlers;
+    }
+
+    setCallState(state) {
+        if (this._destroyed)
+            return;
+        this._call.update(state);
+        this.setTabEnabled('call', state.active);
+    }
+
     setTimerState(data) {
         this._timer?.update(data);
     }
@@ -339,6 +355,7 @@ export class DashboardView {
         this._signals.destroy();
         this._shelf?.destroy();
         this._shelf = null;
+        this._call.destroy(); // call tab (before its actor goes with the body)
         this.actor.destroy();
         this._compact.destroy();
     }

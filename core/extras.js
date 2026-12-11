@@ -10,6 +10,7 @@ import {AiChatProvider, POPUP_APP_ID} from '../providers/aiChat.js';
 import {ClipboardHistoryProvider} from '../providers/clipboardHistory.js';
 import {NotesProvider} from '../providers/notes.js';
 import {WeatherProvider} from '../providers/weather.js';
+import {CallBridge} from './callBridge.js';
 
 const POPUP_GAP = 10;
 const SHORTCUT_KEY = 'ai-shortcut';
@@ -59,6 +60,8 @@ export class DashboardExtras {
         this._syncAi(); // also binds the shortcut
         this._syncClipboard();
         this._syncNotes();
+        // call tab
+        this._call = new CallBridge(host);
     }
 
     get _view() {
@@ -302,6 +305,8 @@ export class DashboardExtras {
         this._ai = null;
         this._weather?.destroy();
         this._weather = null;
+        this._call?.destroy();
+        this._call = null;
         this._clips?.destroy();
         this._clips = null;
         this._notes?.destroy();
