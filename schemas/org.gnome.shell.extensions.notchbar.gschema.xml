@@ -309,5 +309,9 @@
       <default>10</default>
       <summary>Minutes before a timed event to flash an alert in the island; 0 turns the alert off</summary>
     </key>
+    <key name="enable-reminders" type="b">
+      <default>false</default>
+      <summary>Reminders (to-do list) tab in the dashboard, saved to the user data folder</summary>
+    </key>
   </schema>
 </schemalist>

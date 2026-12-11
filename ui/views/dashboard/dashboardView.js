@@ -190,6 +190,10 @@ export class DashboardView {
         this._notes.setText(text);
     }
 
+    setTodos(items) { // reminders tab
+        this._reminders.setItems(items);
+    }
+
     setAiBackend(id, hint) {
         this._ai.setBackend(id, hint);
     }

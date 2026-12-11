@@ -114,6 +114,10 @@ export default class DynamicIslandExtension extends Extension {
                 removeClip: extra('removeClip'),
                 clearClips: extra('clearClips'),
                 setNotes: extra('setNotes'),
+                addTodo: extra('addTodo'), // reminders tab
+                renameTodo: extra('renameTodo'),
+                completeTodo: extra('completeTodo'),
+                removeTodo: extra('removeTodo'),
             }),
             task: new TaskView(),
             voice: new VoiceView(),
