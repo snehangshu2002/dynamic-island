@@ -5,7 +5,7 @@ import St from 'gi://St';
 import {Bar, label} from './widgets.js';
 import {COLORS, CoreBars, Sparkline} from './graph.js';
 import {
-    NO_VALUE, formatMem, formatPercent, formatRate, formatUptime, formatUsage, toneFor,
+    NO_VALUE, formatMem, formatPercent, formatRate, formatTemp, formatUptime, formatUsage, toneFor,
 } from './format.js';
 
 const PROC_ROWS = 6;
@@ -28,15 +28,6 @@ export class SystemTab {
         });
     }
 
-    _header(name, valueStyle = 'di-dash-value') {
-        const row = new St.BoxLayout({style_class: 'di-dash-head'});
-        const title = label(name, 'di-dash-dim', {x_expand: true});
-        const value = label(NO_VALUE, valueStyle);
-        row.add_child(title);
-        row.add_child(value);
-        return {row, title, value};
-    }
-
     _meter(name) {
         const row = new St.BoxLayout({style_class: 'di-dash-meter'});
         const bar = new Bar();
@@ -51,17 +42,25 @@ export class SystemTab {
         const col = this._column('di-dash-column-left');
         col.x_expand = false;
 
-        this._cpuHead = this._header('CPU', 'di-dash-value di-dash-value-big');
-        this._cpuGraph = new Sparkline([{color: COLORS.normal}], 58);
-        this._cores = new CoreBars(30);
-        col.add_child(this._cpuHead.row);
+        // Labelled bars with a value, as a meter list; the CPU history and per-core
+        // bars sit under the CPU row. The graphs are short so seven rows fit the tab.
+        this._cpu = this._meter('CPU');
+        this._cpuGraph = new Sparkline([{color: COLORS.normal}], 34);
+        this._cores = new CoreBars(24);
+        col.add_child(this._cpu.row);
         col.add_child(this._cpuGraph.actor);
         col.add_child(this._cores.actor);
 
         this._ram = this._meter('RAM');
         this._swap = this._meter('Swap');
         this._disk = this._meter('Disk');
-        for (const m of [this._ram, this._swap, this._disk])
+        // GPU and temperature rows are shown only when the machine reports them (AMD or Intel
+        // RC6 load; hwmon/thermal temperature).
+        this._gpu = this._meter('GPU');
+        this._temp = this._meter('Temp');
+        this._gpu.row.visible = false;
+        this._temp.row.visible = false;
+        for (const m of [this._ram, this._swap, this._disk, this._gpu, this._temp])
             col.add_child(m.row);
         return col;
     }
@@ -114,6 +113,10 @@ export class SystemTab {
     update(snap) {
         const s = snap ?? {};
         this._updateCpu(s.cpu);
+        this._updateOptional(this._gpu, s.gpuPercent, formatPercent);
+        // Degrees C read straight onto the 0-100 bar; the warn/crit tones (75/90) match
+        // where CPUs start to throttle.
+        this._updateOptional(this._temp, s.tempC, formatTemp);
         this._updateMeter(this._ram, s.mem);
         this._updateMeter(this._swap, s.swap, 'none');
         this._updateMeter(this._disk, s.disk);
@@ -125,12 +128,11 @@ export class SystemTab {
 
     _updateCpu(cpu) {
         const percent = cpu?.percent ?? null;
-        this._cpuHead.value.text = formatPercent(percent);
+        this._cpu.bar.setPercent(percent);
+        this._cpu.value.text = formatPercent(percent);
         const tone = toneFor(percent ?? 0);
         this._cpuGraph.setData([cpu?.history ?? []], 100, [COLORS[tone]]);
         this._cores.setCores(cpu?.cores);
-        const count = cpu?.cores?.length;
-        this._cpuHead.title.text = count ? `CPU · ${count} cores` : 'CPU';
     }
 
     _updateMeter(meter, data, emptyText = NO_VALUE) {
@@ -142,6 +144,15 @@ export class SystemTab {
         meter.bar.setPercent(data.percent);
         // Systems without swap report a total of zero; "0 / 0 GiB" would read as a bug.
         meter.value.text = data.totalBytes > 0 ? formatUsage(data.usedBytes, data.totalBytes) : 'none';
+    }
+
+    // A row that exists only while its sensor reports a value.
+    _updateOptional(meter, value, format) {
+        meter.row.visible = value != null;
+        if (value == null)
+            return;
+        meter.bar.setPercent(value);
+        meter.value.text = format(value);
     }
 
     _updateNet(net) {

@@ -47,7 +47,7 @@ jobs:
         run: |
           uuid=$(jq -r .uuid metadata.json)
           zipfile="$uuid.shell-extension.zip"
-          zip -r "$zipfile" metadata.json extension.js prefs.js stylesheet.css \
+          zip -r "$zipfile" metadata.json extension.js prefs.js stylesheet.css LICENSE icons \
               schemas/*.gschema.xml ui providers core tweaks prefs tools \
               -x '*/.*'
           unzip -l "$zipfile" | tail -1

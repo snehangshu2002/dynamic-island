@@ -44,7 +44,7 @@ globalThis.__holder = (actor, w, h, x, y, cls) => {
   Main.layoutManager.uiGroup.add_child(bg); Main.layoutManager.uiGroup.add_child(isl);
   return [bg, isl];
 };
-import('file:///home/snehangshu/storage/Dynamic%20island/ui/views/dashboard/dashboardView.js').then(m => {
+import('file://' + Main.extensionManager.lookup('notchbar@snehangshu2002.github.io').path + '/ui/views/dashboard/dashboardView.js').then(m => {
   const a = globalThis.__calls;
   const acts = {setDetail: on => a.push('detail:' + on), activate: id => a.push('activate:' + id), dismiss: id => a.push('dismiss:' + id), clearAll: () => a.push('clearAll'), setDnd: on => a.push('dnd:' + on)};
   const v = new m.DashboardView(acts); globalThis.__v = v; globalThis.__chrome = [];
@@ -61,7 +61,7 @@ ev "const v=globalThis.__v; JSON.stringify({compactPref: v.compactActor.get_pref
 ev "String(globalThis.__ready) + (globalThis.__err ?? '')"
 state='const v=globalThis.__v; JSON.stringify({tab:v._tab, calls:globalThis.__calls.join(","), tray:v._trayRow.visible, badge:v._badge.visible ? v._badge.text : null})'
 ev "$state"
-tab() { ev "globalThis.__v._showTab('$1'); 'ok'" >/dev/null; sleep 0.3; }
+tab() { ev "globalThis.__v._showTab('$1'); 'ok'" >/dev/null; sleep 0.5; }
 echo "-- expand on calendar: no setDetail"
 ev "globalThis.__v.setExpanded(true); 'ok'" >/dev/null; sleep 0.3
 shot compact 80 0 240 72; shot calendar 80 80 600 370; ev "$state"
@@ -74,12 +74,17 @@ ev "globalThis.__v.update(__data()); 'ok'" >/dev/null
 echo "-- null-field (basic mode) variant"
 ev "const d=__data(); d.sysmon={cpu:{percent:7,cores:null,history:[3,5,7]}, mem:{percent:19,usedBytes:3*2**30,totalBytes:15.4*2**30}, swap:{percent:0,usedBytes:0,totalBytes:0}, net:null, disk:null, load:null, uptimeSec:null, procs:null}; globalThis.__v.update(d); 'ok'" >/dev/null
 shot system-null 80 80 600 370
+echo "-- GPU row and CPU temperature: shown with data, hidden without"
+ev "const v=globalThis.__v; const d=__data(); d.sysmon.gpuPercent=42; d.sysmon.tempC=55.4; v.update(d); const on={gpuRow:v._system._gpu.row.visible, gpu:v._system._gpu.value.text, tempRow:v._system._temp.row.visible, temp:v._system._temp.value.text, cpu:v._system._cpu.value.text}; v.update(__data()); JSON.stringify({on, off:{gpuRow:v._system._gpu.row.visible, tempRow:v._system._temp.row.visible, cpu:v._system._cpu.value.text}})"
+ev "const d=__data(); d.sysmon.gpuPercent=42; d.sysmon.tempC=55.4; globalThis.__v.update(d); 'ok'" >/dev/null
+shot system-gpu 80 80 600 370
+ev "globalThis.__v.update(__data()); 'ok'" >/dev/null
 echo "-- wheel on tab bar: forward and back"
 ev "const v=globalThis.__v; const C=imports.gi.Clutter; const out=[]; const fake=(dir, d=[0,0]) => ({get_flags:()=>0, get_scroll_direction:()=>dir, get_scroll_delta:()=>d, get_scroll_finish_flags:()=>C.ScrollFinishFlags.NONE}); const ev1=dir=>{ v._onScroll(fake(dir), v._tabBar); out.push(v._tab); }; ev1(C.ScrollDirection.DOWN); ev1(C.ScrollDirection.DOWN); ev1(C.ScrollDirection.DOWN); ev1(C.ScrollDirection.UP); v._onScroll(fake(C.ScrollDirection.SMOOTH, [0,-1.5]), v._tabBar); out.push(v._tab); out.join(',')"
 ev "$state"
 echo "-- Notifications tab (click via emit)"
 ev "globalThis.__v.update(__data()); 'ok'" >/dev/null
-ev "const v=globalThis.__v; v._tabButtons.notifications.emit('clicked', 1); 'ok'" >/dev/null; sleep 0.3
+ev "const v=globalThis.__v; v._tabButtons.notifications.emit('clicked', 1); 'ok'" >/dev/null; sleep 0.5
 shot notifications 80 80 600 370; ev "$state"
 ev "const v=globalThis.__v; const rows=v._notifications._list.get_children(); rows[1].get_child_at_index(0).emit('clicked',1); rows[0].get_child_at_index(1).emit('clicked',1); v._notifications._clear.emit('clicked',1); v._notifications._dnd.emit('clicked',1); globalThis.__calls.join(',')"
 echo "-- DND on and empty state"
@@ -106,6 +111,11 @@ ev "const v=globalThis.__v; v.trayBox.remove_child(globalThis.__trayBtn); global
 echo "-- many cores (24) and 24 h time"
 ev "const v=globalThis.__v; v._showTab('system'); const d=__data(); d.sysmon.cpu.cores=Array.from({length:24},(_, i)=>(i*17)%100); d.time='13:31'; v.update(d); 'ok'" >/dev/null
 shot system-24 80 80 600 370
+echo "-- Reminders tab (optional): hidden until enabled, rows from setTodos, tick leaves a struck row"
+ev "const v=globalThis.__v; const before=v._tabButtons.reminders.visible; v.setTabEnabled('reminders', true); v.setTodos([{id:1,text:'Buy milk',done:false,created:0},{id:2,text:'Call the dentist about the appointment next week, and ask about the invoice',done:false,created:0}]); v._showTab('reminders'); JSON.stringify({before, after:v._tabButtons.reminders.visible, rows:v._reminders._rows.size, count:v._reminders._count.text})"
+sleep 0.3; shot reminders 80 80 600 370
+ev "const v=globalThis.__v; v._reminders._rows.get(1).get_child_at_index(0).emit('clicked',1); JSON.stringify({leaving:[...v._reminders._leaving]})"
+ev "const v=globalThis.__v; v.setTabEnabled('reminders', false); v.setTodos([]); v._showTab('system'); v._tab"
 echo "-- destroy: no actors left, detail released"
 ev "globalThis.__calls.length = 0; 'ok'" >/dev/null
 ev "const v=globalThis.__v; v.destroy(); v.destroy(); __chrome.forEach(a=>a.destroy()); JSON.stringify({calls:globalThis.__calls.join(','), actorGone:!v.actor.get_stage?.() })"

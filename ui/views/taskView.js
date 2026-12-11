@@ -6,6 +6,8 @@ import St from 'gi://St';
 // GNOME Shell 46 ui/animation.js: Spinner(size, {animate}) with play()/stop().
 import * as Animation from 'resource:///org/gnome/shell/ui/animation.js';
 
+import {playMotion} from '../motions.js';
+
 const SPINNER_SIZE = 16;
 
 export function formatDuration(sec) {
@@ -27,6 +29,7 @@ export class TaskView {
         this._data = null;
         this._tickId = 0;
         this._active = false;
+        this._finishedKey = null;
         this.badgeSize = [34, 34];
         this._buildCompact();
         this._buildBadge();
@@ -109,11 +112,18 @@ export class TaskView {
 
         if (this._running) {
             this._iconBin.set_child(this._spinner);
+            this._finishedKey = null;
             this._bar.visible = data.progress !== null && data.progress !== undefined;
             this._fill.scale_x = data.progress ?? 0;
         } else {
             this._statusIcon.icon_name = failed ? 'dialog-error-symbolic' : 'object-select-symbolic';
             this._iconBin.set_child(this._statusIcon);
+            // Once per finished task; update() runs again on every queue change.
+            const key = `${data.id}:${data.state}`;
+            if (key !== this._finishedKey) {
+                this._finishedKey = key;
+                playMotion(this._statusIcon, failed ? 'shake' : 'bounce', {delay: 200});
+            }
             this._bar.visible = false;
             const took = formatDuration(data.durationSec);
             this._detail.text = failed

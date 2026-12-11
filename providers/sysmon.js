@@ -1,6 +1,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import {SensorReader} from './sensors.js';
+
 const INTERVAL_MS = 2000;
 const HISTORY = 60;
 const TOP_PROCS = 6;
@@ -103,6 +105,7 @@ export class SysmonProvider {
         this._destroyed = false;
         this._cancellable = new Gio.Cancellable();
         this._decoder = new TextDecoder();
+        this._sensors = new SensorReader(path => this._read(path, true));
         this._timerId = 0;
         this._idleId = 0;
 
@@ -127,6 +130,7 @@ export class SysmonProvider {
             this._resetDetail();
             return;
         }
+        this._sensors.rearm();
         // The System tab should not sit empty for 2 s. If a sample is running right now it
         // was started in basic mode, so remember to run another one when it finishes.
         if (this._busy)
@@ -308,7 +312,7 @@ export class SysmonProvider {
     async _sample() {
         const detail = this._detail;
         const now = GLib.get_monotonic_time();
-        const [stat, meminfo, netText, loadText, upText, disk, procs] = await Promise.all([
+        const [stat, meminfo, netText, loadText, upText, disk, procs, gpu, tempC] = await Promise.all([
             this._read('/proc/stat'),
             this._read('/proc/meminfo'),
             detail ? this._read('/proc/net/dev') : null,
@@ -316,6 +320,8 @@ export class SysmonProvider {
             detail ? this._read('/proc/uptime') : null,
             detail ? this._readDisk() : null,
             detail ? this._readProcs(now) : null,
+            detail ? this._sensors.readGpu() : null,
+            detail ? this._sensors.readTemp() : null,
         ]);
         if (this._destroyed)
             return null;
@@ -343,6 +349,9 @@ export class SysmonProvider {
             load: showDetail && load?.length === 3 && !load.some(Number.isNaN) ? load : null,
             uptimeSec: showDetail && !Number.isNaN(uptime) ? uptime : null,
             procs: showDetail ? procs : null,
+            // null when this machine has no readable sensor; the tab hides those rows.
+            gpuPercent: showDetail ? gpu : null,
+            tempC: showDetail ? tempC : null,
         };
     }
 

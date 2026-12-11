@@ -1,6 +1,8 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
+import {playMotion} from '../motions.js';
+
 // Volume / brightness level: icon, bar, percentage. Opens on its own and closes when the
 // provider's activity times out.
 export class OsdView {
@@ -9,6 +11,7 @@ export class OsdView {
         this.expandedSize = [280, 44];
         this.compactSize = [120, 32];
         this.compactActor = null;
+        this._active = false;
 
         this.actor = new St.BoxLayout({style_class: 'di-osd', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this._icon = new St.Icon({style_class: 'di-osd-icon', icon_size: 18, y_align: Clutter.ActorAlign.CENTER});
@@ -41,6 +44,13 @@ export class OsdView {
         else
             this._fill.remove_style_class_name('di-osd-fill-over');
         this._value.text = `${Math.round(data.level * 100)}%`;
+    }
+
+    // The icon rises once as the OSD opens, not on every level tick of a held key.
+    setActive(active) {
+        if (active && !this._active)
+            playMotion(this._icon, 'rise', {delay: 120});
+        this._active = active;
     }
 
     setExpanded(_expanded) {

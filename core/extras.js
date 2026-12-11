@@ -7,9 +7,14 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {SignalTracker} from './signals.js';
 import {Priority} from './activityQueue.js';
 import {AiChatProvider, POPUP_APP_ID} from '../providers/aiChat.js';
+import {CalendarAlarm} from '../providers/calendarAlarm.js';
+import {CalendarEvents} from '../providers/calendarEvents.js';
 import {ClipboardHistoryProvider} from '../providers/clipboardHistory.js';
 import {NotesProvider} from '../providers/notes.js';
+import {TodoProvider} from '../providers/todo.js';
 import {WeatherProvider} from '../providers/weather.js';
+import {WorldClocks} from '../providers/worldClocks.js';
+import {CallBridge} from './callBridge.js';
 
 const POPUP_GAP = 10;
 const SHORTCUT_KEY = 'ai-shortcut';
@@ -30,6 +35,10 @@ export class DashboardExtras {
         this._windowSignals = new Map();
         this._clips = null;
         this._notes = null;
+        this._calendar = null;
+        this._worldClocks = null;
+        this._alarm = null;
+        this._todo = null;
         this._lastOtp = null;
         this._seenFinished = new Set();
         this._keybound = false;
@@ -49,6 +58,7 @@ export class DashboardExtras {
         this._signals.connect(s, 'changed::enable-clipboard-history', () => this._syncClipboard());
         this._signals.connect(s, `changed::${CLIP_SHORTCUT_KEY}`, () => this._syncClipKeybinding());
         this._signals.connect(s, 'changed::enable-notes', () => this._syncNotes());
+        this._signals.connect(s, 'changed::enable-reminders', () => this._syncReminders());
         this._signals.connect(host.queue, 'changed', () => this._onQueueChanged());
         // Checked against Mutter 46: 'window-created' fires before the client has a size, so
         // placement waits for the window's first 'shown' (same as the shelf helper).
@@ -59,6 +69,10 @@ export class DashboardExtras {
         this._syncAi(); // also binds the shortcut
         this._syncClipboard();
         this._syncNotes();
+        this._startCalendar();
+        this._syncReminders();
+        // call tab
+        this._call = new CallBridge(host);
     }
 
     get _view() {
@@ -78,6 +92,10 @@ export class DashboardExtras {
             removeClip: id => this._clips?.remove(id),
             clearClips: () => this._clips?.clear(),
             setNotes: text => this._notes?.setText(text),
+            addTodo: text => this._todo?.add(text) ?? 0,
+            renameTodo: (id, text) => this._todo?.rename(id, text),
+            completeTodo: id => this._todo?.setDone(id, true),
+            removeTodo: id => this._todo?.remove(id),
         };
     }
 
@@ -238,6 +256,27 @@ export class DashboardExtras {
         }
     }
 
+    // Events (own file, plus desktop calendars when enabled), world clocks and the alert before
+    // a timed event. The dashboard's Calendar tab renders them; it never reads the providers' sources.
+    _startCalendar() {
+        this._calendar = new CalendarEvents(this._settings);
+        this._worldClocks = new WorldClocks(null);
+        this._alarm = new CalendarAlarm(this._host.queue, this._settings, this._calendar);
+        this._view?.setCalendarModel({calendar: this._calendar, worldClocks: this._worldClocks});
+    }
+
+    _syncReminders() {
+        const on = this._settings.get_boolean('enable-reminders');
+        this._view?.setTabEnabled('reminders', on);
+        if (on && !this._todo)
+            this._todo = new TodoProvider({onChanged: items => this._view?.setTodos(items)});
+        else if (!on && this._todo) {
+            this._todo.destroy();
+            this._todo = null;
+            this._view?.setTodos([]);
+        }
+    }
+
     _isPopup(win) {
         if (!this._ai?.popupRunning)
             return false;
@@ -302,10 +341,22 @@ export class DashboardExtras {
         this._ai = null;
         this._weather?.destroy();
         this._weather = null;
+        this._call?.destroy();
+        this._call = null;
         this._clips?.destroy();
         this._clips = null;
         this._notes?.destroy();
         this._notes = null;
+        // The view outlives this object (extension.js destroys it later), so let go of the model first.
+        this._view?.setCalendarModel(null);
+        this._alarm?.destroy();
+        this._alarm = null;
+        this._worldClocks?.destroy();
+        this._worldClocks = null;
+        this._calendar?.destroy();
+        this._calendar = null;
+        this._todo?.destroy();
+        this._todo = null;
         this._lastOtp = null;
         this._host = null;
         this._settings = null;

@@ -10,7 +10,7 @@ A GNOME Shell extension that adds a pill-shaped "dynamic island" at the top-cent
 - UUID: `notchbar@snehangshu2002.github.io` (renamed from `dynamic-island@...` on 2026-12-10, before EGO approval); schema `org.gnome.shell.extensions.notchbar`
 - Target: GNOME Shell 46+ (ESM extension format), Wayland first, X11 should still work
 - Language: GJS (JavaScript, ES modules), St/Clutter for UI, CSS for styling
-- License: GPL-2.0-or-later (matches GNOME Shell)
+- License: GPL-3.0-or-later (moved from GPL-2.0-or-later on 2026-12-11; files with a third-party copyright line must keep it)
 
 ## MVP scope (v0.1)
 
@@ -49,6 +49,7 @@ notchbar@.../
 │   ├── clipboardHistory.js# Last 15 copied texts, memory only, OTPs skipped
 │   ├── notes.js           # Scratchpad file (async load/save)
 │   └── weather.js         # Open-Meteo, opt-in (network)
+├── icons/                 # Tab SVGs (outline + -fill); NOTICE-lucide.txt
 ├── tweaks/                # Optional shell tweaks (top bar, calendar, desktop); undone on disable
 ├── core/
 │   ├── activityQueue.js   # Priority + timeout logic for what the island shows
@@ -119,7 +120,7 @@ gnome-extensions disable notchbar@snehangshu2002.github.io
 journalctl -f -o cat /usr/bin/gnome-shell
 
 # Build the zip locally (for a hand install only; releases come from CI)
-gnome-extensions pack --extra-source=ui --extra-source=providers --extra-source=core --extra-source=tweaks --extra-source=prefs --extra-source=tools
+gnome-extensions pack --extra-source=ui --extra-source=providers --extra-source=core --extra-source=tweaks --extra-source=prefs --extra-source=tools --extra-source=icons --extra-source=LICENSE
 ```
 
 On Wayland the main session can't reload extensions without logging out, so always test in a nested session first.
@@ -172,6 +173,8 @@ A `v*` tag push checks the tag equals `v` + `version-name` (fails first otherwis
 - Banner takeover (2026-12-09): whether the island or GNOME shows a notification's banner is decided once, when it arrives. The screenshot UI no longer blocks the island's peek; only peek off, a real fullscreen window, a hidden island or something more important on it leave the banner to GNOME. CRITICAL notifications always use GNOME's banner.
 
 - Voice agent (2026-12-09): on the user's request, a Siri-like voice agent with Claude Code (`claude -p`) as the agent; no local LLM (Ollama and VoiceStudio were dropped as too heavy). Super+Alt+Space toggles listening; whisper.cpp small (multilingual: English, Hindi, Bengali) does speech-to-text; Piper speaks English/Hindi replies, other languages are shown only. It runs your own Claude Code permissions (no permission flags). It is off by default, runs as a separate process, and its only network use is Claude itself. Speech files (~0.65 GB) come from `tools/voice-setup.sh`, never from the extension. Design: `docs/voice-agent.md`.
+
+- Redesign (2026-12-11): default motion is a critically damped spring (`animation-style` `spring`); its driver ticks per frame only while a spring is unsettled, an agreed exception to the no-per-frame rule. Dashboard sections are an icon tab strip (`ui/views/dashboard/tabRegistry.js`); the calendar has local events plus opt-in read-only GNOME calendar events (guarded `requestRange` wrap, GNOME 46); extras: world clocks, reminders tab, call tab, System restyle. Copyright lines at the top of copied files are required by the GPL and must never be removed; no other third-party credit is kept (user's choice).
 
 ## Open decisions
 

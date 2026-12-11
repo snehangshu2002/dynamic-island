@@ -3,30 +3,16 @@ import St from 'gi://St';
 
 import {SignalTracker} from '../../../core/signals.js';
 import {ScrollStepper} from '../../../core/scrollStepper.js';
-import {CalendarTab} from './calendarTab.js';
-import {SystemTab} from './systemTab.js';
-import {NotificationsTab} from './notificationsTab.js';
-import {TimerTab} from './timerTab.js';
-import {ShelfView} from '../shelfView.js';
-import {AiTab} from './aiTab.js';
-import {ClipboardTab} from './clipboardTab.js';
-import {NotesTab} from './notesTab.js';
 import {CompactPill} from './compactPill.js';
-import {label} from './widgets.js';
+import {TabStrip} from './tabStrip.js';
+import {PageSlider} from './pageSlider.js';
+import {TabKeys} from './tabKeys.js';
+import {TrayRow} from './trayRow.js';
+import {TAB_REGISTRY} from './tabRegistry.js';
+import {TAB_FACTORIES} from './tabFactories.js';
 
-const TABS = ['calendar', 'system', 'notifications', 'timer', 'shelf', 'ai', 'clipboard', 'notes'];
-const TAB_TITLES = {
-    calendar: 'Calendar',
-    system: 'System',
-    notifications: 'Notifications',
-    timer: 'Timer',
-    shelf: 'Shelf',
-    ai: 'AI',
-    clipboard: 'Clipboard',
-    notes: 'Notes',
-};
-// Opt-in tabs start hidden until the owner enables them.
-const OPTIONAL_TABS = new Set(['shelf', 'ai', 'clipboard', 'notes']);
+// Adding a tab: one entry in tabRegistry.js and one factory in tabFactories.js.
+export {TAB_REGISTRY, TAB_FACTORIES};
 
 // Idle pill (mascot, time, CPU, RAM) and the tabbed dashboard it opens into. Talks only to
 // the `actions` callbacks, never to D-Bus or the filesystem.
@@ -77,19 +63,16 @@ export class DashboardView {
         // captured handler below) instead of the island; clicks still bubble to the island.
         this.actor = new St.BoxLayout({style_class: 'di-dash', vertical: true, x_expand: true, y_expand: true, reactive: true});
 
-        this._tabBar = new St.BoxLayout({style_class: 'di-dash-tabs', reactive: true, x_align: Clutter.ActorAlign.CENTER});
-        this._tabButtons = {};
-        for (const id of TABS) {
-            const button = new St.Button({style_class: 'di-dash-tab', can_focus: false});
-            button.connect('clicked', () => this._showTab(id));
-            this._tabBar.add_child(button);
-            this._tabButtons[id] = button;
-            if (id === 'notifications')
-                this._badge = this._buildBadgedLabel(button, TAB_TITLES[id]);
-            else if (id === 'shelf')
-                this._shelfBadge = this._buildBadgedLabel(button, TAB_TITLES[id]);
-            else
-                button.label = TAB_TITLES[id];
+        // Registry entries without a factory (a half-added tab) are skipped.
+        this._defs = TAB_REGISTRY.filter(def => TAB_FACTORIES[def.id]);
+        this._order = this._defs.map(def => def.id);
+        this._strip = new TabStrip(this._defs, id => this._showTab(id));
+        this._tabBar = this._strip.actor;
+        this._tabButtons = this._strip.buttons;
+        this._badge = this._strip.badges.notifications;
+        for (const def of this._defs) {
+            if (def.optional)
+                this._strip.setVisible(def.id, false);
         }
         this.actor.add_child(this._tabBar);
         // Captured, so a sideways swipe over a scrolling list (which would eat it) still
@@ -99,76 +82,43 @@ export class DashboardView {
             event.type() === Clutter.EventType.SCROLL
                 ? this._onScroll(event, global.stage.get_event_actor(event)) : Clutter.EVENT_PROPAGATE);
 
-        this._calendar = new CalendarTab();
-        this._system = new SystemTab();
-        this._notifications = new NotificationsTab(this._actions);
-        this._timer = new TimerTab(this._actions);
-        this._shelf = new ShelfView({onCountChanged: c => this._syncShelfBadge(c)});
-        this._ai = new AiTab(this._actions);
-        this._clipboard = new ClipboardTab(this._actions);
-        this._notes = new NotesTab(this._actions);
-        this._tabs = {
-            calendar: this._calendar,
-            system: this._system,
-            notifications: this._notifications,
-            timer: this._timer,
-            shelf: this._shelf,
-            ai: this._ai,
-            clipboard: this._clipboard,
-            notes: this._notes,
-        };
-        for (const id of OPTIONAL_TABS)
-            this._tabButtons[id].visible = false;
+        // Also reachable as this._calendar, this._ai, ... (tests and the setters below).
+        this._tabs = {};
+        for (const def of this._defs) {
+            this._tabs[def.id] = TAB_FACTORIES[def.id](this._actions, this);
+            this[`_${def.id}`] = this._tabs[def.id];
+        }
+        // Clipped, so a sliding page never draws outside the dashboard.
         this._body = new St.Widget({
             style_class: 'di-dash-body',
             layout_manager: new Clutter.BinLayout(),
+            clip_to_allocation: true,
             x_expand: true,
             y_expand: true,
         });
-        for (const id of TABS)
+        for (const id of this._order)
             this._body.add_child(this._tabs[id].actor);
+        this._keys = new TabKeys({
+            actor: this.actor,
+            shown: () => this._strip.visibleIds(),
+            current: () => this._tab,
+            select: id => this._showTab(id),
+            enabled: () => this._active && !this._destroyed,
+        });
+        this._pages = new PageSlider(this._order.map(id => this._tabs[id].actor),
+            this._defs.filter(def => def.instant).map(def => this._tabs[def.id].actor));
         this.actor.add_child(this._body);
 
-        // The row (with its divider) is hidden while empty so a quiet top bar doesn't waste
-        // space; the integration step reparents indicators in and out of trayBox, and the row
-        // appears with the first one.
-        this.trayBox = new St.BoxLayout({style_class: 'di-dash-tray', x_expand: true, x_align: Clutter.ActorAlign.CENTER});
-        this._trayRow = new St.BoxLayout({style_class: 'di-dash-tray-row', x_expand: true, visible: false});
-        this._trayRow.add_child(this.trayBox);
-        // Counts only shown indicators: an owner may hide its icon (Search Light's panel icon
-        // switch) while it sits here, and an all-hidden row would still take up space.
-        this._trayVisIds = new Map();
-        const sync = () => (this._trayRow.visible = this.trayBox.get_children().some(c => c.visible));
-        this._signals.connect(this.trayBox, 'child-added', (_b, child) => {
-            if (!this._trayVisIds.has(child))
-                this._trayVisIds.set(child, child.connect('notify::visible', sync));
-            sync();
-        });
-        this._signals.connect(this.trayBox, 'child-removed', (_b, child) => {
-            const id = this._trayVisIds.get(child);
-            if (id)
-                child.disconnect(id);
-            this._trayVisIds.delete(child);
-            sync();
-        });
+        this._tray = new TrayRow();
+        this.trayBox = this._tray.box;
+        this._trayRow = this._tray.row;
         this.actor.add_child(this._trayRow);
     }
 
-    _buildBadgedLabel(button, title) {
-        const box = new St.BoxLayout({style_class: 'di-dash-tab-box'});
-        box.add_child(label(title, 'di-dash-tab-text'));
-        const badge = label('0', 'di-dash-badge');
-        badge.visible = false;
-        box.add_child(badge);
-        button.child = box;
-        return badge;
-    }
-
-    _syncShelfBadge(count) {
-        if (!this._shelfBadge)
-            return;
-        this._shelfBadge.text = count > 99 ? '99+' : String(count);
-        this._shelfBadge.visible = count > 0;
+    // A count on the tab's icon; 0 hides it.
+    setBadge(id, count) {
+        if (!this._destroyed)
+            this._strip?.setBadge(id, count);
     }
 
     get shelf() {
@@ -179,9 +129,8 @@ export class DashboardView {
         if (this._destroyed)
             return;
         this.actor.reactive = !on;
-        if (this._tabBar)
-            this._tabBar.reactive = !(on && allReactiveOff);
-        for (const btn of Object.values(this._tabButtons ?? {}))
+        this._tabBar.reactive = !(on && allReactiveOff);
+        for (const btn of Object.values(this._tabButtons))
             btn.reactive = !(on && allReactiveOff);
         this._shelf?.setPassthrough(on);
     }
@@ -191,7 +140,7 @@ export class DashboardView {
     }
 
     openTab(id) {
-        if (TABS.includes(id) && this._tabButtons[id]?.visible)
+        if (this._tabs[id] && this._tabButtons[id].visible)
             this._showTab(id);
     }
 
@@ -199,16 +148,15 @@ export class DashboardView {
     setExpandedSize(width, height) {
         const changed = width !== this.expandedSize[0] || height !== this.expandedSize[1];
         this.expandedSize = [width, height];
-        // A narrow dashboard packs the tab strip tighter so every tab still fits.
-        if (width < 560)
-            this._tabBar.add_style_class_name('di-dash-tabs-tight');
-        else
-            this._tabBar.remove_style_class_name('di-dash-tabs-tight');
+        this._strip.setTight(width < 560);
         return changed;
     }
 
     // Called after the island takes its grab (which moves key focus to the island).
     focusInput() {
+        // The grab exists now; Ctrl+Tab and Ctrl+1..9 must be heard on it.
+        if (this._expanded)
+            this._keys.setHooked(true);
         this._tabs[this._tab].focus?.();
     }
 
@@ -216,13 +164,18 @@ export class DashboardView {
         const btn = this._tabButtons?.[id];
         if (!btn)
             return;
-        btn.visible = Boolean(enabled);
+        this._strip.setVisible(id, enabled);
         if (!enabled && this._tab === id)
             this._showTab('calendar');
     }
 
     setShelfEnabled(enabled) {
         this.setTabEnabled('shelf', enabled);
+    }
+
+    // model: {calendar, worldClocks} from the extras, or null (see CalendarTab.setModel).
+    setCalendarModel(model) {
+        this._calendar.setModel(model);
     }
 
     setWeather(data) {
@@ -237,12 +190,28 @@ export class DashboardView {
         this._notes.setText(text);
     }
 
+    setTodos(items) { // reminders tab
+        this._reminders.setItems(items);
+    }
+
     setAiBackend(id, hint) {
         this._ai.setBackend(id, hint);
     }
 
     setAiReply(error, text) {
         this._ai.setReply(error, text);
+    }
+
+    // call tab: the tab is listed only while a call is active.
+    setCallHandlers(handlers) {
+        this._call.handlers = handlers;
+    }
+
+    setCallState(state) {
+        if (this._destroyed)
+            return;
+        this._call.update(state);
+        this.setTabEnabled('call', state.active);
     }
 
     setTimerState(data) {
@@ -257,7 +226,7 @@ export class DashboardView {
         if (axis !== 'x' && !overTabs)
             return Clutter.EVENT_PROPAGATE;
         if (step) {
-            const shown = TABS.filter(id => this._tabButtons[id].visible);
+            const shown = this._strip.visibleIds();
             const index = shown.indexOf(this._tab) + step;
             if (index >= 0 && index < shown.length)
                 this._showTab(shown[index]);
@@ -266,14 +235,14 @@ export class DashboardView {
     }
 
     _showTab(id) {
+        if (!this._tabs[id])
+            return;
+        const direction = this._order.indexOf(id) >= this._order.indexOf(this._tab) ? 1 : -1;
         this._tab = id;
-        for (const tab of TABS) {
-            this._tabs[tab].actor.visible = tab === id;
-            if (tab === id)
-                this._tabButtons[tab].add_style_class_name('di-dash-tab-active');
-            else
-                this._tabButtons[tab].remove_style_class_name('di-dash-tab-active');
-        }
+        // Unmapped (collapsed) dashboards switch instantly: nobody is watching.
+        const animate = this.actor.mapped;
+        this._strip.setActive(id, animate);
+        this._pages.show(this._tabs[id].actor, direction, animate);
         // Typing tabs take the keyboard straight away (only possible while the island holds
         // its grab, i.e. when it was opened by click or shortcut).
         if (this._expanded)
@@ -301,16 +270,18 @@ export class DashboardView {
         this._system.update(sys);
         this._notifications.update(data.notifications, nowSec);
 
-        const count = data.notifications?.items?.length ?? 0;
-        this._badge.text = count > 99 ? '99+' : String(count);
-        this._badge.visible = count > 0;
+        this._strip.setBadge('notifications', data.notifications?.items?.length ?? 0);
     }
 
     setExpanded(expanded) {
         const opening = expanded && !this._expanded;
         this._expanded = expanded;
-        if (!expanded)
+        this._keys.setHooked(expanded);
+        if (!expanded) {
             this._calendar.reset();
+            // Nobody sees a slide that is still running when the island closes.
+            this._pages.settle();
+        }
         if (opening)
             this._tabs[this._tab].focus?.();
         this._syncDetail();
@@ -327,18 +298,14 @@ export class DashboardView {
         this._expanded = false;
         this._syncDetail();
         this._destroyed = true;
-        // Indicators belong to other extensions and outlive this view.
-        for (const [child, id] of this._trayVisIds) {
-            try {
-                child.disconnect(id);
-            } catch {
-                // Already finalized along with its owner.
-            }
-        }
-        this._trayVisIds.clear();
+        this._keys.destroy();
+        this._pages.destroy();
+        this._strip.destroy();
+        this._tray.destroy();
         this._signals.destroy();
         this._shelf?.destroy();
         this._shelf = null;
+        this._call?.destroy(); // call tab (before its actor goes with the body)
         this.actor.destroy();
         this._compact.destroy();
     }
