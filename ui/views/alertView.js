@@ -2,6 +2,8 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {playMotion} from '../motions.js';
+
 const TONES = ['good', 'warn'];
 
 // Short system alert (lock keys, Do Not Disturb, power, removable drives): icon, title and
@@ -13,6 +15,7 @@ export class AlertView {
         this.expandedSize = [300, 44];
         this.compactSize = [120, 32];
         this.compactActor = null;
+        this._motionKey = null;
 
         this.actor = new St.BoxLayout({
             style_class: 'di-alert',
@@ -55,6 +58,20 @@ export class AlertView {
             else
                 this.actor.remove_style_class_name(`di-alert-${tone}`);
         }
+
+        // Once per alert; update() runs again on every queue change. data.motion picks the motion; bell-like
+        // alerts ring, anything else pulses.
+        const key = `${data.title}|${data.detail ?? ''}|${data.tone ?? ''}`;
+        if (key !== this._motionKey) {
+            this._motionKey = key;
+            const bell = typeof data.icon === 'string' && /notif|bell|alarm/.test(data.icon);
+            playMotion(this._icon, data.motion ?? (bell ? 'ring' : 'pulse'), {delay: 200});
+        }
+    }
+
+    setActive(active) {
+        if (!active)
+            this._motionKey = null;
     }
 
     setExpanded(_expanded) {

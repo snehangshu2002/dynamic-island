@@ -3,6 +3,8 @@ import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {playMotion} from '../motions.js';
+
 const COPIED_LINGER_MS = 1200;
 
 // One-time code from the phone: tap the code to copy it. The clipboard is cleared after
@@ -56,6 +58,7 @@ export class OtpView {
             this._codeLabel.text = data.code;
             this._setCopied(false);
             this._removeLinger();
+            playMotion(this._codeLabel, 'bounce', {delay: 200});
         }
         this._origin.text = data.app ? `Code from ${data.app}` : 'Code from your phone';
     }
