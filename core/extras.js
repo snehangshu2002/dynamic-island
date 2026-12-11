@@ -7,9 +7,12 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {SignalTracker} from './signals.js';
 import {Priority} from './activityQueue.js';
 import {AiChatProvider, POPUP_APP_ID} from '../providers/aiChat.js';
+import {CalendarAlarm} from '../providers/calendarAlarm.js';
+import {CalendarEvents} from '../providers/calendarEvents.js';
 import {ClipboardHistoryProvider} from '../providers/clipboardHistory.js';
 import {NotesProvider} from '../providers/notes.js';
 import {WeatherProvider} from '../providers/weather.js';
+import {WorldClocks} from '../providers/worldClocks.js';
 
 const POPUP_GAP = 10;
 const SHORTCUT_KEY = 'ai-shortcut';
@@ -30,6 +33,9 @@ export class DashboardExtras {
         this._windowSignals = new Map();
         this._clips = null;
         this._notes = null;
+        this._calendar = null;
+        this._worldClocks = null;
+        this._alarm = null;
         this._lastOtp = null;
         this._seenFinished = new Set();
         this._keybound = false;
@@ -59,6 +65,7 @@ export class DashboardExtras {
         this._syncAi(); // also binds the shortcut
         this._syncClipboard();
         this._syncNotes();
+        this._startCalendar();
     }
 
     get _view() {
@@ -238,6 +245,15 @@ export class DashboardExtras {
         }
     }
 
+    // Events (own file, plus desktop calendars when enabled), world clocks and the alert before
+    // a timed event. The dashboard's Calendar tab renders them; it never reads the providers' sources.
+    _startCalendar() {
+        this._calendar = new CalendarEvents(this._settings);
+        this._worldClocks = new WorldClocks(null);
+        this._alarm = new CalendarAlarm(this._host.queue, this._settings, this._calendar);
+        this._view?.setCalendarModel({calendar: this._calendar, worldClocks: this._worldClocks});
+    }
+
     _isPopup(win) {
         if (!this._ai?.popupRunning)
             return false;
@@ -306,6 +322,14 @@ export class DashboardExtras {
         this._clips = null;
         this._notes?.destroy();
         this._notes = null;
+        // The view outlives this object (extension.js destroys it later), so let go of the model first.
+        this._view?.setCalendarModel(null);
+        this._alarm?.destroy();
+        this._alarm = null;
+        this._worldClocks?.destroy();
+        this._worldClocks = null;
+        this._calendar?.destroy();
+        this._calendar = null;
         this._lastOtp = null;
         this._host = null;
         this._settings = null;

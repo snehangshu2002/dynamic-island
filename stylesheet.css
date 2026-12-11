@@ -651,21 +651,17 @@
 }
 
 .di-dash-cal-side {
-    padding: 4px 0 0 6px;
-    spacing: 4px;
+    padding: 0 0 0 6px;
+    spacing: 2px;
 }
 
 .di-dash-clock {
-    font-size: 2.6em;
+    font-size: 1.9em;
     font-weight: bold;
 }
 
 .di-dash-date {
     color: rgba(255, 255, 255, 0.65);
-}
-
-.di-dash-today {
-    margin-top: 10px;
 }
 
 .di-dash-today-idle {
@@ -705,11 +701,24 @@
 
 .di-dash-weekday,
 .di-dash-day {
-    width: 28px;
-    height: 24px;
+    width: 26px;
+    height: 22px;
     border-radius: 999px;
     text-align: center;
     font-size: 0.92em;
+}
+
+.di-dash-day {
+    border: 1px solid transparent;
+    color: #fff;
+}
+
+.di-dash-day:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.di-dash-day:focus {
+    border-color: rgba(255, 255, 255, 0.6);
 }
 
 .di-dash-weekday {
@@ -723,11 +732,151 @@
     color: rgba(255, 255, 255, 0.5);
 }
 
-/* Black on the accent: white on #4da3ff is only 2.6:1, black is 8.0:1 (same as .di-dash-timer-start). */
+/* Today is a ring; the picked day is filled. Black on the accent: white on #4da3ff is only 2.6:1, black is 8.0:1 (same as .di-dash-timer-start). */
 .di-dash-day-today {
+    border-color: #4da3ff;
+    font-weight: bold;
+}
+
+.di-dash-day-selected,
+.di-dash-day-selected:hover {
     color: #000;
     font-weight: bold;
     background-color: #4da3ff;
+}
+
+.di-dash-dot {
+    width: 3px;
+    height: 3px;
+    margin-bottom: 1px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.75);
+}
+
+.di-dash-day-selected .di-dash-dot {
+    background-color: #000;
+}
+
+/* Agenda */
+.di-dash-agenda {
+    spacing: 4px;
+    padding-top: 4px;
+}
+
+.di-dash-agenda-head {
+    font-weight: bold;
+    font-size: 0.9em;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.di-dash-agenda-add {
+    spacing: 6px;
+}
+
+.di-dash-agenda-entry {
+    min-width: 6em;
+    padding: 3px 8px;
+    border-radius: 8px;
+    font-size: 0.9em;
+    color: #fff;
+    caret-color: #fff;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid transparent;
+}
+
+.di-dash-agenda-entry:focus {
+    border-color: #4da3ff;
+}
+
+.di-dash-agenda-entry StLabel.hint-text {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.di-dash-agenda-preview {
+    font-size: 0.8em;
+    color: #4da3ff;
+}
+
+.di-dash-agenda-empty {
+    font-size: 0.85em;
+    color: rgba(255, 255, 255, 0.4);
+    padding: 4px 2px;
+}
+
+.di-dash-ev-row {
+    spacing: 6px;
+    padding: 2px 4px;
+    border-radius: 6px;
+}
+
+.di-dash-ev-row:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.di-dash-ev-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+}
+
+.di-dash-ev-local {
+    background-color: #ff9f43;
+}
+
+.di-dash-ev-desktop {
+    background-color: #4da3ff;
+}
+
+.di-dash-ev-title {
+    font-size: 0.9em;
+}
+
+.di-dash-ev-time {
+    font-size: 0.8em;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-dash-ev-done .di-dash-ev-title,
+.di-dash-ev-done .di-dash-ev-time {
+    color: rgba(255, 255, 255, 0.35);
+}
+
+.di-dash-ev-done .di-dash-ev-dot {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+.di-dash-ev-del {
+    padding: 1px 3px;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-dash-ev-del:hover,
+.di-dash-ev-del:focus {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+/* World clocks */
+.di-dash-world {
+    spacing: 8px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.di-dash-world-city {
+    min-width: 0;
+}
+
+.di-dash-world-name,
+.di-dash-world-meta {
+    font-size: 0.72em;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.di-dash-world-time {
+    font-size: 0.95em;
+    font-weight: bold;
 }
 
 /* System */
