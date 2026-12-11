@@ -124,9 +124,18 @@ export function buildExtrasPage(settings) {
     addSwitch(widgets, 'enable-clipboard-history', 'Clipboard history', 'Last 15 copied texts, in memory only; phone codes are never kept');
     addShortcut(widgets, 'clipboard-shortcut', 'Clipboard shortcut (e.g. <Super>v)');
     addSwitch(widgets, 'enable-notes', 'Scratchpad', 'Notes saved to ~/.local/share/dynamic-island/scratchpad.txt');
+    addSwitch(widgets, 'enable-reminders', 'Reminders', 'To-do list saved to ~/.local/share/dynamic-island/todo.json');
+    addSwitch(widgets, 'enable-call-tab', 'Call tab', 'While a call app or a browser call holds the microphone: mute, back to call, live window preview');
     addSwitch(widgets, 'enable-weather', 'Weather', 'Asks Open-Meteo (internet) every 30 minutes; off means no network use');
     addEntry(widgets, 'weather-location', 'Weather city');
     addCombo(widgets, 'weather-units', 'Temperature unit', null, UNITS);
+    addSwitch(widgets, 'show-desktop-calendars', 'Desktop calendars', 'Show events from GNOME Calendar / Evolution in the Calendar tab (read-only)');
+    const alarm = new Adw.SpinRow({
+        title: 'Event alert', subtitle: 'Minutes before a timed event to show an alert; 0 turns it off',
+        adjustment: new Gtk.Adjustment({lower: 0, upper: 120, step_increment: 1, page_increment: 5}),
+    });
+    settings.bind('event-alarm-minutes', alarm, 'value', Gio.SettingsBindFlags.DEFAULT);
+    widgets.add(alarm);
 
     return page;
 }

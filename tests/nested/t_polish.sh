@@ -1,4 +1,4 @@
-# Island polish: split pill, grow/shrink timing, nudge, animation style, screenshot hide,
+# Island polish: split pill, spring morph and grow/shrink timing, nudge, animation style, screenshot hide,
 # hover expand + pin, idle click-through, auto-hide when idle.
 U=$UUID
 X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const i=e._island; const s=i?._split; const Gio=imports.gi.Gio;'
@@ -17,13 +17,18 @@ call Start t1 "cargo build"; sleep 1.2
 echo "notch mode (expect splitShown:false):"; ev "$state"
 ev "$X e._settings.set_string('island-style', 'pill'); 'ok'" >/dev/null; sleep 0.5
 echo "pill mode collapsed (expect splitShown:true, splitW:34, gap:8):"; ev "$state"
+echo "spring style (default): the split reserve springs to gap+34 and settles"; ev "$X JSON.stringify({style: e._settings.get_string('animation-style'), reserve: i._morph.state.reserve, settled: i._morph.settled, r: i.style})"
 ev "$X JSON.stringify({secHoldsMediaBadge: i.secondaryContent === e._views.media.badgeActor, mainHoldsTask: i.content === e._views.task.compactActor})"
 echo "-- 1: OSD expanded on top -> split pill hides immediately"
 ev "$X $OSD(new Gio.ThemedIcon({name:'audio-volume-medium-symbolic'}), null, 0.5, 1); 'ok'"; sleep 0.6
 ev "$state"
 sleep 2; echo "-- OSD gone: task back in main, media badge back in split"; ev "$state"
 
-echo "-- 2+4: grow faster than shrink (default), then snappy"
+echo "-- 2: spring (default): open/close retarget springs, no width transition"
+ev "$X e._onIslandClicked(null); JSON.stringify({widthTransition: Boolean(i.get_transition('width')), running: i._morph.running, w: i._morph.state.w})"
+sleep 0.15; ev "$state"; sleep 1; ev "$state"
+ev "$X e._onIslandClicked(null); 'ok'" >/dev/null; sleep 1; ev "$state"
+echo "-- 2+4: grow faster than shrink (default style, set explicitly), then snappy"
 ev "$X e._settings.set_string('animation-style','default'); e._onIslandClicked(null); JSON.stringify([i.get_transition('width')?.duration ?? null, i.get_transition('width')?.progress_mode ?? null])"
 sleep 0.6; ev "$X e._onIslandClicked(null); JSON.stringify([i.get_transition('width')?.duration ?? null])"
 sleep 0.6; ev "$X e._settings.set_string('animation-style','snappy'); e._onIslandClicked(null); JSON.stringify([i.get_transition('width')?.duration ?? null])"
@@ -33,6 +38,8 @@ echo "-- 3: nudge when a new activity takes over"
 call Finish t1 0 5; sleep 0.05; ev "$X JSON.stringify([e._displayed()?.view, Math.round(i.translation_y*10)/10, Boolean(i.get_transition('translation-y'))])"
 sleep 0.6; ev "$X JSON.stringify(i.translation_y)"
 ev "$X e._settings.reset('animation-style'); 'ok'" >/dev/null
+echo "-- 3: spring nudge kicks the width spring instead of the hop"
+ev "$X i.nudge(); JSON.stringify({vel: i._morph.state.w.vel, hop: Boolean(i.get_transition('translation-y'))})"
 sleep 4; echo "-- task flash over: media alone"; ev "$state"
 
 echo "-- 8: expand on hover, collapse shortly after leave"

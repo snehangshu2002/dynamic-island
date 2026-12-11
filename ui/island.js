@@ -5,7 +5,9 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {ContentFade} from './contentFade.js';
 import {IslandFx} from './islandFx.js';
+import {IslandMorph} from './islandMorph.js';
 import {NotchEars} from './notchEars.js';
 import {SplitPill} from './splitPill.js';
 
@@ -14,10 +16,11 @@ const EXPANDED_SIZE = [360, 84];
 const SPLIT_GAP = 8;
 const NUDGE_PX = 6;
 const HIDE_MS = 250;
-const CONTENT_RISE_PX = 4;
 
 const A = Clutter.AnimationMode;
 export const ANIMATION_STYLES = Object.freeze({
+    // Size, radius and centring come from springs (islandMorph.js); only the content fade is timed.
+    spring: {spring: true, content: [320, A.EASE_OUT_QUAD], shine: true},
     macos: {grow: [380, A.EASE_OUT_BACK], shrink: [300, A.EASE_OUT_CUBIC], content: [200, A.EASE_OUT_QUAD], shine: true},
     fluid: {grow: [850, A.EASE_OUT_EXPO], shrink: [850, A.EASE_OUT_EXPO], content: [500, A.EASE_IN_OUT_SINE], shine: true},
     smooth: {grow: [300, A.EASE_OUT_CUBIC], shrink: [340, A.EASE_OUT_QUAD], content: [220, A.EASE_OUT_QUAD]},
@@ -53,6 +56,7 @@ class Island extends St.Widget {
         this._signals = [];
         this._pressRestoreId = 0;
         this._destroyed = false;
+        this._growing = true;
 
         this._fx = new IslandFx();
         this.add_child(this._fx);
@@ -68,6 +72,7 @@ class Island extends St.Widget {
         this._contentBox.add_child(this._outgoing);
         this._contentBox.add_child(this._content);
         this.add_child(this._contentBox);
+        this._fade = new ContentFade(this._content, this._outgoing);
 
         this._privacyDots = new St.BoxLayout({
             style_class: 'di-privacy-dots',
@@ -106,8 +111,11 @@ class Island extends St.Widget {
         this.add_child(this._dots);
 
         this._split = new SplitPill();
+        this._morph = new IslandMorph(this, {splitGap: SPLIT_GAP});
 
         this._track(settings, 'changed::top-margin', () => this._reposition());
+        this._track(settings, 'changed::animation-style',
+            () => this._morph.switchTo(Boolean(this._style().spring), this._currentGoalSize()));
         if (this._hasKey('island-style'))
             this._track(settings, 'changed::island-style', () => { this._syncStyleMode(); this._reposition(); });
         if (this._hasKey('monitor-mode'))
@@ -130,6 +138,7 @@ class Island extends St.Widget {
         Main.layoutManager.addTopChrome(this, {affectsStruts: false, trackFullscreen: true});
         this._ears = new NotchEars(this);
         this._syncStyleMode();
+        this._morph.setActive(Boolean(this._style().spring));
         this._reposition();
     }
 
@@ -168,6 +177,7 @@ class Island extends St.Widget {
             this.remove_style_pseudo_class('notch');
         }
         this._ears?.setEnabled(isNotch);
+        this._morph?.retarget();
     }
 
     _track(obj, signal, callback) {
@@ -201,51 +211,12 @@ class Island extends St.Widget {
     }
 
     detachActor(actor) {
-        if (!actor || this._outgoing.get_child() !== actor)
-            return;
-        actor.remove_all_transitions();
-        this._outgoing.set_child(null);
-        actor.set({opacity: 255, scale_x: 1, scale_y: 1, translation_y: 0});
+        this._fade.detach(actor);
     }
 
+    // Called after expand()/collapse(), so the slide follows the way the shape just moved.
     setContent(actor) {
-        const oldActor = this._content.get_child();
-        if (oldActor === actor)
-            return;
-        if (actor)
-            this.detachActor(actor);
-
-        this._content.set_child(null);
-        if (oldActor) {
-            const prevOut = this._outgoing.get_child();
-            if (prevOut)
-                this.detachActor(prevOut);
-            oldActor.remove_all_transitions();
-            this._outgoing.set_child(oldActor);
-            oldActor.set_pivot_point(0.5, 0.5);
-            oldActor.ease({
-                opacity: 0,
-                scale_x: 0.95,
-                scale_y: 0.95,
-                duration: 120,
-                mode: A.EASE_OUT_QUAD,
-                onComplete: () => {
-                    if (this._outgoing && this._outgoing.get_child() === oldActor) {
-                        this._outgoing.set_child(null);
-                        oldActor.set({scale_x: 1, scale_y: 1, opacity: 255, translation_y: 0});
-                    }
-                },
-            });
-        }
-        if (!actor)
-            return;
-
-        this._content.set_child(actor);
-        const [duration, mode] = this._style().content;
-        actor.remove_all_transitions();
-        actor.set_pivot_point(0.5, 0.5);
-        actor.set({opacity: 0, translation_y: CONTENT_RISE_PX, scale_x: 0.95, scale_y: 0.95});
-        actor.ease({opacity: 255, translation_y: 0, scale_x: 1, scale_y: 1, delay: 50, duration, mode});
+        this._fade.show(actor, this._growing, this._style().content);
     }
 
     _pageArrow(text, step) {
@@ -348,6 +319,10 @@ class Island extends St.Widget {
             return;
         if (!wasShown && this._split.shown)
             this._split.set_position(this.x + Math.round(this.width), layout.splitY);
+        if (this._morph.active) {
+            this._morph.retarget();
+            return;
+        }
         this.ease({x: layout.x, duration: 220, mode: A.EASE_OUT_QUAD});
         this._easeSplit(layout, 220, A.EASE_OUT_QUAD);
     }
@@ -451,6 +426,7 @@ class Island extends St.Widget {
     }
 
     nudge() {
+        this._morph.nudge();
         if (this._style().shine) {
             this._fx.shine();
             return;
@@ -469,7 +445,7 @@ class Island extends St.Widget {
 
     _style() {
         const name = this._settings.get_string('animation-style');
-        return ANIMATION_STYLES[name] ?? ANIMATION_STYLES.macos;
+        return ANIMATION_STYLES[name] ?? ANIMATION_STYLES.spring;
     }
 
     _currentGoalSize() {
@@ -504,6 +480,10 @@ class Island extends St.Widget {
             return;
         this._hoverBreathing = want;
         const [w, h] = this._currentGoalSize();
+        if (this._morph.active) {
+            this._morph.morphTo(w, h);
+            return;
+        }
         const layout = this._computeLayout(w, h);
         if (!layout)
             return;
@@ -517,6 +497,10 @@ class Island extends St.Widget {
         const monitor = this._targetMonitor();
         if (!monitor || monitor === this._lastMonitor)
             return;
+        if (this._morph.active) {
+            this._morph.sync();
+            return;
+        }
         const [w, h] = this._currentGoalSize();
         const layout = this._computeLayout(w, h);
         if (!layout)
@@ -535,11 +519,17 @@ class Island extends St.Widget {
         const [fromW, fromH] = this._targetSize;
         const wasBreathing = this._hoverBreathing;
         this._hoverBreathing = false;
+        const growing = width * height >= fromW * fromH;
+        this._growing = growing;
+        if (this._morph.active) {
+            this._targetSize = [width, height];
+            this._morph.morphTo(width, height);
+            return;
+        }
         if (width === fromW && height === fromH && !wasBreathing)
             return;
         this._targetSize = [width, height];
         const layout = this._computeLayout(width, height);
-        const growing = width * height >= fromW * fromH;
         const [duration, mode] = growing ? this._style().grow : this._style().shrink;
         if (layout) {
             this.ease({x: layout.x, width, height, duration, mode});
@@ -551,6 +541,10 @@ class Island extends St.Widget {
 
     _reposition() {
         const [w, h] = this._currentGoalSize();
+        if (this._morph.active) {
+            this._morph.sync();
+            return;
+        }
         const layout = this._computeLayout(w, h);
         if (!layout)
             return;
@@ -571,11 +565,8 @@ class Island extends St.Widget {
         this._signals = [];
         for (const dot of Object.values(this._privacyDotMap))
             dot.remove_all_transitions();
-        const out = this._outgoing.get_child();
-        if (out)
-            out.remove_all_transitions();
-        this._outgoing.set_child(null);
-        this._content.set_child(null);
+        this._fade.clear();
+        this._morph.destroy();
         this.remove_all_transitions();
         this._ears?.destroy();
         this._ears = null;
