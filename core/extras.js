@@ -9,6 +9,7 @@ import {Priority} from './activityQueue.js';
 import {AiChatProvider, POPUP_APP_ID} from '../providers/aiChat.js';
 import {ClipboardHistoryProvider} from '../providers/clipboardHistory.js';
 import {NotesProvider} from '../providers/notes.js';
+import {TodoProvider} from '../providers/todo.js';
 import {WeatherProvider} from '../providers/weather.js';
 
 const POPUP_GAP = 10;
@@ -30,6 +31,7 @@ export class DashboardExtras {
         this._windowSignals = new Map();
         this._clips = null;
         this._notes = null;
+        this._todo = null;
         this._lastOtp = null;
         this._seenFinished = new Set();
         this._keybound = false;
@@ -49,6 +51,7 @@ export class DashboardExtras {
         this._signals.connect(s, 'changed::enable-clipboard-history', () => this._syncClipboard());
         this._signals.connect(s, `changed::${CLIP_SHORTCUT_KEY}`, () => this._syncClipKeybinding());
         this._signals.connect(s, 'changed::enable-notes', () => this._syncNotes());
+        this._signals.connect(s, 'changed::enable-reminders', () => this._syncReminders());
         this._signals.connect(host.queue, 'changed', () => this._onQueueChanged());
         // Checked against Mutter 46: 'window-created' fires before the client has a size, so
         // placement waits for the window's first 'shown' (same as the shelf helper).
@@ -59,6 +62,7 @@ export class DashboardExtras {
         this._syncAi(); // also binds the shortcut
         this._syncClipboard();
         this._syncNotes();
+        this._syncReminders();
     }
 
     get _view() {
@@ -78,6 +82,10 @@ export class DashboardExtras {
             removeClip: id => this._clips?.remove(id),
             clearClips: () => this._clips?.clear(),
             setNotes: text => this._notes?.setText(text),
+            addTodo: text => this._todo?.add(text) ?? 0,
+            renameTodo: (id, text) => this._todo?.rename(id, text),
+            completeTodo: id => this._todo?.setDone(id, true),
+            removeTodo: id => this._todo?.remove(id),
         };
     }
 
@@ -238,6 +246,18 @@ export class DashboardExtras {
         }
     }
 
+    _syncReminders() {
+        const on = this._settings.get_boolean('enable-reminders');
+        this._view?.setTabEnabled('reminders', on);
+        if (on && !this._todo)
+            this._todo = new TodoProvider({onChanged: items => this._view?.setTodos(items)});
+        else if (!on && this._todo) {
+            this._todo.destroy();
+            this._todo = null;
+            this._view?.setTodos([]);
+        }
+    }
+
     _isPopup(win) {
         if (!this._ai?.popupRunning)
             return false;
@@ -306,6 +326,8 @@ export class DashboardExtras {
         this._clips = null;
         this._notes?.destroy();
         this._notes = null;
+        this._todo?.destroy();
+        this._todo = null;
         this._lastOtp = null;
         this._host = null;
         this._settings = null;

@@ -51,6 +51,10 @@ export function formatPercent(value) {
     return value === null || value === undefined ? NO_VALUE : `${Math.round(value)}%`;
 }
 
+export function formatTemp(celsius) {
+    return celsius === null || celsius === undefined ? NO_VALUE : `${Math.round(celsius)}°C`;
+}
+
 // Notification age relative to now (both unix seconds).
 export function formatAge(nowSec, thenSec) {
     const diff = Math.max(0, nowSec - thenSec);

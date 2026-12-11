@@ -300,5 +300,9 @@
       <default>330</default>
       <summary>Height of the opened dashboard, in pixels</summary>
     </key>
+    <key name="enable-reminders" type="b">
+      <default>false</default>
+      <summary>Reminders (to-do list) tab in the dashboard, saved to the user data folder</summary>
+    </key>
   </schema>
 </schemalist>

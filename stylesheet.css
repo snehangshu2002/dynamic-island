@@ -769,26 +769,30 @@
     background-color: rgba(255, 255, 255, 0.05);
 }
 
+/* Labelled bars with a value, after Isle's System page (Copyright (C) 2026 zickrian,
+   GPL-3.0-or-later): bold name, 5 px track, bold right-aligned value. */
 .di-dash-meter {
     spacing: 8px;
 }
 
 .di-dash-meter-name {
-    min-width: 2.6em;
+    min-width: 2.8em;
     font-size: 0.88em;
-    color: rgba(255, 255, 255, 0.65);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
 }
 
 .di-dash-meter-value {
     min-width: 8.2em;
     text-align: right;
     font-size: 0.85em;
+    font-weight: 600;
 }
 
 .di-dash-bar {
-    height: 6px;
+    height: 5px;
     border-radius: 3px;
-    background-color: rgba(255, 255, 255, 0.16);
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
 .di-dash-bar-fill {
@@ -1842,4 +1846,133 @@
 
 .panel-menu.di-qs .quick-toggle-menu .popup-separator-menu-item .popup-separator-menu-item-separator {
     background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Reminders tab. Row look adapted from Isle's reminders: Copyright (C) 2026 zickrian,
+   GPL-3.0-or-later. */
+.di-dash-reminders {
+    spacing: 6px;
+}
+
+.di-reminders-count {
+    font-size: 0.95em;
+    font-weight: bold;
+    color: #ff9f0a;
+    padding-right: 2px;
+}
+
+.di-reminders-empty {
+    font-size: 0.95em;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.55);
+    padding-top: 22px;
+}
+
+.di-reminder-list {
+    spacing: 0;
+}
+
+.di-reminder {
+    min-height: 24px;
+    spacing: 10px;
+}
+
+/* The ring sits by the first line of a title that wraps. */
+.di-reminder .di-reminder-check {
+    margin-top: 3px;
+}
+
+.di-reminder-new .di-reminder-check {
+    margin-top: 0;
+}
+
+.di-reminder-title-box {
+    padding: 3px 0;
+}
+
+.di-reminder-check {
+    width: 10px;
+    height: 10px;
+    padding: 2.5px;
+    border-radius: 99px;
+    border: 1.5px solid rgba(255, 255, 255, 0.4);
+    transition-duration: 160ms;
+}
+
+.di-reminder-check:hover {
+    border-color: rgba(255, 255, 255, 0.7);
+}
+
+.di-reminder-check:checked {
+    border-color: #ff9f0a;
+}
+
+.di-reminder-check.di-reminder-faint {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.di-reminder-dot {
+    border-radius: 99px;
+    background-color: #ff9f0a;
+}
+
+.di-reminder-content {
+    spacing: 6px;
+    padding-right: 2px;
+}
+
+.di-reminder-line {
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.di-reminder-title {
+    font-size: 0.95em;
+    color: #fff;
+    transition-duration: 200ms;
+}
+
+.di-reminder-title.di-reminder-done {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.di-reminder-limit {
+    font-size: 0.8em;
+    color: #ff453a;
+    padding-top: 2px;
+}
+
+.di-reminder-strike {
+    height: 1.5px;
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+.di-reminder-remove {
+    padding: 3px;
+    border-radius: 99px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.di-reminder-remove:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Plain text field inside the row, not the boxed entry the other tabs use. */
+.di-reminder-field,
+.di-reminder-field:focus {
+    padding: 0;
+    border: none;
+    color: #fff !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    caret-color: #fff;
+    selection-background-color: rgba(255, 255, 255, 0.28);
+    selected-color: #fff;
+}
+
+.di-reminder-field StLabel.hint-text {
+    color: rgba(255, 255, 255, 0.55);
+    margin-left: 0;
+    padding-left: 0;
 }

@@ -11,10 +11,11 @@ import {ShelfView} from '../shelfView.js';
 import {AiTab} from './aiTab.js';
 import {ClipboardTab} from './clipboardTab.js';
 import {NotesTab} from './notesTab.js';
+import {RemindersTab} from './remindersTab.js'; // reminders tab
 import {CompactPill} from './compactPill.js';
 import {label} from './widgets.js';
 
-const TABS = ['calendar', 'system', 'notifications', 'timer', 'shelf', 'ai', 'clipboard', 'notes'];
+const TABS = ['calendar', 'system', 'notifications', 'timer', 'shelf', 'ai', 'clipboard', 'notes', 'reminders'];
 const TAB_TITLES = {
     calendar: 'Calendar',
     system: 'System',
@@ -24,9 +25,10 @@ const TAB_TITLES = {
     ai: 'AI',
     clipboard: 'Clipboard',
     notes: 'Notes',
+    reminders: 'Reminders', // reminders tab
 };
 // Opt-in tabs start hidden until the owner enables them.
-const OPTIONAL_TABS = new Set(['shelf', 'ai', 'clipboard', 'notes']);
+const OPTIONAL_TABS = new Set(['shelf', 'ai', 'clipboard', 'notes', 'reminders']);
 
 // Idle pill (mascot, time, CPU, RAM) and the tabbed dashboard it opens into. Talks only to
 // the `actions` callbacks, never to D-Bus or the filesystem.
@@ -107,6 +109,7 @@ export class DashboardView {
         this._ai = new AiTab(this._actions);
         this._clipboard = new ClipboardTab(this._actions);
         this._notes = new NotesTab(this._actions);
+        this._reminders = new RemindersTab(this._actions); // reminders tab
         this._tabs = {
             calendar: this._calendar,
             system: this._system,
@@ -116,6 +119,7 @@ export class DashboardView {
             ai: this._ai,
             clipboard: this._clipboard,
             notes: this._notes,
+            reminders: this._reminders, // reminders tab
         };
         for (const id of OPTIONAL_TABS)
             this._tabButtons[id].visible = false;
@@ -235,6 +239,10 @@ export class DashboardView {
 
     setNotes(text) {
         this._notes.setText(text);
+    }
+
+    setTodos(items) { // reminders tab
+        this._reminders.setItems(items);
     }
 
     setAiBackend(id, hint) {
