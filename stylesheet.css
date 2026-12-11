@@ -42,6 +42,12 @@
     border-radius: 28px;
 }
 
+/* Spring style: ui/islandMorph.js writes the radius inline as it springs, so a CSS transition
+   would restart on every write. (The edge and shadow then change at once on :expanded.) */
+.di-island.di-island-spring {
+    transition-duration: 0ms;
+}
+
 /* Right-click pin: a brighter ring so it's clear the island won't close on its own. */
 .di-island:pinned {
     border-color: rgba(255, 255, 255, 0.32);

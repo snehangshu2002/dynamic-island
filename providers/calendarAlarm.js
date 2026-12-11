@@ -75,7 +75,7 @@ export class CalendarAlarm {
             source: 'calendar',
             priority: Priority.ALERT,
             view: 'alert',
-            data: {icon: 'alarm-symbolic', title: ev.title, detail: `in ${Math.round(lead / 60000)} min`, tone: 'warn'},
+            data: {icon: 'alarm-symbolic', title: ev.title, detail: `in ${Math.round(lead / 60000)} min`, tone: 'warn', motion: 'ring'},
             timeoutMs: ALERT_MS,
             sticky: false,
         });

@@ -36,6 +36,7 @@
     </key>
     <key name="animation-style" type="s">
       <choices>
+        <choice value="spring"/>
         <choice value="macos"/>
         <choice value="fluid"/>
         <choice value="smooth"/>
@@ -43,7 +44,7 @@
         <choice value="bouncy"/>
         <choice value="snappy"/>
       </choices>
-      <default>'macos'</default>
+      <default>'spring'</default>
       <summary>How the island grows and shrinks</summary>
     </key>
     <key name="expand-on-hover" type="b">

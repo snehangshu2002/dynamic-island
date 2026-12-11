@@ -16,7 +16,7 @@ cnt="String(global._n || 0)"
 
 echo "-- pre-existing notification, then provider"
 notify $APP a1 "pre-existing" "plain body"
-ev "import('resource:///org/gnome/shell/ui/messageTray.js').then(m => { global._MT = m; }); import('file:///home/snehangshu/storage/Dynamic%20island/providers/notifications.js').then(m => { global._np = new m.NotificationsProvider({onUpdate: s => { global._n = (global._n||0)+1; global._s = s; }}); }); 'ok'"
+ev "import('resource:///org/gnome/shell/ui/messageTray.js').then(m => { global._MT = m; }); import('file://' + Main.extensionManager.lookup('notchbar@snehangshu2002.github.io').path + '/providers/notifications.js').then(m => { global._np = new m.NotificationsProvider({onUpdate: s => { global._n = (global._n||0)+1; global._s = s; }}); }); 'ok'"
 sleep 1
 echo "items:"; ev "$items"
 echo "initial onUpdate fired, snapshot has dnd + app + time:"; ev "const s=global._s; JSON.stringify([global._n>=1, s.dnd, s.items[0].app, Math.abs(s.items[0].time - Date.now()/1000) < 30, s.items[0].body])"
@@ -76,6 +76,6 @@ ev "const MT=global._MT; global._src.addNotification(new MT.Notification({source
 sleep 0.5
 echo "counter unchanged:"; ev "String(global._n === global._n0)"
 echo "-- construct/destroy cycle again, no errors"
-ev "import('file:///home/snehangshu/storage/Dynamic%20island/providers/notifications.js').then(m => { for (let i=0;i<3;i++) new m.NotificationsProvider({onUpdate(){}}).destroy(); global._cyc = 'done'; }); 'ok'"
+ev "import('file://' + Main.extensionManager.lookup('notchbar@snehangshu2002.github.io').path + '/providers/notifications.js').then(m => { for (let i=0;i<3;i++) new m.NotificationsProvider({onUpdate(){}}).destroy(); global._cyc = 'done'; }); 'ok'"
 sleep 0.5; ev "global._cyc"
 echo "-- notification text never in the log"; grep -c -E "pre-existing|body two|burst|resident-one" $LOG

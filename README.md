@@ -9,7 +9,7 @@ that is playing, the volume you just changed, the build that just finished, or t
 that just arrived on your phone.
 
 [![GNOME Shell 46](https://img.shields.io/badge/GNOME%20Shell-46-4a86cf?logo=gnome&logoColor=white)](#compatibility)
-[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/snehangshu2002/notchbar?label=release)](https://github.com/snehangshu2002/notchbar/releases/latest)
 
 <img src="docs/media/island-morph.svg" alt="The island changing shape for idle, now playing, volume, task finished and phone OTP" width="900">
@@ -453,7 +453,10 @@ Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island
 
 ## License and credits
 
-Notchbar is free software under the [GNU General Public License v2.0 or later](LICENSE).
+Notchbar is free software under the [GNU General Public License v3.0 or later](LICENSE).
+
+- Spring motion, the icon tab strip, the calendar and several widgets are adapted from
+  [Isle](https://github.com/zickrian/isle) by zickrian (GPL-3.0-or-later); see [NOTICE-isle.md](NOTICE-isle.md).
 
 - The shell tweaks were written from scratch for this project.
 - Phone notifications come through [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect).

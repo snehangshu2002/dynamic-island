@@ -44,7 +44,7 @@ globalThis.__holder = (actor, w, h, x, y, cls) => {
   Main.layoutManager.uiGroup.add_child(bg); Main.layoutManager.uiGroup.add_child(isl);
   return [bg, isl];
 };
-import('file:///home/snehangshu/storage/Dynamic%20island/ui/views/dashboard/dashboardView.js').then(m => {
+import('file://' + Main.extensionManager.lookup('notchbar@snehangshu2002.github.io').path + '/ui/views/dashboard/dashboardView.js').then(m => {
   const a = globalThis.__calls;
   const acts = {setDetail: on => a.push('detail:' + on), activate: id => a.push('activate:' + id), dismiss: id => a.push('dismiss:' + id), clearAll: () => a.push('clearAll'), setDnd: on => a.push('dnd:' + on)};
   const v = new m.DashboardView(acts); globalThis.__v = v; globalThis.__chrome = [];

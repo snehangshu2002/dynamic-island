@@ -61,7 +61,8 @@ To build the same zip locally, for testing an install by hand:
 
 ```bash
 gnome-extensions pack --force --extra-source=ui --extra-source=providers --extra-source=core \
-  --extra-source=tweaks --extra-source=prefs --extra-source=tools
+  --extra-source=tweaks --extra-source=prefs --extra-source=tools \
+  --extra-source=icons --extra-source=LICENSE --extra-source=NOTICE-isle.md
 ```
 
 ### Releasing

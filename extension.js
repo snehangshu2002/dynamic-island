@@ -733,7 +733,6 @@ export default class DynamicIslandExtension extends Extension {
             island.setSecondary(null);
 
         island.setSecondary(secActor, secActor ? secSize : null);
-        island.setContent(mainActor);
         island.setGlow(view?.glow ?? null);
         const [count, index] = this._pager.position();
         island.setPages(count, index, expanded);
@@ -743,6 +742,8 @@ export default class DynamicIslandExtension extends Extension {
             island.expand(view.expandedSize);
         else
             island.collapse(view.compactSize);
+        // After the shape is retargeted, so the content slides the way it grows or shrinks.
+        island.setContent(mainActor);
         this._syncGrab();
     }
 

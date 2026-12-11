@@ -19,6 +19,7 @@ const MONITOR_MODES = [
 ];
 
 const ANIMATION_STYLES = [
+    ['spring', 'Spring (fluid, interruptible)'],
     ['macos', 'macOS Spring'],
     ['fluid', 'Fluid'],
     ['smooth', 'Smooth'],
