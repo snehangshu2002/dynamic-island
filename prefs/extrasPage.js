@@ -127,6 +127,13 @@ export function buildExtrasPage(settings) {
     addSwitch(widgets, 'enable-weather', 'Weather', 'Asks Open-Meteo (internet) every 30 minutes; off means no network use');
     addEntry(widgets, 'weather-location', 'Weather city');
     addCombo(widgets, 'weather-units', 'Temperature unit', null, UNITS);
+    addSwitch(widgets, 'show-desktop-calendars', 'Desktop calendars', 'Show events from GNOME Calendar / Evolution in the Calendar tab (read-only)');
+    const alarm = new Adw.SpinRow({
+        title: 'Event alert', subtitle: 'Minutes before a timed event to show an alert; 0 turns it off',
+        adjustment: new Gtk.Adjustment({lower: 0, upper: 120, step_increment: 1, page_increment: 5}),
+    });
+    settings.bind('event-alarm-minutes', alarm, 'value', Gio.SettingsBindFlags.DEFAULT);
+    widgets.add(alarm);
 
     return page;
 }

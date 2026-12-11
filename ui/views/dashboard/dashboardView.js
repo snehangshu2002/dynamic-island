@@ -173,6 +173,11 @@ export class DashboardView {
         this.setTabEnabled('shelf', enabled);
     }
 
+    // model: {calendar, worldClocks} from the extras, or null (see CalendarTab.setModel).
+    setCalendarModel(model) {
+        this._calendar.setModel(model);
+    }
+
     setWeather(data) {
         this._calendar.setWeather(data);
     }

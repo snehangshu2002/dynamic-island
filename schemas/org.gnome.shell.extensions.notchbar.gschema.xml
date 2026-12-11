@@ -300,5 +300,14 @@
       <default>330</default>
       <summary>Height of the opened dashboard, in pixels</summary>
     </key>
+    <key name="show-desktop-calendars" type="b">
+      <default>false</default>
+      <summary>Also show events from the desktop's calendars (read-only, via GNOME's calendar server) in the Calendar tab</summary>
+    </key>
+    <key name="event-alarm-minutes" type="i">
+      <range min="0" max="120"/>
+      <default>10</default>
+      <summary>Minutes before a timed event to flash an alert in the island; 0 turns the alert off</summary>
+    </key>
   </schema>
 </schemalist>
