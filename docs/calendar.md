@@ -8,7 +8,7 @@ today), the picked day's events with a line to add one, and up to three World Cl
 | File | Role |
 |---|---|
 | `core/eventParse.js` | Pure parser for "Dinner 8pm", "Standup 9:00-9:15", "Gym at 7pm", bare text (all day). Port of Isle's `calendar.rs`; `node tests/unit/eventParse.test.mjs` checks it. |
-| `providers/localEvents.js` | Own events in `$XDG_DATA_HOME/dynamic-island/events.json` (`{id, title, date, start, end}`), async load/save, 2000 events max, older than 400 days dropped on load. |
+| `providers/localEvents.js` | Own events in `$XDG_DATA_HOME/dynamic-island/events.json` (`{title, date, start, end}`; ids are assigned on load), async load/save, 2000 events max, older than 400 days dropped on load. |
 | `providers/desktopCalendar.js` | Opt-in (`show-desktop-calendars`), read-only. Reads `Main.panel.statusArea.dateMenu._eventSource` (checked on GNOME Shell 46.0). Wraps its `requestRange` so the server is asked for the union of the shell's range and ours; restored on disable or when the setting goes off. A source without `requestRange`/`getEvents` quietly disables the feature. |
 | `providers/calendarEvents.js` | Merges both (desktop blue, own orange): `eventsOn(date)`, `busyDays(year, month)`, `add(date, text)`, `remove(id)`, `setRange(begin, end)`, `connect(cb)`. |
 | `providers/worldClocks.js` | `org.gnome.shell.world-clocks` `locations`, first three cities west to east; missing schema means no strip. |

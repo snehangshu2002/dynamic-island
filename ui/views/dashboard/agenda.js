@@ -9,7 +9,7 @@ import {parse} from '../../../core/eventParse.js';
 const PREVIEW_DELAY_MS = 120;
 const SLIDE_PX = 8;
 const IN_MS = 220;
-const OUT_MS = 160;
+const OUT_MS = 200;
 // An event with no end counts as finished this long after it starts.
 const OPEN_ENDED_MS = 30 * 60 * 1000;
 
@@ -54,6 +54,8 @@ export class Agenda {
         this.entry.clutter_text.connect('text-changed', () => this._schedulePreview());
         this.entry.clutter_text.connect('activate', () => this._add());
         this._preview = label('', 'di-dash-agenda-preview');
+        // At the narrowest dashboard a 12 h range must give way, not widen the column.
+        this._preview.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         entryRow.add_child(this.entry);
         entryRow.add_child(this._preview);
         this.actor.add_child(entryRow);
@@ -163,7 +165,7 @@ export class Agenda {
                 opacity: 0,
                 accessible_name: 'Delete event',
             });
-            const show = on => del.ease({opacity: on ? 255 : 0, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            const show = on => del.ease({opacity: on ? 255 : 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
             row.connect('notify::hover', () => show(row.hover || del.has_key_focus()));
             del.connect('key-focus-in', () => show(true));
             del.connect('key-focus-out', () => show(row.hover));

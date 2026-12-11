@@ -26,7 +26,7 @@ ev "$X $DM e._settings.set_boolean('show-desktop-calendars', true); JSON.stringi
 ev "$X $DM e._settings.set_boolean('show-desktop-calendars', false); JSON.stringify({own: src ? Object.hasOwn(src, 'requestRange') : null, desktop: cal.hasDesktop})"
 
 echo "-- 7: alarm: an event 10 minutes ahead pushes an alert activity (checked by hand-driving the check)"
-ev "$X const now = GLib.DateTime.new_now_local().add_minutes(10); const t = now.format('%H:%M'); e._extras._alarm._last = Date.now() - 31000; cal.add(now.format('%Y-%m-%d'), 'Alarm test ' + t); e._extras._alarm._check(); JSON.stringify({alert: e._queue.all.some(a => a.id === 'alert' && a.source === 'calendar')})"
+ev "$X const now = GLib.DateTime.new_now_local().add_minutes(10); const t = now.format('%H:%M'); e._extras._alarm._last = Date.now() - 120000; cal.add(now.format('%Y-%m-%d'), 'Alarm test ' + t); e._extras._alarm._check(); JSON.stringify({alert: e._queue.all.some(a => a.id === 'alert' && a.source === 'calendar')})"
 
 echo "-- 8: world clocks strip reads GNOME's list without errors"
 ev "$X JSON.stringify({visible: c._world.actor.visible, cities: c._world._cells.length})"
