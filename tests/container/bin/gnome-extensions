@@ -1,0 +1,20 @@
+#!/bin/bash
+# Stand-in for the gnome-extensions CLI in GNOME 47/48 containers: there the CLI talks to the
+# org.gnome.Shell.Extensions bus name, which the headless shell doesn't own, and exits 2 with no
+# message. The same interface on org.gnome.Shell works. Covers what the tests use.
+D="gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Extensions"
+case "$1" in
+enable)  $D.EnableExtension "$2" >/dev/null ;;
+disable) $D.DisableExtension "$2" >/dev/null ;;
+prefs)   $D.OpenExtensionPrefs "$2" '' '{}' >/dev/null ;;
+info)
+    out=$($D.GetExtensionInfo "$2") || exit 2
+    state=$(grep -o "'state': <[0-9.]*>" <<<"$out" | grep -o '[0-9]*' | head -1)
+    enabled=$(gsettings get org.gnome.shell enabled-extensions | grep -q "'$2'" && echo Yes || echo No)
+    case $state in 1) s=ACTIVE ;; 3) s=ERROR ;; 4) s=OUT OF DATE ;; *) s=INACTIVE ;; esac
+    echo "$2"
+    echo "  Enabled: $enabled"
+    echo "  State: $s"
+    ;;
+*) echo "unsupported: $*" >&2; exit 2 ;;
+esac
