@@ -2,8 +2,8 @@
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
-// GNOME's own shortcut lists. On GNOME 51 (checked 51.1) a GNOME shortcut wins over an
-// extension's binding of the same keys; on 46 the extension's won.
+// GNOME's own shortcut lists. On GNOME 50 and 51 (checked 50.6, 51.1) a GNOME shortcut wins over an
+// extension's binding of the same keys; on 46–49 the extension's won.
 const SCHEMAS = [
     'org.gnome.shell.keybindings',
     'org.gnome.desktop.wm.keybindings',

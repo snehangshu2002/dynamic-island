@@ -91,7 +91,7 @@ export function buildExtrasPage(settings) {
             const names = gnomeConflicts(row.text);
             clash.visible = names.length > 0;
             clash.title = `GNOME also uses this shortcut: ${names.join(', ')}`;
-            clash.subtitle = "On GNOME 51, GNOME's shortcut wins over the island's. Choose another one above, or clear it in GNOME Settings → Keyboard.";
+            clash.subtitle = "On GNOME 50 and later, GNOME's shortcut wins over the island's. Choose another one above, or clear it in GNOME Settings → Keyboard.";
         };
         sync();
         const id = settings.connect(`changed::${key}`, sync);

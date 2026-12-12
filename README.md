@@ -8,7 +8,7 @@ A small black pill at the top of your screen that expands for what matters right
 that is playing, the volume you just changed, the build that just finished, or the one-time code
 that just arrived on your phone.
 
-[![GNOME Shell 46 | 51](https://img.shields.io/badge/GNOME%20Shell-46%20%7C%2051-4a86cf?logo=gnome&logoColor=white)](#compatibility)
+[![GNOME Shell 46–51](https://img.shields.io/badge/GNOME%20Shell-46%E2%80%9351-4a86cf?logo=gnome&logoColor=white)](#compatibility)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/snehangshu2002/notchbar?label=release)](https://github.com/snehangshu2002/notchbar/releases/latest)
 
@@ -257,7 +257,7 @@ maximized, is on by default and can be turned off on the Island page.
 
 | | Required | Optional |
 | --- | --- | --- |
-| GNOME Shell | 46 (Wayland or X11) | |
+| GNOME Shell | 46–51 (Wayland or X11) | |
 | Task alerts | bash 5+ or zsh, `gdbus` (part of GLib) | |
 | Phone OTP | | [GSConnect](https://extensions.gnome.org/extension/1319/gsconnect/) and a paired Android phone |
 | AI chat window | | WebKitGTK 6.0 (`gir1.2-webkit-6.0` on Debian/Ubuntu); otherwise your browser opens |
@@ -421,15 +421,15 @@ the release process are in [docs/development.md](docs/development.md).
 | | Status |
 | --- | --- |
 | GNOME Shell 46 | Tested |
-| GNOME Shell 47–50 | Not tested yet; not listed in `metadata.json` |
-| GNOME Shell 51 | Tested (51.1) |
+| GNOME Shell 47–50 | Tested in headless test sessions (47.10, 48.8, 49.10, 50.6); not yet on a real desktop |
+| GNOME Shell 51 | Tested in headless test sessions (51.1); not yet on a real desktop |
 | Wayland | Tested |
 | X11 | Expected to work, not fully tested |
 | Multi-monitor | Primary, active or all monitors |
 
 Parts of the extension use GNOME Shell internals (OSD, message tray, top bar), which change
-between releases. Support for other GNOME versions will be added after testing on them.
-On GNOME 51, GNOME's own Super+V (notification list) wins over the island's clipboard
+between releases. Newer GNOME versions are added after the full test suite passes on them.
+On GNOME 50 and later, GNOME's own Super+V (notification list) wins over the island's clipboard
 shortcut; the Extras page warns about this and lets you pick another shortcut.
 
 ## Troubleshooting
@@ -459,10 +459,10 @@ Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island
 
 ### 0.2.1 (2026-12-12)
 
-- **GNOME 51 support** (tested on 51.1).
+- **GNOME 47, 48, 49, 50 and 51 support** (full test suite on 47.10, 48.8, 49.10, 50.6 and 51.1).
 - Fixed a GNOME Shell 51 crash when the extension was disabled (for example by the screen lock)
   while the dashboard was open.
-- Shortcut settings warn when GNOME itself uses the same keys. On GNOME 51 GNOME's shortcut wins,
+- Shortcut settings warn when GNOME itself uses the same keys. On GNOME 50 and later GNOME's shortcut wins,
   so the default Super+V for clipboard history may need changing.
 
 ### 0.2.0 (2026-12-11)
