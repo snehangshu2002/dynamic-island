@@ -284,6 +284,9 @@ maximized, is on by default and can be turned off on the Island page.
 
    Or use the **Extensions** app or **Extension Manager**, where it now shows up as Notchbar.
 
+To update, download the new zip from the latest release, run the same `install --force` command
+and log in again. There are no automatic updates.
+
 ### Option 2: from source
 
 ```bash
@@ -458,6 +461,15 @@ Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island
 `~/.local/share/dynamic-island`.
 
 ## Changelog
+
+### 0.2.2 (2026-12-12)
+
+- Cleaner, smaller code: about 560 fewer lines, with duplicated save/load, settings-row, shortcut
+  and window-placement code now shared.
+- Less work while idle: island settings are no longer read on every animation frame, the side
+  "ears" redraw once per frame, and media updates skip player changes that don't affect the island.
+- Notchbar is now distributed through GitHub releases only, not extensions.gnome.org. Install
+  and update it from the [latest release](https://github.com/snehangshu2002/notchbar/releases/latest).
 
 ### 0.2.1 (2026-12-12)
 
