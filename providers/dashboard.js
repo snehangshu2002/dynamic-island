@@ -11,12 +11,10 @@ const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 
 // The idle island: clock, system monitor and notifications in one sticky, lowest-priority
 // activity, so anything else (media, alerts, tasks, OTP) takes the island and hands it back.
-// No UI here; the dashboard view renders `data` and calls back through `actions`.
+// The dashboard view renders `data` and calls back through `actions`.
 export class DashboardProvider {
     constructor(queue, {onNewNotification = null, canReplaceBanner = null} = {}) {
         this._queue = queue;
-        this._sysmon = null;
-        this._notifications = null;
         this._clockId = 0;
         this._interface = new Gio.Settings({schema_id: INTERFACE_SCHEMA});
         this._formatId = this._interface.connect('changed::clock-format', () => this._tick());

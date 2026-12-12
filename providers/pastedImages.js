@@ -1,6 +1,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import {isCancelled} from '../core/signals.js';
+
 // Image data pasted into the Shelf (a screenshot copied to the clipboard has no file behind
 // it) is written to $XDG_CACHE_HOME/notchbar/shelf so the Shelf can hold it like any file.
 // All I/O is async. Only the newest KEEP files are kept; older ones are deleted on each save.
@@ -10,10 +12,6 @@ export const MAX_IMAGE_BYTES = 32 * 1024 * 1024;
 const KEEP = 30;
 const PREFIX = 'Pasted image ';
 const EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/bmp': 'bmp'};
-
-function isCancelled(e) {
-    return e?.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED);
-}
 
 // Creates each missing folder in turn; an existing one is fine.
 function ensureDir(dirs, cancellable, cb) {
@@ -25,7 +23,7 @@ function ensureDir(dirs, cancellable, cb) {
         try {
             d.make_directory_finish(res);
         } catch (e) {
-            if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS)) {
+            if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS)) {
                 cb(e);
                 return;
             }
@@ -47,7 +45,9 @@ function prune(dir, cancellable) {
                 let infos = [];
                 try {
                     infos = e.next_files_finish(r);
-                } catch {}
+                } catch {
+                    // Prune with whatever was listed; a partial list only keeps a few extra files.
+                }
                 e.close_async(GLib.PRIORITY_LOW, null, null);
                 // Names carry a sortable timestamp, so name order is age order.
                 const names = infos.map(i => i.get_name()).filter(n => n.startsWith(PREFIX)).sort();
@@ -55,7 +55,9 @@ function prune(dir, cancellable) {
                     dir.get_child(name).delete_async(GLib.PRIORITY_LOW, cancellable, (f, rr) => {
                         try {
                             f.delete_finish(rr);
-                        } catch {}
+                        } catch {
+                            // Already gone, or cancelled; the next save prunes again.
+                        }
                     });
             });
         });

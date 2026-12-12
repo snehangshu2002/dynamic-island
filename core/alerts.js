@@ -20,6 +20,6 @@ export function pushAlert(queue, source, {icon, title, detail = '', tone = 'norm
 
 // Only clears the alert if it is still this provider's; another provider's newer alert stays.
 export function removeAlertFrom(queue, source) {
-    if (queue?.all.some(a => a.id === ALERT_ID && a.source === source))
+    if (queue?.get(ALERT_ID)?.source === source)
         queue.remove(ALERT_ID);
 }

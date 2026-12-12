@@ -19,11 +19,7 @@ function quickSettingsLookTweak() {
             target.add_style_class_name(STYLE_CLASS);
         },
         reset() {
-            try {
-                target?.remove_style_class_name(STYLE_CLASS);
-            } catch {
-                // Actor may already be disposed on shell shutdown.
-            }
+            target?.remove_style_class_name(STYLE_CLASS);
             target = null;
         },
     };

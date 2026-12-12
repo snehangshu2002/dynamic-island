@@ -8,20 +8,9 @@ import * as Animation from 'resource:///org/gnome/shell/ui/animation.js';
 import {VERTICAL} from '../../core/compat.js';
 
 import {playMotion} from '../motions.js';
+import {formatDuration} from './dashboard/format.js';
 
 const SPINNER_SIZE = 16;
-
-export function formatDuration(sec) {
-    const s = Math.max(0, Math.floor(sec));
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const ss = String(s % 60).padStart(2, '0');
-    if (h > 0)
-        return `${h}:${String(m).padStart(2, '0')}:${ss}`;
-    if (m > 0)
-        return `${m}:${ss}`;
-    return `${s}s`;
-}
 
 // Developer task: running (compact spinner + elapsed, click for details) or finished
 // (auto-expanding success/failure flash). Data only; no D-Bus.
@@ -134,7 +123,6 @@ export class TaskView {
         this._syncTicking();
     }
 
-    // Called by the extension when this view starts or stops being the one on screen.
     setActive(active) {
         this._active = active;
         this._syncTicking();
@@ -172,8 +160,6 @@ export class TaskView {
     }
 
     destroy() {
-        this._active = false;
-        this._data = null;
         if (this._tickId) {
             GLib.source_remove(this._tickId);
             this._tickId = 0;

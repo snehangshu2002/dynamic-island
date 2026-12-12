@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
-// Adapted for Dynamic Island: a leaner detection (no pactl owner lookup, no tab-move tracking).
 
 // A call in any app (WhatsApp, Telegram, Zoom, Meet in a browser...): a call app, or a browser on a call's
-// page, holding the microphone. Event driven (the mixer's stream signals), no polling, no UI. Emits plain
+// page, holding the microphone. Event driven (the mixer's stream signals), no polling. Emits plain
 // state {active, appName, appIcon, startedAt, window, muted}; startedAt is GLib monotonic time in microseconds.
 
 import GLib from 'gi://GLib';

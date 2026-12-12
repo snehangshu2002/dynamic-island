@@ -25,8 +25,8 @@ function stripMarkup(text) {
 
 // Mirrors the message tray's notifications as plain data for the dashboard. Source of truth
 // is Main.messageTray (checked against GNOME Shell 46 ui/messageTray.js and ui/calendar.js,
-// whose NotificationSection builds GNOME's own list the same way). No UI here. Its one patch
-// skips GNOME's banner for a notification the island already peeked (see _patchBanners).
+// whose NotificationSection builds GNOME's own list the same way). Its one patch skips
+// GNOME's banner for a notification the island already peeked (see _patchBanners).
 // Notification text is never logged: it can hold OTPs or private messages.
 //
 // The first onUpdate arrives on the next idle after construction, so the consumer gets the
@@ -130,14 +130,14 @@ export class NotificationsProvider {
         // Deciding again when GNOME dequeues the banner raced with the island's visibility
         // (the screenshot UI closing as "Screenshot captured" arrives) and showed both.
         // CRITICAL notifications always get GNOME's banner, so the island doesn't peek them.
-        if (n.urgency === Urgency.CRITICAL || !this._origShowNotification || !this._canReplaceBanner?.())
+        if (n.urgency === Urgency.CRITICAL || !this._origShowNotification || !this._canReplaceBanner())
             return;
         try {
             if (this._onNewNotification(this._formatItem(n, source)) === true)
                 this._peeked.add(n);
         } catch (e) {
             // Message only: never the notification contents.
-            console.warn(`dynamic-island: notification banner consumer failed: ${e.message}`);
+            console.warn(`notchbar: notification banner consumer failed: ${e.message}`);
         }
     }
 
@@ -150,9 +150,9 @@ export class NotificationsProvider {
     // so nothing can get stuck in SHOWING, and the notification itself stays in its source.
     _patchBanners() {
         const tray = this._tray;
-        const show = tray?._showNotification;
+        const show = tray._showNotification;
         if (typeof show !== 'function' || show.length !== 0 || !Array.isArray(tray._notificationQueue)) {
-            console.warn('dynamic-island: MessageTray banner API not as expected; leaving GNOME banners untouched');
+            console.warn('notchbar: MessageTray banner API not as expected; leaving GNOME banners untouched');
             return;
         }
         this._origShowNotification = show;
@@ -162,7 +162,7 @@ export class NotificationsProvider {
             try {
                 dropped = provider._takeQueuedBanners(this);
             } catch (e) {
-                console.warn(`dynamic-island: banner takeover failed, falling back: ${e.message}`);
+                console.warn(`notchbar: banner takeover failed, falling back: ${e.message}`);
             }
             const next = this._notificationQueue[0];
             if (!next)
@@ -255,7 +255,7 @@ export class NotificationsProvider {
                 this._onUpdate(this.snapshot());
             } catch (e) {
                 // Message only: never the notification contents.
-                console.warn(`dynamic-island: notifications consumer failed: ${e.message}`);
+                console.warn(`notchbar: notifications consumer failed: ${e.message}`);
             }
             return GLib.SOURCE_REMOVE;
         });
@@ -294,8 +294,6 @@ export class NotificationsProvider {
     destroy() {
         // First, so the unwatch calls below can't re-arm the debounce.
         this._onUpdate = null;
-        this._onNewNotification = null;
-        this._canReplaceBanner = null;
         this._ready = false;
         this._unpatchBanners();
         this._expireIds.forEach(id => GLib.source_remove(id));

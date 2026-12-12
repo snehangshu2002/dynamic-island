@@ -73,13 +73,7 @@ export class ScrollStepper {
             }
         }
         // Finger lifted (Clutter 14 / GNOME 46 marks the last event of a touchpad scroll).
-        let finished = false;
-        try {
-            finished = event.get_scroll_finish_flags() !== Clutter.ScrollFinishFlags.NONE;
-        } catch {
-            // Older Clutter: the idle gap ends the gesture instead.
-        }
-        if (finished) {
+        if (event.get_scroll_finish_flags() !== Clutter.ScrollFinishFlags.NONE) {
             this._reset();
             this._last = 0;
         }

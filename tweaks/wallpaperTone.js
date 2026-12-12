@@ -27,7 +27,7 @@ function stripLuma(pixbuf, mode) {
     const w = pixbuf.get_width(), h = pixbuf.get_height();
     const mon = Main.layoutManager.primaryMonitor;
     const monW = mon?.width || 1920, monH = mon?.height || 1080;
-    const barH = Math.max(Main.panel?.height || 32, 1);
+    const barH = Math.max(Main.panel.height || 32, 1);
 
     let y0 = 0, y1 = Math.max(1, Math.round(h * barH / monH));
     if (mode === 'zoom') {
@@ -116,7 +116,7 @@ export class WallpaperTone {
         if (light === this._light)
             return;
         this._light = light;
-        this._onChanged?.(light);
+        this._onChanged(light);
     }
 
     _fallback() {

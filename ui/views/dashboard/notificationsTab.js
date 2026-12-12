@@ -125,9 +125,11 @@ export class NotificationsTab {
             this._signature = signature;
             this._rebuild(items);
         }
-        this._ages.forEach(({actor, app, time}) => {
-            actor.text = `${app} · ${formatAge(nowSec, time)}`;
-        });
+        for (const {actor, app, time} of this._ages) {
+            const text = `${app} · ${formatAge(nowSec, time)}`;
+            if (actor.text !== text)
+                actor.text = text;
+        }
     }
 
     get count() {

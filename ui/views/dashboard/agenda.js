@@ -4,7 +4,7 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {label} from './widgets.js';
-import {parse} from '../../../core/eventParse.js';
+import {formatTime, parse} from '../../../core/eventParse.js';
 import {VERTICAL} from '../../../core/compat.js';
 
 const PREVIEW_DELAY_MS = 120;
@@ -15,14 +15,13 @@ const OUT_MS = 200;
 const OPEN_ENDED_MS = 30 * 60 * 1000;
 
 function formatMinutes(minutes, twelve) {
-    const h = Math.floor(minutes / 60);
-    const m = String(minutes % 60).padStart(2, '0');
     if (!twelve)
-        return `${String(h).padStart(2, '0')}:${m}`;
-    return `${((h + 11) % 12) + 1}:${m} ${h < 12 ? 'AM' : 'PM'}`;
+        return formatTime(minutes);
+    const h = Math.floor(minutes / 60);
+    return `${((h + 11) % 12) + 1}:${String(minutes % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-export function timeRange(startMin, endMin, twelve) {
+function timeRange(startMin, endMin, twelve) {
     if (startMin === null)
         return 'All day';
     const start = formatMinutes(startMin, twelve);
@@ -39,7 +38,6 @@ export class Agenda {
         this._key = null;
         this._twelve = false;
         this._previewId = 0;
-        this._destroyed = false;
 
         this.actor = new St.BoxLayout({style_class: 'di-dash-agenda', ...VERTICAL, x_expand: true, y_expand: true});
         this._head = label('', 'di-dash-agenda-head', {x_align: Clutter.ActorAlign.START});
@@ -93,11 +91,12 @@ export class Agenda {
     }
 
     refresh(key = this._key) {
-        if (this._destroyed || !key || !this._model) {
-            if (!this._model)
-                this._clearRows();
+        if (!this._model) {
+            this._clearRows();
             return;
         }
+        if (!key)
+            return;
         const events = this._model.eventsOn(key);
         const sameDay = key === this._key;
         this._key = key;
@@ -188,7 +187,7 @@ export class Agenda {
             opacity: 0,
             duration: OUT_MS,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onComplete: () => !this._destroyed && row.destroy(),
+            onComplete: () => row.destroy(),
         });
     }
 
@@ -227,7 +226,6 @@ export class Agenda {
     }
 
     destroy() {
-        this._destroyed = true;
         if (this._previewId)
             GLib.source_remove(this._previewId);
         this._previewId = 0;

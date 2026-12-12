@@ -55,7 +55,7 @@ export default class DynamicIslandExtension extends Extension {
         this._settings = this.getSettings();
         this._signals = new SignalTracker();
         this._queue = new ActivityQueue();
-        this._pager = new Pager(this._queue, a => Boolean(this._views?.[a.view]));
+        this._pager = new Pager(this._queue, a => Boolean(this._views[a.view]));
         this._swapping = false;
         this._lastSwap = 0;
         // Volume follows a swipe continuously; page swaps happen once per swipe.
@@ -75,7 +75,7 @@ export default class DynamicIslandExtension extends Extension {
 
         this._timer = new TimerProvider(this._queue);
         // The extras are created after the views; their actions are looked up on each call.
-        const extra = name => (...args) => this._extras?.actions[name]?.(...args);
+        const extra = name => (...args) => this._extras?.actions[name](...args);
         this._views = {
             media: new MediaView({
                 playPause: bus => this._mpris?.playPause(bus),
@@ -85,14 +85,14 @@ export default class DynamicIslandExtension extends Extension {
                 setPosition: (bus, trackId, posUs) => this._mpris?.setPosition(bus, trackId, posUs),
                 nextPlayer: () => this._mpris?.nextPlayer(),
                 openDashboard: () => this._openDashboard(),
-                relayout: () => this._island && this._applyState(),
+                relayout: () => this._applyState(),
             }),
             osd: new OsdView(),
             alert: new AlertView(),
             timer: new TimerView(this._timer.actions),
             notifBanner: new NotifBannerView({
                 activate: id => this._dashboard?.actions.activate(id),
-                dismiss: () => this._queue?.remove('notif-banner'),
+                dismiss: () => this._queue.remove('notif-banner'),
             }),
             dashboard: new DashboardView({
                 setDetail: on => this._dashboard?.actions.setDetail(on),
@@ -115,7 +115,7 @@ export default class DynamicIslandExtension extends Extension {
                 removeClip: extra('removeClip'),
                 clearClips: extra('clearClips'),
                 setNotes: extra('setNotes'),
-                addTodo: extra('addTodo'), // reminders tab
+                addTodo: extra('addTodo'),
                 renameTodo: extra('renameTodo'),
                 completeTodo: extra('completeTodo'),
                 removeTodo: extra('removeTodo'),
@@ -124,7 +124,7 @@ export default class DynamicIslandExtension extends Extension {
             voice: new VoiceView(),
             otp: new OtpView({
                 dismiss: () => this._otp?.dismiss(),
-                clearAfterSec: () => this._settings?.get_int('otp-clipboard-clear-sec') ?? 0,
+                clearAfterSec: () => this._settings.get_int('otp-clipboard-clear-sec'),
                 onCopied: code => this._extras?.noteOtpCopied(code),
             }),
         };
@@ -132,7 +132,7 @@ export default class DynamicIslandExtension extends Extension {
         this._views.dashboard.setShelfEnabled(this._settings.get_boolean('enable-file-shelf'));
         this._island.secondaryActor.setOnClick(() => this._onSplitClicked());
         this._island.setPageActions({
-            select: index => this._selectPage(this._pager?.pages()[index]?.id),
+            select: index => this._selectPage(this._pager.pages()[index]?.id),
             step: dir => this._swap(dir, true),
         });
         this._wireDragDrop();
@@ -147,11 +147,10 @@ export default class DynamicIslandExtension extends Extension {
         this._signals.connect(this._settings, 'changed::auto-hide-idle', () => this._applyState());
         this._signals.connect(this._settings, 'changed::island-style', () => this._applyState());
         this._signals.connect(this._settings, 'changed::enable-file-shelf', () =>
-            this._views?.dashboard?.setShelfEnabled(this._settings.get_boolean('enable-file-shelf')));
+            this._views.dashboard.setShelfEnabled(this._settings.get_boolean('enable-file-shelf')));
         this._signals.connect(this._settings, 'changed::monitor-mode', () => this._syncMirrors());
         // The island hides itself under the screenshot UI; the mascot must stop polling then too.
-        if (Main.screenshotUI)
-            this._signals.connect(Main.screenshotUI, 'notify::visible', () => this._applyState());
+        this._signals.connect(Main.screenshotUI, 'notify::visible', () => this._applyState());
         this._signals.connect(Main.layoutManager, 'monitors-changed', () => {
             this._positionRevealEdge();
             this._syncMirrors();
@@ -160,7 +159,7 @@ export default class DynamicIslandExtension extends Extension {
         this._mpris = new MprisProvider(this._queue);
         this._osd = new OsdProvider(this._queue, {
             replace: true,
-            canShow: () => (this._island?.canBeSeen ?? false) &&
+            canShow: () => this._island.canBeSeen &&
                 (this._displayed()?.priority ?? 0) <= Priority.OSD,
         });
         this._tasks = new TasksProvider(this._queue, this._settings);
@@ -172,8 +171,8 @@ export default class DynamicIslandExtension extends Extension {
             // a real fullscreen window hides it, or something more important is on it. The
             // screenshot UI doesn't count: it is already closing when "Screenshot captured"
             // arrives, and the peek shows once it has faded out.
-            canReplaceBanner: () => Boolean(this._settings?.get_boolean('notification-peek') &&
-                this._island?.visible &&
+            canReplaceBanner: () => Boolean(this._settings.get_boolean('notification-peek') &&
+                this._island.visible &&
                 !this._shelf?.isDragging &&
                 !Main.layoutManager.primaryMonitor?.inFullscreen &&
                 (this._displayed()?.priority ?? 0) <= Priority.NOTIFICATION),
@@ -183,40 +182,30 @@ export default class DynamicIslandExtension extends Extension {
             queue: this._queue,
             settings: this._settings,
             path: this.path,
-            getShelf: () => this._views?.dashboard?.shelf,
-            getIslandBottom: () => {
-                const [, y] = this._island?.get_transformed_position() ?? [0, null];
-                if (y === null)
-                    return null;
-                const h = Math.max(this._island?.height ?? 0, this._island?._targetSize?.[1] ?? 0);
-                return y + h;
-            },
+            getShelf: () => this._views.dashboard.shelf,
+            getIslandBottom: () => this._islandBottom(),
             getIslandBounds: () => {
-                const mon = this._island?._lastMonitor ?? Main.layoutManager.primaryMonitor;
-                if (!this._island)
-                    return mon ? {x: mon.x + mon.width / 2 - 110, y: mon.y, width: 220, height: 34, monitor: mon} : null;
+                const mon = this._island._lastMonitor ?? Main.layoutManager.primaryMonitor;
                 const [x, y] = this._island.get_transformed_position();
                 return {x, y, width: this._island.width, height: this._island.height, monitor: mon};
             },
             getNotchOverlayBounds: () => {
-                const mon = this._island?._lastMonitor ?? Main.layoutManager.primaryMonitor;
-                if (!mon)
-                    return null;
-                const panelH = Main.panel?.visible ? (Main.panel.height ?? 0) : 0;
-                const [w, h] = this._views?.dashboard?.expandedSize ?? [560, 330];
+                const mon = this._island._lastMonitor ?? Main.layoutManager.primaryMonitor;
+                const panelH = Main.panel.visible ? Main.panel.height : 0;
+                const [w, h] = this._views.dashboard.expandedSize;
                 const x = Math.round(mon.x + (mon.width - w) / 2);
                 const y = Math.round(mon.y + panelH);
                 return {visible: true, x, y, width: w, height: Math.max(1, h - panelH), rows: []};
             },
-            isShelfOpen: () => Boolean(this._activeView === this._views?.dashboard &&
+            isShelfOpen: () => Boolean(this._activeView === this._views.dashboard &&
                 this._isExpanded() && this._views.dashboard.tab === 'shelf'),
-            openShelf: () => this._settings?.get_boolean('enable-file-shelf') && this._openDashboard('shelf'),
+            openShelf: () => this._settings.get_boolean('enable-file-shelf') && this._openDashboard('shelf'),
             // The drag hold in _onQueueChanged would swallow this open, so it goes through it.
-            openShelfForDrag: () => this._settings?.get_boolean('enable-file-shelf') &&
+            openShelfForDrag: () => this._settings.get_boolean('enable-file-shelf') &&
                 this._openDashboard('shelf', {duringDrag: true}),
             setShelfOverlayPassthrough: (on, opts) => {
-                this._island?.setPassthrough(on);
-                this._views?.dashboard?.setShelfPassthrough(on, opts);
+                this._island.setPassthrough(on);
+                this._views.dashboard.setShelfPassthrough(on, opts);
             },
             closeIsland: () => this._userExpanded && this._close(),
             syncGrab: () => this._syncGrab(),
@@ -227,12 +216,12 @@ export default class DynamicIslandExtension extends Extension {
         // the Shell down. The callback reads the current state, so repeats are harmless.
         this._signals.connect(this._views.dashboard.shelf.actor, 'notify::mapped', () => {
             this._signals.timeout(0, () => {
-                this._shelf?.onShelfTabVisibilityChanged(this._views?.dashboard?.shelf?.actor?.mapped);
+                this._shelf.onShelfTabVisibilityChanged(this._views.dashboard.shelf.actor.mapped);
                 return false;
             });
         });
         this._signals.connect(global.display, 'notify::focus-window', () => {
-            if (!this._userExpanded || !this._shelf?.isDropHelperOpen || this._shelf?.isDragging)
+            if (!this._userExpanded || !this._shelf.isDropHelperOpen || this._shelf.isDragging)
                 return;
             const win = global.display.focus_window;
             if (win && !this._shelf.isHelperWindow(win))
@@ -242,27 +231,21 @@ export default class DynamicIslandExtension extends Extension {
             settings: this._settings,
             queue: this._queue,
             path: this.path,
-            getDashboard: () => this._views?.dashboard ?? null,
-            getIslandBottom: () => {
-                const [, y] = this._island?.get_transformed_position() ?? [0, null];
-                if (y === null)
-                    return null;
-                const h = Math.max(this._island?.height ?? 0, this._island?._targetSize?.[1] ?? 0);
-                return y + h;
-            },
+            getDashboard: () => this._views.dashboard,
+            getIslandBottom: () => this._islandBottom(),
             openDashboard: tab => this._openDashboard(tab),
             closeIsland: () => this._userExpanded && this._close(),
-            isDashboardOpenOn: tab => this._activeView === this._views?.dashboard &&
+            isDashboardOpenOn: tab => this._activeView === this._views.dashboard &&
                 this._isExpanded() && this._views.dashboard.tab === tab,
-            relayout: () => this._island && this._applyState(),
+            relayout: () => this._applyState(),
         });
         this._tweaks = [
             new TopBarTweaks(this._settings),
-            new TopBarLookTweaks(this._settings, solid => this._island?.setBarSolid(solid)),
+            new TopBarLookTweaks(this._settings, solid => this._island.setBarSolid(solid)),
             new DesktopTweaks(this._settings),
             new QuickSettingsLookTweaks(this._settings),
             // Must unwind before DashboardView destroys its trayBox.
-            new TrayTweaks(this._settings, () => this._views?.dashboard?.trayBox),
+            new TrayTweaks(this._settings, () => this._views.dashboard.trayBox),
         ];
         this._alertProviders = [
             new LockKeysProvider(this._queue, this._settings),
@@ -273,6 +256,13 @@ export default class DynamicIslandExtension extends Extension {
         ];
         this._syncMirrors();
         this._applyState();
+    }
+
+    _islandBottom() {
+        if (!this._island)
+            return null;
+        const [, y] = this._island.get_transformed_position();
+        return y + Math.max(this._island.height, this._island._targetSize[1]);
     }
 
     _setupRevealEdge() {
@@ -300,7 +290,7 @@ export default class DynamicIslandExtension extends Extension {
 
     _positionRevealEdge() {
         const mon = Main.layoutManager.primaryMonitor;
-        if (!mon || !this._revealEdge)
+        if (!mon)
             return;
         this._revealEdge.set_position(Math.round(mon.x + (mon.width - 180) / 2), mon.y);
     }
@@ -318,7 +308,7 @@ export default class DynamicIslandExtension extends Extension {
             return;
         this._edgeHideId = this._signals.timeout(EDGE_HIDE_MS, () => {
             this._edgeHideId = 0;
-            if (!this._island?.hover && !this._revealEdge?.hover) {
+            if (!this._island.hover && !this._revealEdge.hover) {
                 this._edgeRevealed = false;
                 this._applyState();
             }
@@ -329,22 +319,18 @@ export default class DynamicIslandExtension extends Extension {
     _wireDragDrop() {
         this._island._delegate = {
             handleDragOver: (source, actor, x, y, time) => {
-                if (!this._settings?.get_boolean('enable-file-shelf'))
+                if (!this._settings.get_boolean('enable-file-shelf'))
                     return DND.DragMotionResult.CONTINUE;
-                const shelf = this._views?.dashboard?.shelf;
-                if (!shelf)
-                    return DND.DragMotionResult.CONTINUE;
+                const shelf = this._views.dashboard.shelf;
                 const res = shelf.handleDragOver(source, actor, x, y, time);
                 if (res === DND.DragMotionResult.COPY_DROP)
                     this._openDashboard('shelf');
                 return res;
             },
             acceptDrop: (source, actor, x, y, time) => {
-                if (!this._settings?.get_boolean('enable-file-shelf'))
+                if (!this._settings.get_boolean('enable-file-shelf'))
                     return false;
-                const shelf = this._views?.dashboard?.shelf;
-                if (!shelf)
-                    return false;
+                const shelf = this._views.dashboard.shelf;
                 this._openDashboard('shelf');
                 return shelf.acceptDrop(source, actor, x, y, time);
             },
@@ -353,7 +339,7 @@ export default class DynamicIslandExtension extends Extension {
 
     // Returns true when the island peeks the notification.
     _onNewNotification(item) {
-        if (!this._settings?.get_boolean('notification-peek') || !this._queue)
+        if (!this._settings.get_boolean('notification-peek'))
             return false;
         this._queue.push({
             id: 'notif-banner',
@@ -369,19 +355,14 @@ export default class DynamicIslandExtension extends Extension {
 
     _onPrivacyChanged(state) {
         this._privacyState = state;
-        this._island?.setPrivacyDots(state);
+        this._island.setPrivacyDots(state);
         for (const m of this._mirrors)
             m.island.setPrivacyDots(state);
     }
 
     _syncMirrors() {
-        for (const m of this._mirrors) {
-            m.island.setContent(null);
-            m.label.destroy();
-            m.island.destroy();
-        }
-        this._mirrors = [];
-        if (this._settings?.get_string('monitor-mode') !== 'all')
+        this._clearMirrors();
+        if (this._settings.get_string('monitor-mode') !== 'all')
             return;
         const primaryIdx = Main.layoutManager.primaryMonitor?.index ?? 0;
         Main.layoutManager.monitors.forEach((mon, idx) => {
@@ -397,24 +378,33 @@ export default class DynamicIslandExtension extends Extension {
         this._updateMirrors();
     }
 
+    _clearMirrors() {
+        for (const m of this._mirrors ?? []) {
+            m.island.setContent(null);
+            m.label.destroy();
+            m.island.destroy();
+        }
+        this._mirrors = [];
+    }
+
     _updateMirrors() {
         if (this._mirrors.length === 0)
             return;
-        const dash = this._queue?.all.find(a => a.id === 'dashboard');
+        const dash = this._queue.get('dashboard');
         const text = dash?.data?.time ?? '';
         for (const m of this._mirrors)
             m.label.text = text;
     }
 
     _displayed() {
-        return this._pager?.displayed() ?? null;
+        return this._pager.displayed();
     }
 
-    _secondary(primary, expanded = false) {
+    _secondary(primary, expanded) {
         if (!primary || expanded)
             return null;
         // Notch mode is always one unified surface; SplitPill only appears in Pill mode.
-        if (this._settings?.get_string('island-style') !== 'pill')
+        if (this._settings.get_string('island-style') !== 'pill')
             return null;
         // SplitPill only pairs two collapsed live activities (never beside idle Dashboard).
         if (primary.priority <= Priority.IDLE)
@@ -431,48 +421,46 @@ export default class DynamicIslandExtension extends Extension {
         }) ?? null;
     }
 
-    _openDashboard(tabId = null, {duringDrag = false} = {}) {
-        if (!this._pager?.select('dashboard'))
-            return;
+    // While a page swap runs, the view change must not collapse the island the user has open.
+    _withSwap(fn) {
         this._swapping = true;
-        this._userExpanded = true;
         try {
-            if (tabId)
-                this._views.dashboard?.openTab(tabId);
-            this._onQueueChanged({duringDrag});
+            fn();
         } finally {
             this._swapping = false;
         }
     }
 
-    _selectPage(id) {
-        if (!id || !this._pager?.select(id))
+    _openDashboard(tabId = null, {duringDrag = false} = {}) {
+        if (!this._pager?.select('dashboard'))
             return;
-        this._swapping = true;
-        try {
-            this._onQueueChanged();
-        } finally {
-            this._swapping = false;
-        }
+        this._withSwap(() => {
+            this._userExpanded = true;
+            if (tabId)
+                this._views.dashboard.openTab(tabId);
+            this._onQueueChanged({duringDrag});
+        });
+    }
+
+    _selectPage(id) {
+        if (id && this._pager.select(id))
+            this._withSwap(() => this._onQueueChanged());
     }
 
     _onSplitClicked() {
         const sec = this._secondary(this._displayed(), this._isExpanded());
-        if (!sec || !this._pager?.select(sec.id))
-            return;
-        this._swapping = true;
-        try {
-            this._onQueueChanged();
-        } finally {
-            this._swapping = false;
-        }
+        if (sec && this._pager.select(sec.id))
+            this._withSwap(() => this._onQueueChanged());
+    }
+
+    _pushTimerState() {
+        this._views.dashboard.setTimerState(this._queue.get('timer')?.data ?? null);
     }
 
     _onQueueChanged({duringDrag = false} = {}) {
         this._pager.sync();
         if (this._shelf?.isDragging && !duringDrag) {
-            const timerAct = this._queue.all.find(a => a.id === 'timer');
-            this._views.dashboard?.setTimerState?.(timerAct?.data ?? null);
+            this._pushTimerState();
             this._updateMirrors();
             return;
         }
@@ -499,8 +487,7 @@ export default class DynamicIslandExtension extends Extension {
 
         view?.update(primary.data);
         view?.setActive?.(true);
-        const timerAct = this._queue.all.find(a => a.id === 'timer');
-        this._views.dashboard?.setTimerState?.(timerAct?.data ?? null);
+        this._pushTimerState();
         this._updateMirrors();
         this._applyState();
     }
@@ -581,8 +568,8 @@ export default class DynamicIslandExtension extends Extension {
     _adjustVolume(delta) {
         try {
             const mixer = Volume.getMixerControl();
-            const stream = mixer?.get_default_sink?.();
-            const max = mixer?.get_vol_max_norm?.();
+            const stream = mixer.get_default_sink();
+            const max = mixer.get_vol_max_norm();
             if (!stream || !max)
                 return;
             const step = Math.max(1, Math.round(max * 0.05));
@@ -598,7 +585,7 @@ export default class DynamicIslandExtension extends Extension {
                 Main.osdWindowManager.show(-1, new Gio.ThemedIcon({name: icon}), null, pct, 1);
             }
         } catch (e) {
-            console.debug(`dynamic-island: scroll volume failed: ${e.message}`);
+            console.debug(`notchbar: scroll volume failed: ${e.message}`);
         }
     }
 
@@ -610,12 +597,7 @@ export default class DynamicIslandExtension extends Extension {
         if (!this._pager.swap(step))
             return;
         this._lastSwap = now;
-        this._swapping = true;
-        try {
-            this._onQueueChanged();
-        } finally {
-            this._swapping = false;
-        }
+        this._withSwap(() => this._onQueueChanged());
     }
 
     _onGrabbedEvent(event) {
@@ -641,7 +623,7 @@ export default class DynamicIslandExtension extends Extension {
             return Clutter.EVENT_PROPAGATE;
         if (press) {
             const target = global.stage.get_event_actor(event);
-            if (this._island.contains(target) || this._island.secondaryActor?.contains(target))
+            if (this._island.contains(target) || this._island.secondaryActor.contains(target))
                 return Clutter.EVENT_PROPAGATE;
         }
         this._close();
@@ -684,7 +666,7 @@ export default class DynamicIslandExtension extends Extension {
 
     _pointerOnIsland() {
         const island = this._island;
-        if (!island?.visible)
+        if (!island.visible)
             return false;
         const [px, py] = global.get_pointer();
         const [x, y] = island.get_transformed_position();
@@ -722,10 +704,9 @@ export default class DynamicIslandExtension extends Extension {
         island.setHidden('idle', idleHidden);
         // Only while the idle pill itself is on the island: another activity's view (even
         // during the pill's outgoing fade) means a bounce waits until the pill is back.
-        this._views.dashboard?.mascot.setRunning(island.visible && !island.hidden &&
+        this._views.dashboard.mascot.setRunning(island.visible && !island.hidden &&
             view === this._views.dashboard && !expanded);
-        if (this._revealEdge)
-            this._revealEdge.visible = isIdle && !expanded && autoHide && !island.isHiddenBy('screenshot');
+        this._revealEdge.visible = isIdle && !expanded && autoHide && !island.isHiddenBy('screenshot');
 
         view?.setExpanded(expanded);
         const mainActor = view ? (expanded ? view.actor : view.compactActor) : null;
@@ -791,10 +772,6 @@ export default class DynamicIslandExtension extends Extension {
         this._mpris = null;
         this._signals?.destroy();
         this._signals = null;
-        this._hoverLeaveId = 0;
-        this._edgeHideId = 0;
-        this._edgeRevealed = false;
-        this._userExpanded = false;
         if (this._revealEdge) {
             Main.layoutManager.removeChrome(this._revealEdge);
             this._revealEdge.destroy();
@@ -804,15 +781,9 @@ export default class DynamicIslandExtension extends Extension {
             Main.popModal(this._grab);
             this._grab = null;
         }
-        for (const m of this._mirrors ?? []) {
-            m.island.setContent(null);
-            m.label.destroy();
-            m.island.destroy();
-        }
-        this._mirrors = [];
+        this._clearMirrors();
         if (this._island) {
             this._island._delegate = null;
-            this._island.clearContent();
             this._island.setSecondary(null);
         }
         for (const view of Object.values(this._views ?? {}))
@@ -827,6 +798,5 @@ export default class DynamicIslandExtension extends Extension {
         this._island?.destroy();
         this._island = null;
         this._settings = null;
-        this._disabling = false;
     }
 }

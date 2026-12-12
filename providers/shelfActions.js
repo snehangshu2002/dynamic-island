@@ -5,6 +5,7 @@ import St from 'gi://St';
 import {pushAlert} from '../core/alerts.js';
 import {isFileUri, splitUriLines} from '../core/uris.js';
 import {IMAGE_TYPES, MAX_IMAGE_BYTES, savePastedImage} from './pastedImages.js';
+import {isCancelled} from '../core/signals.js';
 
 // Checked against GSConnect v58 (service/plugins/share.js, nautilus-gsconnect.py) and GNOME
 // Shell 46: devices live under the service's ObjectManager, each device path also exports
@@ -29,12 +30,8 @@ function dbusCall(name, path, iface, method, params, replyType, cancellable, cb)
         });
 }
 
-function isCancelled(e) {
-    return e?.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED);
-}
-
-// Shelf quick actions: clipboard in/out and Send to Phone. No actors here; results are shown
-// through core/alerts.js. Clipboard goes through St.Clipboard (Mutter's own selection), so no
+// Shelf quick actions: clipboard in/out and Send to Phone. Results are shown through
+// core/alerts.js. Clipboard goes through St.Clipboard (Mutter's own selection), so no
 // wl-copy/wl-paste child is ever spawned or left holding the selection after disable.
 export class ShelfActions {
     constructor(queue) {
@@ -49,7 +46,7 @@ export class ShelfActions {
 
     set onGsconnectChanged(fn) {
         this._onGsconnectChanged = fn;
-        fn?.(this._gsconnect);
+        fn(this._gsconnect);
     }
 
     get canSendToPhone() {
@@ -72,11 +69,8 @@ export class ShelfActions {
                 cb(uris);
         };
         const readAs = (mime, strip) => clipboard.get_content(St.ClipboardType.CLIPBOARD, mime, (_c, bytes) => {
-            let text = '';
-            try {
-                const data = bytes?.get_data?.() ?? bytes?.toArray?.();
-                text = data ? new TextDecoder().decode(data) : '';
-            } catch {}
+            const data = bytes?.get_data();
+            let text = data ? new TextDecoder().decode(data) : '';
             if (strip)
                 text = text.replace(/^(copy|cut)\s*\n/, '');
             done(splitUriLines(text));
@@ -94,7 +88,7 @@ export class ShelfActions {
 
     _pasteImage(clipboard, mime, done) {
         clipboard.get_content(St.ClipboardType.CLIPBOARD, mime, (_c, bytes) => {
-            const size = bytes?.get_size?.() ?? 0;
+            const size = bytes?.get_size() ?? 0;
             if (this._cancellable?.is_cancelled())
                 return;
             // Too large gets its own alert; done([]) would add a misleading "no files" one.

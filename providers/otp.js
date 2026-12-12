@@ -40,12 +40,11 @@ export function extractOtp(text) {
 }
 
 function isGsconnect(source) {
-    return source?._appId === GSCONNECT_APP_ID || source?.policy?.id === GSCONNECT_APP_ID;
+    return source._appId === GSCONNECT_APP_ID || source.policy?.id === GSCONNECT_APP_ID;
 }
 
 // Watches the message tray for GSConnect notifications and pushes an 'otp' activity when one
-// contains a code. No UI and no clipboard here. If GSConnect isn't installed, no source ever
-// matches and this does nothing. Codes are never logged or stored beyond the activity.
+// contains a code. If GSConnect isn't installed, no source ever matches and this does nothing. Codes are never logged or stored beyond the activity.
 export class OtpProvider {
     constructor(queue) {
         this._queue = queue;
@@ -76,13 +75,7 @@ export class OtpProvider {
     }
 
     _onNotification(source, notification) {
-        let code = null;
-        try {
-            code = extractOtp(`${notification.title ?? ''}\n${notification.body ?? ''}`);
-        } catch (e) {
-            // Deliberately no notification text or code in the log.
-            console.warn('dynamic-island: OTP check failed');
-        }
+        const code = extractOtp(`${notification.title ?? ''}\n${notification.body ?? ''}`);
         if (!code)
             return;
         this._queue.push({

@@ -67,6 +67,9 @@ export class OtpView {
     setExpanded(_expanded) {
     }
 
+    setActive(_active) {
+    }
+
     _setCopied(copied) {
         this._copyIcon.icon_name = copied ? 'object-select-symbolic' : 'edit-copy-symbolic';
         if (copied)
@@ -81,7 +84,7 @@ export class OtpView {
         this._clipboard.set_text(St.ClipboardType.CLIPBOARD, this._code);
         this._copiedCode = this._code;
         this._setCopied(true);
-        this._actions.onCopied?.(this._code);
+        this._actions.onCopied(this._code);
 
         // A new copy restarts the clear countdown.
         this._removeClear();
@@ -111,7 +114,7 @@ export class OtpView {
         // Only clear if the user hasn't copied something else since.
         this._clipboard.get_text(St.ClipboardType.CLIPBOARD, (_c, text) => {
             if (text === code)
-                St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, '');
+                this._clipboard.set_text(St.ClipboardType.CLIPBOARD, '');
         });
     }
 

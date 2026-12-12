@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 //
-// The MOTIONS table and the keyframe chain of playMotion() are
-// adapted: scaling comes from St's theme context, motions are interruptible, and everything stops when the
-// actor goes away.
+// Adapted for Notchbar: sizes scale with St's theme context, motions are interruptible, and
+// everything stops when the actor goes away.
 
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';

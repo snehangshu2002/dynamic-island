@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
-// Adapted for Dynamic Island: the window preview, its layout maths and the corner mask follow callPreview.js.
+// The dashboard's Call tab.
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -8,17 +8,10 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {SignalTracker} from '../../../core/signals.js';
+import {formatClock} from './format.js';
 import {label} from './widgets.js';
 import {CallPreview} from './callPreview.js';
 import {VERTICAL} from '../../../core/compat.js';
-
-function formatDuration(totalSec) {
-    const sec = Math.max(0, Math.floor(totalSec));
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = String(sec % 60).padStart(2, '0');
-    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
-}
 
 // The call going on: a live preview of its window, the app, how long it has run, mute and a way back.
 // The tab only exists in the strip during a call (the dashboard enables it). The window's copy and
@@ -31,7 +24,6 @@ export class CallTab {
         this._state = {active: false};
         this._tickId = 0;
         this._syncId = 0;
-        this._destroyed = false;
 
         this.actor = new St.BoxLayout({style_class: 'di-dash-call', x_expand: true, y_expand: true});
         this._preview = new CallPreview();
@@ -82,8 +74,6 @@ export class CallTab {
 
     // state: the call provider's {active, appName, appIcon, startedAt, window, muted}.
     update(state) {
-        if (this._destroyed)
-            return;
         this._state = state;
         if (state.active) {
             this._icon.gicon = state.appIcon;
@@ -101,7 +91,7 @@ export class CallTab {
     }
 
     _scheduleSync() {
-        if (this._syncId || this._destroyed)
+        if (this._syncId)
             return;
         this._syncId = this._signals.timeout(0, () => {
             this._syncId = 0;
@@ -112,8 +102,6 @@ export class CallTab {
 
     // The window's copy and the clock exist only while the call is on and the tab is mapped.
     _syncLive() {
-        if (this._destroyed)
-            return;
         const live = this._state.active && this.actor.mapped;
         this._preview.update(live ? this._state.window : null, this._state.appIcon);
         if (live && !this._tickId) {
@@ -132,13 +120,10 @@ export class CallTab {
     _tick() {
         const since = this._state.startedAt;
         // startedAt is GLib monotonic time in microseconds.
-        this._duration.text = since ? formatDuration((GLib.get_monotonic_time() - since) / 1e6) : '0:00';
+        this._duration.text = since ? formatClock((GLib.get_monotonic_time() - since) / 1e6) : '0:00';
     }
 
     destroy() {
-        if (this._destroyed)
-            return;
-        this._destroyed = true;
         this._signals.destroy();
         this._preview.destroy();
         // The tab's actor is destroyed by the dashboard with the rest of its body.

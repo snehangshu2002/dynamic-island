@@ -5,7 +5,7 @@ const SAMPLE_SIZE = 16;
 
 // Average colour of the pixels that carry colour. Near-black, near-white and grey pixels are
 // skipped so a cover with a big white border still tints by its artwork, not by grey.
-export function averageColor(pixbuf) {
+function averageColor(pixbuf) {
     const pixels = pixbuf.get_pixels();
     const channels = pixbuf.get_n_channels();
     const stride = pixbuf.get_rowstride();

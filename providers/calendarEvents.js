@@ -18,7 +18,7 @@ const sinceMidnight = d => d.getHours() * 60 + d.getMinutes();
 
 // Everything the calendar tab and the alarm know about events: the user's own (local file)
 // plus, when the setting is on, the desktop's calendars read through the date menu's event
-// source. No UI and no D-Bus of its own.
+// source.
 //
 // Event: {key, id (local only, else null), local, title, allDay, startMs, endMs (or null),
 //         startMin, endMin (minutes after midnight on the asked day, or null)}

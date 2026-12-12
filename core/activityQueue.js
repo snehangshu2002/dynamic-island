@@ -38,6 +38,10 @@ export const ActivityQueue = GObject.registerClass({
         return [...this._activities.values()].sort((a, b) => b.priority - a.priority);
     }
 
+    get(id) {
+        return this._activities.get(id);
+    }
+
     // activity: { id, source, priority, view, data, timeoutMs, sticky }
     push(activity) {
         this._clearTimeout(activity.id);

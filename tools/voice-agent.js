@@ -73,7 +73,13 @@ const paths = {
 GLib.mkdir_with_parents(paths.workspace, 0o700);
 GLib.mkdir_with_parents(paths.tmp, 0o700);
 
-const rm = p => { try { Gio.File.new_for_path(p).delete(null); } catch {} };
+function rm(path) {
+    try {
+        Gio.File.new_for_path(path).delete(null);
+    } catch {
+        // Already gone.
+    }
+}
 
 // Runs argv; resolves with [stdout, stderr]. Rejects on non-zero exit or when cancelled.
 function run(argv, {stdin = null, cwd = null, onLine = null, timeoutSec = 0} = {}) {
@@ -314,7 +320,6 @@ async function speak(text, voice) {
     }
 }
 
-// --- stdin commands -----------------------------------------------------------------------
 const loop = new GLib.MainLoop(null, false);
 const input = new Gio.DataInputStream({base_stream: new GioUnix.InputStream({fd: 0, closeFd: false})});
 function readCommand() {

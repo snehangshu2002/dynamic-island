@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
-// Icon tab strip (_buildTabs, _syncTabs, _syncTabIcon, _longestName).
+// The dashboard's row of icon tab buttons.
 
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';

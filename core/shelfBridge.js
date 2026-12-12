@@ -2,6 +2,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {EffectGuard} from './effectGuard.js';
 import {SignalTracker} from './signals.js';
+import {WindowWatcher} from './windowWatcher.js';
 import {pushAlert} from './alerts.js';
 import {HELPER_APP_ID, ShelfProvider} from '../providers/shelf.js';
 import {ShelfActions} from '../providers/shelfActions.js';
@@ -11,6 +12,7 @@ const NOTCH_PAD_X = 40;
 const NOTCH_DROP_HEIGHT = 80;
 // Helper process ids still remembered after exit, so their closing windows stay exempt.
 const MAX_HELPER_PIDS = 8;
+const NO_LAYOUT = Object.freeze({visible: false, x: 0, y: 0, width: 0, height: 0, rows: []});
 
 // Glue between the File Drop Shelf view and its providers, kept out of extension.js so the
 // view stays pure UI and providers stay UI-free. Also places the drop helper window: a GTK4
@@ -24,7 +26,6 @@ export class ShelfBridge {
         this._host = host;
         this._signals = new SignalTracker();
         this._dndSignals = new SignalTracker();
-        this._windowSignals = new Map(); // MetaWindow -> [ids]
         this._shelfTabVisible = false;
         this._lastHelperMode = null;
         this._autoOpenedForDrag = false;
@@ -33,17 +34,21 @@ export class ShelfBridge {
         this._draggingOut = false;
         this._activeHelperWin = null;
         this._helperPids = [];
+        this._windows = new WindowWatcher(win => this.isHelperWindow(win), win => this._placeHelper(win), win => {
+            if (this._activeHelperWin === win)
+                this._activeHelperWin = null;
+        });
         this._effectGuard = new EffectGuard(win => this._isOwnWindow(win));
 
         this._provider = new ShelfProvider(host.path, {
             addUris: uris => this._shelf?.addUris(uris) ?? 0,
             getUris: () => this._shelf?.items ?? [],
             getOverlayLayout: () => this._getOverlayLayout(),
-            onDragHover: hover => this._shelf?.setDragHover?.(hover),
+            onDragHover: hover => this._shelf?.setDragHover(hover),
             onDraggingChanged: dragging => this._onDraggingChanged(dragging),
             onUrisAdded: () => {
                 this._addedDuringNotchDrag = true;
-                this._shelf?.setDragHover?.(false);
+                this._shelf?.setDragHover(false);
                 if (this._provider?.helperMode === 'notch' || !this._provider?.helperRunning)
                     this._host?.openShelf();
             },
@@ -52,35 +57,35 @@ export class ShelfBridge {
                 this._onHelperStarted();
             const prevMode = this._lastHelperMode;
             this._lastHelperMode = running ? this._provider?.helperMode ?? null : null;
-            this._host?.syncGrab?.();
+            this._host?.syncGrab();
             if (!running) {
                 this._draggingOut = false;
                 if (prevMode === 'notch') {
-                    this._shelf?.setDragHover?.(false);
+                    this._shelf?.setDragHover(false);
                     if (!this._addedDuringNotchDrag && this._autoOpenedForDrag) {
-                        this._host?.setShelfOverlayPassthrough?.(false);
-                        this._host?.closeIsland?.();
+                        this._host?.setShelfOverlayPassthrough(false);
+                        this._host?.closeIsland();
                     } else if (this._shelfTabVisible && (this._shelf?.count ?? 0) > 0) {
-                        this._host?.setShelfOverlayPassthrough?.(true, {allReactiveOff: false});
+                        this._host?.setShelfOverlayPassthrough(true, {allReactiveOff: false});
                         this._provider?.openDropHelper({mode: 'drop'});
                     } else {
-                        this._host?.setShelfOverlayPassthrough?.(false);
+                        this._host?.setShelfOverlayPassthrough(false);
                     }
                     this._autoOpenedForDrag = false;
                     this._addedDuringNotchDrag = false;
                     if (!this.isDragging)
-                        this._host?.onShelfDragEnded?.();
+                        this._host?.onShelfDragEnded();
                 } else if (prevMode === 'drop') {
-                    this._host?.setShelfOverlayPassthrough?.(false);
+                    this._host?.setShelfOverlayPassthrough(false);
                     if (!this.isDragging)
-                        this._host?.onShelfDragEnded?.();
+                        this._host?.onShelfDragEnded();
                 }
             }
         });
 
         this._actions = new ShelfActions(host.queue);
 
-        this._shelf?.setActions({
+        this._shelf.setActions({
             onItemsChanged: () => {
                 this._provider?.notifyChanged();
                 this._syncOverlayForShelf();
@@ -103,9 +108,7 @@ export class ShelfBridge {
                 this._provider?.closeDropHelper();
             this._syncDndListeners();
         });
-        // Checked against GNOME Shell / Mutter 46: window-created fires before the client has
-        // a size, so placement waits for the window's first 'shown'.
-        this._signals.connect(global.display, 'window-created', (_d, win) => this._onWindowCreated(win));
+        this._signals.connect(global.display, 'window-created', (_d, win) => this._windows.watch(win));
     }
 
     get _shelf() {
@@ -126,13 +129,13 @@ export class ShelfBridge {
     }
 
     _syncDndListeners() {
-        this._dndSignals?.destroy();
+        this._dndSignals.destroy();
         this._dndSignals = new SignalTracker();
-        if (!this._host?.settings?.get_boolean('enable-file-shelf')) {
+        if (!this._host.settings.get_boolean('enable-file-shelf')) {
             this._dndActive = false;
             return;
         }
-        const dnd = global.backend?.get_dnd?.();
+        const dnd = global.backend.get_dnd?.();
         if (!dnd)
             return;
         this._dndSignals.connect(dnd, 'dnd-enter', () => {
@@ -144,12 +147,12 @@ export class ShelfBridge {
         this._dndSignals.connect(dnd, 'dnd-leave', () => {
             this._dndActive = false;
             if (!this.isDragging)
-                this._host?.onShelfDragEnded?.();
+                this._host?.onShelfDragEnded();
         });
     }
 
     _isInNotchDropZone(x, y) {
-        const bounds = this._host?.getIslandBounds?.();
+        const bounds = this._host?.getIslandBounds();
         const mon = bounds?.monitor ?? Main.layoutManager.primaryMonitor;
         if (!mon)
             return false;
@@ -160,12 +163,12 @@ export class ShelfBridge {
 
     _getOverlayLayout() {
         if (this._provider?.helperMode === 'notch')
-            return this._host?.getNotchOverlayBounds?.() ?? {visible: false, x: 0, y: 0, width: 0, height: 0, rows: []};
-        return this._shelf?.getOverlayLayout?.() ?? {visible: false, x: 0, y: 0, width: 0, height: 0, rows: []};
+            return this._host?.getNotchOverlayBounds() ?? NO_LAYOUT;
+        return this._shelf?.getOverlayLayout() ?? NO_LAYOUT;
     }
 
     _onLayoutChanged() {
-        this._provider?.notifyLayoutChanged?.();
+        this._provider?.notifyLayoutChanged();
         if (this._activeHelperWin && this._provider?.helperMode === 'drop') {
             const layout = this._getOverlayLayout();
             if (layout?.visible && layout.width > 0)
@@ -174,38 +177,34 @@ export class ShelfBridge {
     }
 
     _syncOverlayForShelf() {
-        if (!this._shelfTabVisible || !this._host?.settings?.get_boolean('enable-file-shelf'))
+        if (!this._shelfTabVisible || !this._host?.settings.get_boolean('enable-file-shelf'))
             return;
         if (this._provider?.helperMode === 'notch')
             return;
         if ((this._shelf?.count ?? 0) > 0) {
-            this._host?.setShelfOverlayPassthrough?.(true, {allReactiveOff: false});
+            this._host?.setShelfOverlayPassthrough(true, {allReactiveOff: false});
             if (!this._provider?.isDropHelperOpen())
                 this._provider?.openDropHelper({mode: 'drop'});
             else
                 this._onLayoutChanged();
         } else if (this._provider?.helperMode === 'drop') {
-            this._host?.setShelfOverlayPassthrough?.(false);
+            this._host?.setShelfOverlayPassthrough(false);
             this._provider.closeDropHelper();
         }
     }
 
-    isHelperWindow(win) {
-        return this._isHelper(win);
-    }
-
     _onDndPositionChange(x, y) {
-        if (!this._host?.settings?.get_boolean('enable-file-shelf'))
+        if (!this._host?.settings.get_boolean('enable-file-shelf'))
             return;
         if (!this._provider || this._provider.isDropHelperOpen())
             return;
         if (!this._isInNotchDropZone(x, y))
             return;
-        this._autoOpenedForDrag = !this._host?.isShelfOpen?.();
+        this._autoOpenedForDrag = !this._host?.isShelfOpen();
         this._addedDuringNotchDrag = false;
-        this._host?.openShelfForDrag?.();
-        this._shelf?.setDragHover?.(true);
-        this._host?.setShelfOverlayPassthrough?.(true, {allReactiveOff: true});
+        this._host?.openShelfForDrag();
+        this._shelf?.setDragHover(true);
+        this._host?.setShelfOverlayPassthrough(true, {allReactiveOff: true});
         this._provider.openDropHelper({mode: 'notch'});
     }
 
@@ -214,11 +213,11 @@ export class ShelfBridge {
         if (!this._draggingOut) {
             this._onLayoutChanged();
             if (!this._shelfTabVisible && this._provider?.helperMode === 'drop') {
-                this._host?.setShelfOverlayPassthrough?.(false);
+                this._host?.setShelfOverlayPassthrough(false);
                 this._provider.closeDropHelper();
             }
             if (!this.isDragging)
-                this._host?.onShelfDragEnded?.();
+                this._host?.onShelfDragEnded();
         }
     }
 
@@ -234,7 +233,7 @@ export class ShelfBridge {
         } else {
             if (this.isDragging || this._provider?.helperMode === 'notch')
                 return;
-            this._host?.setShelfOverlayPassthrough?.(false);
+            this._host?.setShelfOverlayPassthrough(false);
             if (this._provider?.helperMode === 'drop')
                 this._provider.closeDropHelper();
         }
@@ -253,82 +252,43 @@ export class ShelfBridge {
     _isOwnWindow(win) {
         if (!win)
             return false;
-        return win.get_gtk_application_id?.() === HELPER_APP_ID ||
-            this._helperPids.includes(win.get_pid?.());
+        return win.get_gtk_application_id() === HELPER_APP_ID || this._helperPids.includes(win.get_pid());
     }
 
-    _isHelper(win) {
+    isHelperWindow(win) {
         if (!this._provider?.helperRunning)
             return false;
-        return win.get_gtk_application_id?.() === HELPER_APP_ID ||
+        return win.get_gtk_application_id() === HELPER_APP_ID ||
             (this._provider.helperPid > 0 && win.get_pid() === this._provider.helperPid);
     }
 
-    _onWindowCreated(win) {
-        if (this._windowSignals.has(win))
-            return;
-        const ids = [
-            win.connect('shown', () => this._placeHelper(win)),
-            win.connect('unmanaged', () => this._forgetWindow(win)),
-        ];
-        this._windowSignals.set(win, ids);
-    }
-
     _placeHelper(win) {
-        if (!this._isHelper(win)) {
-            this._forgetWindow(win);
-            return;
-        }
         this._activeHelperWin = win;
         const layout = this._getOverlayLayout();
-        if (layout?.visible && layout.width > 0) {
+        if (layout.visible && layout.width > 0) {
             win.move_frame(true, Math.round(layout.x), Math.round(layout.y));
-        } else {
-            const mon = this._host?.getIslandBounds?.()?.monitor ?? Main.layoutManager.primaryMonitor;
-            if (mon) {
-                const frame = win.get_frame_rect();
-                const x = Math.round(mon.x + (mon.width - frame.width) / 2);
-                const panelOffset = Main.panel?.visible ? (Main.panel.height ?? 0) : 0;
-                const y = this._provider?.helperMode === 'notch'
-                    ? Math.round(mon.y + panelOffset)
-                    : Math.round((this._host.getIslandBottom() ?? mon.y) + HELPER_GAP);
-                win.move_frame(true, x, y);
-            }
-        }
-        win.make_above();
-        win.stick();
-        // Only the first show needs placing; keep 'unmanaged' to drop our bookkeeping.
-        const ids = this._windowSignals.get(win);
-        if (ids?.[0]) {
-            win.disconnect(ids[0]);
-            ids[0] = 0;
-        }
-    }
-
-    _forgetWindow(win) {
-        if (this._activeHelperWin === win)
-            this._activeHelperWin = null;
-        const ids = this._windowSignals.get(win);
-        if (!ids)
             return;
-        for (const id of ids) {
-            if (id)
-                win.disconnect(id);
         }
-        this._windowSignals.delete(win);
+        const mon = this._host.getIslandBounds()?.monitor ?? Main.layoutManager.primaryMonitor;
+        if (!mon)
+            return;
+        const frame = win.get_frame_rect();
+        const x = Math.round(mon.x + (mon.width - frame.width) / 2);
+        const panelOffset = Main.panel.visible ? Main.panel.height : 0;
+        const y = this._provider.helperMode === 'notch'
+            ? Math.round(mon.y + panelOffset)
+            : Math.round((this._host.getIslandBottom() ?? mon.y) + HELPER_GAP);
+        win.move_frame(true, x, y);
     }
 
     destroy() {
         this._dndActive = false;
         this._draggingOut = false;
         this._activeHelperWin = null;
-        this._host?.setShelfOverlayPassthrough?.(false);
-        for (const win of [...this._windowSignals.keys()])
-            this._forgetWindow(win);
-        this._dndSignals?.destroy();
-        this._dndSignals = null;
+        this._host?.setShelfOverlayPassthrough(false);
+        this._windows.destroy();
+        this._dndSignals.destroy();
         this._signals.destroy();
-        this._signals = null;
         this._actions?.destroy();
         this._actions = null;
         this._provider?.destroy();

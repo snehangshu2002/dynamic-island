@@ -4,7 +4,7 @@ import St from 'gi://St';
 import {label} from './widgets.js';
 import {VERTICAL} from '../../../core/compat.js';
 
-export const AI_BACKENDS = [
+const AI_BACKENDS = [
     ['cli', 'Auto CLI'],
     ['web', 'Web Popout'],
     ['api', 'API Key'],

@@ -2,8 +2,8 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
-export const MASCOT_SHAPES = ['circle', 'cloud', 'teardrop', 'triangle', 'cube', 'squircle', 'spark', 'pixel'];
-export const MASCOT_COLORS = Object.freeze({
+const MASCOT_SHAPES = ['circle', 'cloud', 'teardrop', 'triangle', 'cube', 'squircle', 'spark', 'pixel'];
+const MASCOT_COLORS = Object.freeze({
     teal: '#00b894',
     blue: '#0984e3',
     purple: '#7c5dfa',
@@ -43,7 +43,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 // the bot is mapped *and* its owner says it is on screen (setRunning), so a hidden, faded,
 // fullscreen-covered or destroyed bot costs nothing.
 export class MascotBot {
-    constructor({onClick = null} = {}) {
+    constructor({onClick}) {
         this._shape = 'cloud';
         this._rgb = hexToRgb(MASCOT_COLORS.teal);
         this._eye = [0, 0];
@@ -58,7 +58,6 @@ export class MascotBot {
         this._running = false;
         this._pendingBounce = false;
         this._bobbing = false;
-        this._destroyed = false;
 
         this._area = new St.DrawingArea({
             style_class: 'di-mascot-face',
@@ -76,7 +75,7 @@ export class MascotBot {
             y_align: Clutter.ActorAlign.CENTER,
         });
         this.actor.set_pivot_point(0.5, 0.5);
-        this.actor.connect('clicked', () => onClick?.());
+        this.actor.connect('clicked', () => onClick());
         this._mappedId = this.actor.connect('notify::mapped', () => this._syncTimer());
     }
 
@@ -102,8 +101,6 @@ export class MascotBot {
 
     // A happy hop. If the bot is off screen right now, it hops when it comes back.
     bounce() {
-        if (this._destroyed)
-            return;
         if (!this.ticking) {
             this._pendingBounce = true;
             return;
@@ -114,10 +111,7 @@ export class MascotBot {
             translation_y: -5,
             duration: 160,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onComplete: () => {
-                if (!this._destroyed)
-                    this.actor.ease({translation_y: 0, duration: 320, mode: Clutter.AnimationMode.EASE_OUT_BOUNCE});
-            },
+            onComplete: () => this.actor.ease({translation_y: 0, duration: 320, mode: Clutter.AnimationMode.EASE_OUT_BOUNCE}),
         });
     }
 
@@ -147,7 +141,7 @@ export class MascotBot {
     }
 
     _syncTimer() {
-        const want = !this._destroyed && this._running && this.actor.mapped;
+        const want = this._running && this.actor.mapped;
         if (want === this.ticking)
             return;
         if (want) {
@@ -373,9 +367,6 @@ export class MascotBot {
     }
 
     destroy() {
-        if (this._destroyed)
-            return;
-        this._destroyed = true;
         if (this._tickId)
             GLib.source_remove(this._tickId);
         this._tickId = 0;

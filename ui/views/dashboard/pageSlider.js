@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
-// Page slide; interruption handling resumes from live values.
+// Slides the dashboard's pages in and out.
 
 import {EASE_OUT_CUBIC, SLIDE_DURATION, animationsOn} from './motion.js';
 

@@ -4,11 +4,11 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {Agenda} from './agenda.js';
-import {MonthGrid} from './monthGrid.js';
+import {MonthGrid, setClass} from './monthGrid.js';
 import {WorldStrip} from './worldStrip.js';
 import {label} from './widgets.js';
 import {VERTICAL} from '../../../core/compat.js';
-import {dayKeyOf} from '../../../core/eventParse.js';
+import {dayKey, dayKeyOf} from '../../../core/eventParse.js';
 
 // Clock and date, a month grid you can pick days from, the picked day's events and the world
 // clocks. Everything derives from the `now` the view is given on each update, so there is no
@@ -24,7 +24,6 @@ export class CalendarTab {
         this._weekStart = 0;
         this._model = null;
         this._modelId = 0;
-        this._destroyed = false;
         this._dirty = false; // events changed: redraw even if the month and day did not
 
         this.actor = new St.BoxLayout({style_class: 'di-dash-calendar', x_expand: true, y_expand: true});
@@ -33,7 +32,7 @@ export class CalendarTab {
             onNav: delta => this._goTo(this._monthOffset + delta),
             onPick: (key, dt) => this._pick(key, dt),
         });
-        // Names kept for the existing tests and callers.
+        // Read by the nested tests.
         this._prev = this._grid.prev;
         this._next = this._grid.next;
         this._title = this._grid.title;
@@ -91,8 +90,6 @@ export class CalendarTab {
 
     // model: {calendar: CalendarEvents, worldClocks: WorldClocks | null}, or null.
     setModel(model) {
-        if (this._destroyed)
-            return;
         this._model?.calendar.disconnect(this._modelId);
         this._model = model;
         this._modelId = model ? model.calendar.connect(() => this._onModelChanged()) : 0;
@@ -105,8 +102,6 @@ export class CalendarTab {
     }
 
     _onModelChanged() {
-        if (this._destroyed)
-            return;
         this._dirty = true;
         this._renderGrid();
     }
@@ -165,7 +160,7 @@ export class CalendarTab {
     // are on screen.
     _renderGrid() {
         const now = this._now;
-        if (!now || this._destroyed)
+        if (!now)
             return;
         const todayKey = dayKeyOf(now);
         const selected = this._selected ?? todayKey;
@@ -178,7 +173,7 @@ export class CalendarTab {
 
         const first = GLib.DateTime.new_local(now.get_year(), now.get_month(), 1, 0, 0, 0).add_months(this._monthOffset);
         this._grid.title.text = first.format('%B %Y');
-        this._setClass(this._todayButton, 'di-dash-today-idle', this._monthOffset === 0 && selected === todayKey);
+        setClass(this._todayButton, 'di-dash-today-idle', this._monthOffset === 0 && selected === todayKey);
         // Asking the calendars for a new range can answer with 'changed' straight away; that
         // lands back here as an events-changed redraw, not as a move.
         this._grid.render({first, weekStart: this._weekStart, today: todayKey, selected,
@@ -198,9 +193,8 @@ export class CalendarTab {
             return busy;
         // The grid also shows a few days of the months on either side.
         for (const month of [first.add_months(-1), first, first.add_months(1)]) {
-            const prefix = dayKeyOf(month).slice(0, 8);
             for (const day of calendar.busyDays(month.get_year(), month.get_month()))
-                busy.add(`${prefix}${String(day).padStart(2, '0')}`);
+                busy.add(dayKey(month.get_year(), month.get_month(), day));
         }
         return busy;
     }
@@ -214,15 +208,7 @@ export class CalendarTab {
         return GLib.DateTime.new_local(+key.slice(0, 4), +key.slice(5, 7), +key.slice(8, 10), 0, 0, 0).format('%a %-d %b');
     }
 
-    _setClass(actor, name, on) {
-        if (on)
-            actor.add_style_class_name(name);
-        else
-            actor.remove_style_class_name(name);
-    }
-
     _onDestroy() {
-        this._destroyed = true;
         this._model?.calendar.disconnect(this._modelId);
         this._model = null;
         this._agenda.destroy();

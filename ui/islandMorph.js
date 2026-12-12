@@ -101,7 +101,7 @@ export class IslandMorph {
     }
 
     _reserveTarget() {
-        const splitW = this._island._split?.targetWidth ?? 0;
+        const splitW = this._island._split.targetWidth;
         return splitW > 0 ? this._splitGap + splitW : 0;
     }
 
@@ -159,8 +159,11 @@ export class IslandMorph {
 
     /** Sizes and places the island (and split pill) from the springs' current values; runs every frame. */
     sync() {
-        if (!this._active || !this._island)
-            return;
+        if (this._active)
+            this._island._ears.batch(() => this._place());
+    }
+
+    _place() {
         const island = this._island;
         const w = Math.max(1, this._w.value);
         const h = Math.max(1, this._h.value);
@@ -174,13 +177,11 @@ export class IslandMorph {
 
         const layout = island._computeLayout(w, h);
         const monitor = island._lastMonitor;
-        if (!layout || !monitor)
-            return;
         const reserve = Math.max(0, this._reserve.value);
         const x = Math.round(monitor.x + (monitor.width - (w + reserve)) / 2);
         island.set_position(x, layout.y);
         const split = island._split;
-        if (split?.visible) {
+        if (split.visible) {
             split.remove_transition('x');
             split.remove_transition('y');
             split.set_position(x + Math.round(w) + this._splitGap, layout.splitY);

@@ -29,8 +29,7 @@ function dayText(timezone, now) {
 // The cities of GNOME's World Clocks (the calendar menu's list), first few only. Read-only;
 // a missing schema or an unreadable location just means no cities.
 export class WorldClocks {
-    constructor(onChanged) {
-        this._onChanged = onChanged;
+    constructor() {
         this._settings = null;
         this._changedId = 0;
         this._cities = [];
@@ -40,10 +39,7 @@ export class WorldClocks {
             return;
         this._interface = new Gio.Settings({schema_id: INTERFACE_SCHEMA});
         this._settings = new Gio.Settings({schema_id: SHELL_SCHEMA});
-        this._changedId = this._settings.connect('changed::locations', () => {
-            this._read();
-            this._onChanged?.();
-        });
+        this._changedId = this._settings.connect('changed::locations', () => this._read());
         this._read();
     }
 
@@ -58,7 +54,7 @@ export class WorldClocks {
                     this._cities.push({name: location.get_city_name() || location.get_name(), timezone});
             }
         } catch (e) {
-            console.warn(`dynamic-island: could not read the world clocks: ${e.message}`);
+            console.warn(`notchbar: could not read the world clocks: ${e.message}`);
             this._cities = [];
         }
     }
@@ -84,6 +80,5 @@ export class WorldClocks {
         this._settings = null;
         this._interface = null;
         this._cities = [];
-        this._onChanged = null;
     }
 }

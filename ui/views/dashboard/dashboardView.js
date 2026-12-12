@@ -12,9 +12,6 @@ import {TrayRow} from './trayRow.js';
 import {TAB_REGISTRY} from './tabRegistry.js';
 import {TAB_FACTORIES} from './tabFactories.js';
 
-// Adding a tab: one entry in tabRegistry.js and one factory in tabFactories.js.
-export {TAB_REGISTRY, TAB_FACTORIES};
-
 // Idle pill (mascot, time, CPU, RAM) and the tabbed dashboard it opens into. Talks only to
 // the `actions` callbacks, never to D-Bus or the filesystem.
 // actions: {setDetail(on), activate(id), dismiss(id), clearAll(), setDnd(on), openAi(),
@@ -41,7 +38,7 @@ export class DashboardView {
     }
 
     _buildCompact() {
-        this._compact = new CompactPill({onMascotClick: () => this._actions.openAi?.()});
+        this._compact = new CompactPill({onMascotClick: () => this._actions.openAi()});
         this.compactActor = this._compact.actor;
         this.compactSize = this._compact.size;
     }
@@ -64,14 +61,12 @@ export class DashboardView {
         // captured handler below) instead of the island; clicks still bubble to the island.
         this.actor = new St.BoxLayout({style_class: 'di-dash', ...VERTICAL, x_expand: true, y_expand: true, reactive: true});
 
-        // Registry entries without a factory (a half-added tab) are skipped.
-        this._defs = TAB_REGISTRY.filter(def => TAB_FACTORIES[def.id]);
-        this._order = this._defs.map(def => def.id);
-        this._strip = new TabStrip(this._defs, id => this._showTab(id));
+        this._order = TAB_REGISTRY.map(def => def.id);
+        this._strip = new TabStrip(TAB_REGISTRY, id => this._showTab(id));
         this._tabBar = this._strip.actor;
         this._tabButtons = this._strip.buttons;
         this._badge = this._strip.badges.notifications;
-        for (const def of this._defs) {
+        for (const def of TAB_REGISTRY) {
             if (def.optional)
                 this._strip.setVisible(def.id, false);
         }
@@ -85,7 +80,7 @@ export class DashboardView {
 
         // Also reachable as this._calendar, this._ai, ... (tests and the setters below).
         this._tabs = {};
-        for (const def of this._defs) {
+        for (const def of TAB_REGISTRY) {
             this._tabs[def.id] = TAB_FACTORIES[def.id](this._actions, this);
             this[`_${def.id}`] = this._tabs[def.id];
         }
@@ -104,10 +99,10 @@ export class DashboardView {
             shown: () => this._strip.visibleIds(),
             current: () => this._tab,
             select: id => this._showTab(id),
-            enabled: () => this._active && !this._destroyed,
+            enabled: () => this._active,
         });
         this._pages = new PageSlider(this._order.map(id => this._tabs[id].actor),
-            this._defs.filter(def => def.instant).map(def => this._tabs[def.id].actor));
+            TAB_REGISTRY.filter(def => def.instant).map(def => this._tabs[def.id].actor));
         this.actor.add_child(this._body);
 
         this._tray = new TrayRow();
@@ -118,8 +113,7 @@ export class DashboardView {
 
     // A count on the tab's icon; 0 hides it.
     setBadge(id, count) {
-        if (!this._destroyed)
-            this._strip?.setBadge(id, count);
+        this._strip.setBadge(id, count);
     }
 
     get shelf() {
@@ -127,13 +121,11 @@ export class DashboardView {
     }
 
     setShelfPassthrough(on, {allReactiveOff = false} = {}) {
-        if (this._destroyed)
-            return;
         this.actor.reactive = !on;
         this._tabBar.reactive = !(on && allReactiveOff);
         for (const btn of Object.values(this._tabButtons))
             btn.reactive = !(on && allReactiveOff);
-        this._shelf?.setPassthrough(on);
+        this._shelf.setPassthrough(on);
     }
 
     get tab() {
@@ -209,14 +201,12 @@ export class DashboardView {
     }
 
     setCallState(state) {
-        if (this._destroyed)
-            return;
         this._call.update(state);
         this.setTabEnabled('call', state.active);
     }
 
     setTimerState(data) {
-        this._timer?.update(data);
+        this._timer.update(data);
     }
 
     // Sideways anywhere, or any direction over the tab bar, moves one tab per swipe or
@@ -253,7 +243,7 @@ export class DashboardView {
 
     // Only the System tab needs the provider's costlier detail sampling.
     _syncDetail() {
-        const want = !this._destroyed && this._expanded && this._active && this._tab === 'system';
+        const want = this._expanded && this._active && this._tab === 'system';
         if (want === this._detail)
             return;
         this._detail = want;
@@ -261,8 +251,6 @@ export class DashboardView {
     }
 
     update(data) {
-        if (this._destroyed)
-            return;
         const sys = data.sysmon;
         this._compact.update(data.time, sys, data.shortDate);
 
@@ -294,19 +282,19 @@ export class DashboardView {
     }
 
     destroy() {
+        // Safe to call twice.
         if (this._destroyed)
             return;
+        this._destroyed = true;
         this._expanded = false;
         this._syncDetail();
-        this._destroyed = true;
         this._keys.destroy();
         this._pages.destroy();
         this._strip.destroy();
         this._tray.destroy();
         this._signals.destroy();
-        this._shelf?.destroy();
-        this._shelf = null;
-        this._call?.destroy(); // call tab (before its actor goes with the body)
+        this._shelf.destroy();
+        this._call.destroy();
         this.actor.destroy();
         this._compact.destroy();
     }

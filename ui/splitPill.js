@@ -52,11 +52,6 @@ class SplitPill extends St.Widget {
         return this._shown;
     }
 
-    // Width the island should reserve for this pill when centring the group.
-    get reservedWidth() {
-        return this._shown ? this.width : 0;
-    }
-
     get targetWidth() {
         return this._shown ? this._targetSize[0] : 0;
     }

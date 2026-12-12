@@ -35,7 +35,7 @@ const FAILURE_SHOW_MS = 8000;
 const FINISHED_MEMORY_US = 60 * GLib.USEC_PER_SEC;
 const MAX_FINISHED_MEMORY = 64;
 
-// Session D-Bus service for terminal task events. No UI. Exit code and duration only:
+// Session D-Bus service for terminal task events. Exit code and duration only:
 // command output is never read. Clients call Start only once a command has run for the
 // threshold (so short commands cost no D-Bus traffic) and the task shows at once; Finish is
 // only flashed if the reported duration reaches `task-threshold-sec`.
@@ -50,7 +50,7 @@ export class TasksProvider {
         this._dbusImpl.export(Gio.DBus.session, OBJECT_PATH);
         this._nameId = Gio.bus_own_name_on_connection(Gio.DBus.session, BUS_NAME,
             Gio.BusNameOwnerFlags.NONE, null, () => {
-                console.warn(`dynamic-island: could not own ${BUS_NAME}; task alerts still work via org.gnome.Shell`);
+                console.warn(`notchbar: could not own ${BUS_NAME}; task alerts still work via org.gnome.Shell`);
             });
     }
 

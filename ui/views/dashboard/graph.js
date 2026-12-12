@@ -1,5 +1,7 @@
 import St from 'gi://St';
 
+import {toneFor} from './format.js';
+
 // Cairo colours matching stylesheet.css (cairo can't read CSS, so they live here too).
 export const COLORS = {
     normal: [0.30, 0.64, 1.0],
@@ -112,7 +114,7 @@ export class CoreBars {
         const barW = Math.min(30, (w - gap * (perRow - 1)) / perRow);
         const barH = (h - rowGap * (rows - 1)) / rows;
         const total = perRow * barW + (perRow - 1) * gap;
-        const x0 = 0 + Math.max(0, (w - total) / 2);
+        const x0 = Math.max(0, (w - total) / 2);
         this._cores.forEach((pct, i) => {
             const x = x0 + (i % perRow) * (barW + gap);
             const y = Math.floor(i / perRow) * (barH + rowGap);
@@ -122,8 +124,7 @@ export class CoreBars {
             const fill = barH * Math.min(1, Math.max(0, pct / 100));
             if (fill < 0.5)
                 return;
-            const tone = pct >= 90 ? 'crit' : pct >= 75 ? 'warn' : 'normal';
-            const [r, g, b] = COLORS[tone];
+            const [r, g, b] = COLORS[toneFor(pct)];
             cr.setSourceRGBA(r, g, b, 1);
             roundedRect(cr, x, y + barH - fill, barW, fill, 2);
             cr.fill();

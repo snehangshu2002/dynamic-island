@@ -6,7 +6,7 @@ const SOURCE = 'removable';
 
 // Only drives the user plugs in (USB sticks, SD cards), not network shares or internal
 // partitions mounted later.
-export function isRemovableMount(mount) {
+function isRemovableMount(mount) {
     if (!mount || mount.is_shadowed())
         return false;
     const drive = mount.get_drive();
@@ -16,7 +16,7 @@ export function isRemovableMount(mount) {
 }
 
 // USB drive / SD card mounted or removed, from the same Gio.VolumeMonitor signals GNOME
-// Shell 46's ui/components/autorunManager.js uses. No UI here.
+// Shell 46's ui/components/autorunManager.js uses.
 export class RemovableProvider {
     constructor(queue, settings) {
         this._queue = queue;

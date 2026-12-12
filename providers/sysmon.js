@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {SensorReader} from './sensors.js';
+import {isCancelled} from '../core/signals.js';
 
 const INTERVAL_MS = 2000;
 const HISTORY = 60;
@@ -95,14 +96,13 @@ export function parseProcStat(text) {
 }
 
 // Samples CPU, memory and (in detail mode) cores, network, disk, load, uptime and the top
-// processes every 2 s, all with async I/O. No UI here.
+// processes every 2 s, all with async I/O.
 export class SysmonProvider {
     constructor({onUpdate}) {
         this._onUpdate = onUpdate;
         this._detail = false;
         this._busy = false;
         this._kick = false;
-        this._destroyed = false;
         this._cancellable = new Gio.Cancellable();
         this._decoder = new TextDecoder();
         this._sensors = new SensorReader(path => this._read(path, true));
@@ -123,7 +123,7 @@ export class SysmonProvider {
 
     setDetail(on) {
         on = Boolean(on);
-        if (on === this._detail || this._destroyed)
+        if (on === this._detail || this._cancellable.is_cancelled())
             return;
         this._detail = on;
         if (!on) {
@@ -161,19 +161,19 @@ export class SysmonProvider {
 
     // Never throws; a tick that finds the previous sample still running is skipped.
     async _run() {
-        if (this._busy || this._destroyed)
+        if (this._busy || this._cancellable.is_cancelled())
             return;
         this._busy = true;
         try {
             const snapshot = await this._sample();
-            if (snapshot && !this._destroyed)
+            if (snapshot && !this._cancellable.is_cancelled())
                 this._onUpdate(snapshot);
         } catch (e) {
-            if (!this._destroyed)
-                logError(e, 'dynamic-island: sysmon sample failed');
+            if (!this._cancellable.is_cancelled())
+                logError(e, 'notchbar: sysmon sample failed');
         } finally {
             this._busy = false;
-            if (this._kick && !this._destroyed) {
+            if (this._kick && !this._cancellable.is_cancelled()) {
                 this._kick = false;
                 this._scheduleNow();
             }
@@ -188,8 +188,8 @@ export class SysmonProvider {
                     const [ok, bytes] = file.load_contents_finish(res);
                     resolve(ok ? this._decoder.decode(bytes) : null);
                 } catch (e) {
-                    if (!quiet && !e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        console.debug(`dynamic-island: cannot read ${path}: ${e.message}`);
+                    if (!quiet && !isCancelled(e))
+                        console.debug(`notchbar: cannot read ${path}: ${e.message}`);
                     resolve(null);
                 }
             });
@@ -210,7 +210,7 @@ export class SysmonProvider {
                             ? info.get_attribute_uint64('filesystem::used') : total - free;
                         resolve({mount: '/', percent: total ? r1(used / total * 100) : 0,
                             usedBytes: used, totalBytes: total});
-                    } catch (e) {
+                    } catch {
                         resolve(null);
                     }
                 });
@@ -225,7 +225,7 @@ export class SysmonProvider {
                     let en;
                     try {
                         en = dir.enumerate_children_finish(res);
-                    } catch (e) {
+                    } catch {
                         resolve(null);
                         return;
                     }
@@ -234,7 +234,7 @@ export class SysmonProvider {
                         let infos = [];
                         try {
                             infos = en.next_files_finish(r);
-                        } catch (e) {
+                        } catch {
                             // fall through with what we have: a partial table beats none
                         }
                         for (const info of infos) {
@@ -247,7 +247,7 @@ export class SysmonProvider {
                             return;
                         }
                         en.close_async(GLib.PRIORITY_DEFAULT, null, (_o, cr) => {
-                            try { en.close_finish(cr); } catch (e) { /* nothing to undo */ }
+                            try { en.close_finish(cr); } catch { /* nothing to undo */ }
                         });
                         resolve(pids);
                     });
@@ -262,7 +262,7 @@ export class SysmonProvider {
             return null;
         const cur = new Map();
         for (let i = 0; i < pids.length; i += BATCH) {
-            if (this._destroyed)
+            if (this._cancellable.is_cancelled())
                 return null;
             const batch = pids.slice(i, i + BATCH);
             const texts = await Promise.all(batch.map(p => this._read(`/proc/${p}/stat`, true)));
@@ -323,7 +323,7 @@ export class SysmonProvider {
             detail ? this._sensors.readGpu() : null,
             detail ? this._sensors.readTemp() : null,
         ]);
-        if (this._destroyed)
+        if (this._cancellable.is_cancelled())
             return null;
         // setDetail(false) may have arrived while the reads were in flight.
         const showDetail = detail && this._detail;
@@ -371,16 +371,11 @@ export class SysmonProvider {
     }
 
     destroy() {
-        if (this._destroyed)
-            return;
-        this._destroyed = true;
         if (this._timerId)
             GLib.source_remove(this._timerId);
         if (this._idleId)
             GLib.source_remove(this._idleId);
         this._timerId = this._idleId = 0;
         this._cancellable.cancel();
-        this._onUpdate = null;
-        this._prevProcs = null;
     }
 }

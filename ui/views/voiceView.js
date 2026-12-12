@@ -6,7 +6,7 @@ import St from 'gi://St';
 // GNOME Shell 46 ui/animation.js: Spinner(size, {animate}) with play()/stop().
 import * as Animation from 'resource:///org/gnome/shell/ui/animation.js';
 
-import {formatDuration} from './taskView.js';
+import {formatDuration} from './dashboard/format.js';
 import {VERTICAL} from '../../core/compat.js';
 
 const SPINNER_SIZE = 16;
@@ -24,6 +24,7 @@ export class VoiceView {
     constructor() {
         this._data = null;
         this._active = false;
+        this._pulsing = false;
         this._tickId = 0;
         this.badgeSize = [34, 34];
         this._build();
@@ -137,12 +138,15 @@ export class VoiceView {
 
     _syncAnimation() {
         const pulse = this._active && this._state === 'listening';
-        for (const mic of [this._compactMic, this._badgeMic, this._icon]) {
-            mic.remove_all_transitions();
-            mic.opacity = 255;
-            if (pulse) {
-                mic.ease({opacity: 90, duration: 700, mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
-                    repeatCount: -1, autoReverse: true});
+        if (pulse !== this._pulsing) {
+            this._pulsing = pulse;
+            for (const mic of [this._compactMic, this._badgeMic, this._icon]) {
+                mic.remove_all_transitions();
+                mic.opacity = 255;
+                if (pulse) {
+                    mic.ease({opacity: 90, duration: 700, mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+                        repeatCount: -1, autoReverse: true});
+                }
             }
         }
         const tick = this._active && this._busy;
@@ -175,8 +179,6 @@ export class VoiceView {
     }
 
     destroy() {
-        this._active = false;
-        this._data = null;
         if (this._tickId) {
             GLib.source_remove(this._tickId);
             this._tickId = 0;

@@ -130,7 +130,7 @@ export class ClipboardHistoryProvider {
             this._onUpdate?.(this.items);
         } catch (e) {
             // Message only: never the clipboard text.
-            console.warn(`dynamic-island: clipboard history consumer failed: ${e.message}`);
+            console.warn(`notchbar: clipboard history consumer failed: ${e.message}`);
         }
     }
 

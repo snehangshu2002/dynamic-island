@@ -2,7 +2,6 @@
 // Copyright (C) 2026 zickrian
 //
 // Adapted for Notchbar, 2026, snehangshu2002
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 // Damped springs drive the island's morph: unlike fixed-duration easing, a spring can be
 // retargeted mid-flight and keeps its velocity, so the island never jolts.
@@ -23,9 +22,7 @@ const MAX_FRAME = 0.25;
 const REST_DISTANCE = 0.25;
 const REST_SPEED = 2;
 
-/** One animated value pulled toward its target by a damped spring. */
 export class Spring {
-    /** Starts at rest on `value`; `config` sets stiffness and damping. */
     constructor(value, config = CALM) {
         this.value = value;
         this.target = value;
@@ -33,25 +30,21 @@ export class Spring {
         this.config = config;
     }
 
-    /** Retargets mid-flight, keeping the current velocity. */
     setTarget(target, config = this.config) {
         this.target = target;
         this.config = config;
     }
 
-    /** Jumps straight to `value` with no motion. */
     reset(value) {
         this.value = this.target = value;
         this.velocity = 0;
     }
 
-    /** Whether it is close and slow enough to count as at rest. */
     get settled() {
         return Math.abs(this.value - this.target) < REST_DISTANCE &&
             Math.abs(this.velocity) < REST_SPEED;
     }
 
-    /** Advances by `dt` seconds; returns whether the spring is at rest. */
     step(dt) {
         let remaining = Math.min(Math.max(dt, 0), MAX_FRAME);
         while (remaining > 0 && !this.settled) {
@@ -74,27 +67,19 @@ export class Spring {
 /** Steps springs once per frame of `actor`'s stage view, calling `onFrame` each step, until all rest.
  * It ticks only while a spring is moving; at rest the timeline is stopped and costs nothing. */
 export class SpringDriver {
-    /** Ties a frame clock to `actor`; nothing runs until start(). */
     constructor(actor, springs, onFrame) {
         this._springs = springs;
         this._onFrame = onFrame;
         this._lastFrame = 0;
         // A looping timeline is just a frame clock tied to the actor.
         this._timeline = new Clutter.Timeline({actor, duration: 1000, repeat_count: -1});
-        this._timeline.connect('new-frame', () => this._tick());
+        this._frameId = this._timeline.connect('new-frame', () => this._tick());
     }
 
-    /** Whether the springs are still moving. */
     get running() {
         return this._timeline?.is_playing() ?? false;
     }
 
-    /** Whether destroy() has run. */
-    get destroyed() {
-        return this._timeline === null;
-    }
-
-    /** Starts stepping on the next frame, if not running already. */
     start() {
         if (!this._timeline || this._timeline.is_playing())
             return;
@@ -102,12 +87,10 @@ export class SpringDriver {
         this._timeline.start();
     }
 
-    /** Stops stepping, leaving the springs where they are. */
     stop() {
         this._timeline?.stop();
     }
 
-    /** Steps every spring by the real time since the last frame; stops once all rest. */
     _tick() {
         const now = GLib.get_monotonic_time();
         const dt = (now - this._lastFrame) / 1e6;
@@ -121,12 +104,11 @@ export class SpringDriver {
             this._timeline?.stop();
     }
 
-    /** Stops and frees the frame clock. */
     destroy() {
         if (!this._timeline)
             return;
         this._timeline.stop();
-        this._timeline.run_dispose();
+        this._timeline.disconnect(this._frameId);
         this._timeline = null;
         this._springs = [];
         this._onFrame = null;

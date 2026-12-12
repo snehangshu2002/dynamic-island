@@ -70,7 +70,7 @@ export class CalendarAlarm {
     }
 
     _alert(ev, lead) {
-        this._queue?.push({
+        this._queue.push({
             id: ALERT_ID,
             source: 'calendar',
             priority: Priority.ALERT,

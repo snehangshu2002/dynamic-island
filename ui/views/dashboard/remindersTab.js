@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 //
-// Reminder list (: check ring, strike, linger, fold-away,
-// inline rename, add row). The daemon calls became the `actions` callbacks and the timers are
-// plain GLib sources, so nothing here outlives the tab.
+// The reminders list: tick to complete (with a short undo window), inline rename, add row.
+// Its timers are plain GLib sources, all removed when the tab is destroyed.
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -102,8 +101,6 @@ export class RemindersTab {
         this._leaving.clear();
     }
 
-    // Building
-
     _revealNew() {
         this._later('reveal-new', 40, () => {
             const adjustment = this._scroll.vadjustment;
@@ -114,13 +111,11 @@ export class RemindersTab {
 
     // Returns after adding; the row says why when the store refuses.
     _add(text) {
-        if (!this._actions.addTodo?.(text))
+        if (!this._actions.addTodo(text))
             return false;
         this._revealNew();
         return true;
     }
-
-    // Showing
 
     // Brings the rows in line with the store, unless a rename or a tick is under way.
     _update() {
@@ -233,7 +228,7 @@ export class RemindersTab {
         remove.connect('clicked', () => {
             if (!removing) {
                 removing = true;
-                this._actions.removeTodo?.(item.id);
+                this._actions.removeTodo(item.id);
             }
         });
         remove.opacity = 0;
@@ -297,13 +292,11 @@ export class RemindersTab {
                 if (!this._leaving.delete(item.id))
                     return;
                 // The store drops it and calls back into setItems; the freeze is already over.
-                this._actions.completeTodo?.(item.id);
+                this._actions.completeTodo(item.id);
                 this._update();
             });
         });
     }
-
-    // Renaming
 
     // Swaps the title for a field; Enter or a click away saves, Esc cancels.
     _startRenaming(titleBox, title, item) {
@@ -326,7 +319,7 @@ export class RemindersTab {
             this._later('renamed', 0, () => {
                 this._renaming = null;
                 if (save && text && text !== item.text)
-                    this._actions.renameTodo?.(item.id, text);
+                    this._actions.renameTodo(item.id, text);
                 this._update();
             });
         };

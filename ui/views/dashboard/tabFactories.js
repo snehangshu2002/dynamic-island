@@ -10,8 +10,7 @@ import {RemindersTab} from './remindersTab.js';
 import {CallTab} from './callTab.js';
 
 // id -> (actions, view) => tab. A tab exposes `actor` and optionally `focus()`; it may call
-// view.setBadge(id, count) for a count on its icon. Registry entries without a factory here are
-// skipped, so a half-added tab can't break the dashboard.
+// view.setBadge(id, count) for a count on its icon.
 export const TAB_FACTORIES = {
     calendar: () => new CalendarTab(),
     system: () => new SystemTab(),

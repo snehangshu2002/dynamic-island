@@ -17,7 +17,7 @@ export class TabKeys {
         this._unhook();
         if (!on)
             return;
-        const grab = global.stage.get_grab_actor?.();
+        const grab = global.stage.get_grab_actor();
         this._target = grab && grab.contains(this._host.actor) ? grab : global.stage;
         this._id = this._target.connect('captured-event', (_t, event) => this._onEvent(event));
     }

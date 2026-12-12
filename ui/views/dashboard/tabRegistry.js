@@ -1,5 +1,4 @@
-// The dashboard's tabs, in strip order. A later feature adds one entry here and one factory in
-// tabFactories.js (or calls registerTab() before the dashboard is built).
+// The dashboard's tabs, in strip order; each id needs a factory in tabFactories.js.
 // {id, title, icon, iconFill, optional}: `icon` and `iconFill` are icons/ names ("di-" prefix)
 // or theme icon names; `iconFill` is shown while the tab is open (may equal `icon`).
 // `optional` tabs start hidden until setTabEnabled(id, true). `instant` tabs are switched to and
@@ -16,12 +15,3 @@ export const TAB_REGISTRY = [
     {id: 'call', title: 'Call', icon: 'di-phone', iconFill: 'di-phone-fill', optional: true},
     {id: 'reminders', title: 'Reminders', icon: 'di-tasks', iconFill: 'di-tasks-fill', optional: true},
 ];
-
-// Adds (or replaces, by id) an entry; `before` is an optional id to insert ahead of.
-export function registerTab(entry, before = null) {
-    const at = TAB_REGISTRY.findIndex(e => e.id === entry.id);
-    if (at >= 0)
-        TAB_REGISTRY.splice(at, 1);
-    const to = before ? TAB_REGISTRY.findIndex(e => e.id === before) : -1;
-    TAB_REGISTRY.splice(to >= 0 ? to : TAB_REGISTRY.length, 0, entry);
-}

@@ -5,6 +5,8 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {SignalTracker} from '../core/signals.js';
+
 import {ContentFade} from './contentFade.js';
 import {IslandFx} from './islandFx.js';
 import {IslandMorph} from './islandMorph.js';
@@ -15,6 +17,7 @@ const IDLE_SIZE = [120, 32];
 const EXPANDED_SIZE = [360, 84];
 const SPLIT_GAP = 8;
 const NUDGE_PX = 6;
+const NO_MONITOR = {x: 0, y: 0, width: 0, height: 0};
 const HIDE_MS = 250;
 
 const A = Clutter.AnimationMode;
@@ -31,10 +34,6 @@ export const ANIMATION_STYLES = Object.freeze({
 
 export const Island = GObject.registerClass(
 class Island extends St.Widget {
-    static getMonitorCount() {
-        return Main.layoutManager.monitors.length;
-    }
-
     _init(settings, options = {}) {
         super._init({
             style_class: 'di-island',
@@ -53,9 +52,8 @@ class Island extends St.Widget {
         this._interactive = true;
         this._passthrough = false;
         this._hiddenBy = new Set();
-        this._signals = [];
+        this._signals = new SignalTracker();
         this._pressRestoreId = 0;
-        this._destroyed = false;
         this._growing = true;
 
         this._fx = new IslandFx();
@@ -113,24 +111,31 @@ class Island extends St.Widget {
         this._split = new SplitPill();
         this._morph = new IslandMorph(this, {splitGap: SPLIT_GAP});
 
-        this._track(settings, 'changed::top-margin', () => this._reposition());
-        this._track(settings, 'changed::animation-style',
+        // Read here, not per frame: the layout runs on every frame of a morph.
+        this._readSettings();
+        this._signals.connect(settings, 'changed::top-margin', () => { this._readSettings(); this._reposition(); });
+        this._signals.connect(settings, 'changed::animation-style',
             () => this._morph.switchTo(Boolean(this._style().spring), this._currentGoalSize()));
-        if (this._hasKey('island-style'))
-            this._track(settings, 'changed::island-style', () => { this._syncStyleMode(); this._reposition(); });
-        if (this._hasKey('monitor-mode'))
-            this._track(settings, 'changed::monitor-mode', () => { this._lastMonitor = null; this._reposition(); });
-        this._track(Main.layoutManager, 'monitors-changed', () => { this._lastMonitor = null; this._reposition(); });
-        this._track(global.display, 'notify::focus-window', () => this._onMonitorContextChanged());
-        this._track(global.workspace_manager, 'active-workspace-changed', () => this._onMonitorContextChanged());
-        if (Main.screenshotUI)
-            this._track(Main.screenshotUI, 'notify::visible', () => this.setHidden('screenshot', Main.screenshotUI.visible));
-        this._track(this, 'notify::hover', () => this._onHoverChanged());
-        this._track(this, 'button-press-event', () => {
+        this._signals.connect(settings, 'changed::island-style', () => {
+            this._readSettings();
+            this._syncStyleMode();
+            this._reposition();
+        });
+        this._signals.connect(settings, 'changed::monitor-mode', () => {
+            this._readSettings();
+            this._lastMonitor = null;
+            this._reposition();
+        });
+        this._signals.connect(Main.layoutManager, 'monitors-changed', () => { this._lastMonitor = null; this._reposition(); });
+        this._signals.connect(global.display, 'notify::focus-window', () => this._onMonitorContextChanged());
+        this._signals.connect(global.workspace_manager, 'active-workspace-changed', () => this._onMonitorContextChanged());
+        this._signals.connect(Main.screenshotUI, 'notify::visible', () => this.setHidden('screenshot', Main.screenshotUI.visible));
+        this._signals.connect(this, 'notify::hover', () => this._onHoverChanged());
+        this._signals.connect(this, 'button-press-event', () => {
             if (this._interactive) this.pressFeedback();
             return Clutter.EVENT_PROPAGATE;
         });
-        this._track(this, 'button-release-event', () => {
+        this._signals.connect(this, 'button-release-event', () => {
             this._releaseFeedback();
             return Clutter.EVENT_PROPAGATE;
         });
@@ -142,33 +147,25 @@ class Island extends St.Widget {
         this._reposition();
     }
 
-    _hasKey(key) {
-        return Boolean(this._settings?.settings_schema?.has_key?.(key));
-    }
-
-    _getStringSetting(key, fallback) {
-        return this._hasKey(key) ? this._settings.get_string(key) : fallback;
-    }
-
-    _islandStyle() {
-        return this._getStringSetting('island-style', 'notch');
-    }
-
-    _monitorMode() {
-        return this._getStringSetting('monitor-mode', 'primary');
+    _readSettings() {
+        this._islandStyle = this._settings.get_string('island-style');
+        this._monitorMode = this._settings.get_string('monitor-mode');
+        this._topMargin = this._settings.get_int('top-margin');
     }
 
     _targetMonitor() {
         const monitors = Main.layoutManager.monitors;
+        let monitor = null;
         if (this._monitorIndex !== null)
-            return monitors[this._monitorIndex] ?? Main.layoutManager.primaryMonitor;
-        if (this._monitorMode() === 'active')
-            return monitors[global.display.get_current_monitor()] ?? Main.layoutManager.primaryMonitor;
-        return Main.layoutManager.primaryMonitor;
+            monitor = monitors[this._monitorIndex];
+        else if (this._monitorMode === 'active')
+            monitor = monitors[global.display.get_current_monitor()];
+        // primaryMonitor is null for a moment while monitors change.
+        return monitor ?? Main.layoutManager.primaryMonitor ?? NO_MONITOR;
     }
 
     _syncStyleMode() {
-        const isNotch = this._islandStyle() === 'notch';
+        const isNotch = this._islandStyle === 'notch';
         if (isNotch) {
             this.add_style_pseudo_class('notch');
             this.remove_style_pseudo_class('pill');
@@ -176,12 +173,8 @@ class Island extends St.Widget {
             this.add_style_pseudo_class('pill');
             this.remove_style_pseudo_class('notch');
         }
-        this._ears?.setEnabled(isNotch);
-        this._morph?.retarget();
-    }
-
-    _track(obj, signal, callback) {
-        this._signals.push([obj, obj.connect(signal, callback)]);
+        this._ears.setEnabled(isNotch);
+        this._morph.retarget();
     }
 
     get expanded() {
@@ -202,16 +195,6 @@ class Island extends St.Widget {
 
     get canBeSeen() {
         return this.visible && !this._hiddenBy.has('screenshot');
-    }
-
-    setMonitorIndex(idx) {
-        this._monitorIndex = idx ?? null;
-        this._lastMonitor = null;
-        this._reposition();
-    }
-
-    detachActor(actor) {
-        this._fade.detach(actor);
     }
 
     // Empties the island at once, without a fade, for disable(): an animated swap of an open,
@@ -311,7 +294,7 @@ class Island extends St.Widget {
         const wasShown = this._split.shown;
         const prevW = this._split.targetWidth;
         const prevH = this._split.targetHeight;
-        this.detachActor(actor);
+        this._fade.detach(actor);
         if (this._content.get_child() === actor)
             this._content.set_child(null);
         this._split.setContent(actor, size);
@@ -321,8 +304,6 @@ class Island extends St.Widget {
             return;
         const [w, h] = this._currentGoalSize();
         const layout = this._computeLayout(w, h);
-        if (!layout)
-            return;
         if (!wasShown && this._split.shown)
             this._split.set_position(this.x + Math.round(this.width), layout.splitY);
         if (this._morph.active) {
@@ -387,8 +368,8 @@ class Island extends St.Widget {
         let [w, h] = size;
         // Collapsed in notch mode it is part of the top bar, so it takes the bar's exact height
         // (views ask for 32, which is GNOME's default but not every theme's).
-        const barH = Main.panel?.height ?? 0;
-        if (this._islandStyle() === 'notch' && barH > 0 && this._monitorIndex === null)
+        const barH = Main.panel.height;
+        if (this._islandStyle === 'notch' && barH > 0 && this._monitorIndex === null)
             h = barH;
         this._animateTo([w, h], false);
     }
@@ -396,7 +377,7 @@ class Island extends St.Widget {
     // The top bar is solid black (a maximized window or the overview): the notch is already
     // fused with it, so the ears that blend it into the wallpaper go away.
     setBarSolid(solid) {
-        this._ears?.setBarSolid(solid);
+        this._ears.setBarSolid(solid);
     }
 
     // A notch is fixed to the top edge of the screen, so it shrinks toward the top instead
@@ -442,10 +423,7 @@ class Island extends St.Widget {
             translation_y: -NUDGE_PX,
             duration: 110,
             mode: A.EASE_OUT_QUAD,
-            onComplete: () => {
-                if (!this._destroyed)
-                    this.ease({translation_y: 0, duration: 200, mode: A.EASE_OUT_BACK});
-            },
+            onComplete: () => this.ease({translation_y: 0, duration: 200, mode: A.EASE_OUT_BACK}),
         });
     }
 
@@ -461,10 +439,8 @@ class Island extends St.Widget {
 
     _computeLayout(width, height) {
         const monitor = this._targetMonitor();
-        if (!monitor)
-            return null;
         this._lastMonitor = monitor;
-        const margin = this._islandStyle() === 'notch' ? 0 : this._settings.get_int('top-margin');
+        const margin = this._islandStyle === 'notch' ? 0 : this._topMargin;
         const splitW = this._split.targetWidth;
         const splitH = this._split.targetHeight;
         const total = width + (splitW > 0 ? SPLIT_GAP + splitW : 0);
@@ -491,17 +467,15 @@ class Island extends St.Widget {
             return;
         }
         const layout = this._computeLayout(w, h);
-        if (!layout)
-            return;
         this.ease({x: layout.x, width: w, height: h, duration: 180, mode: A.EASE_OUT_QUAD});
         this._easeSplit(layout, 180, A.EASE_OUT_QUAD);
     }
 
     _onMonitorContextChanged() {
-        if (this._monitorIndex !== null || this._monitorMode() !== 'active')
+        if (this._monitorIndex !== null || this._monitorMode !== 'active')
             return;
         const monitor = this._targetMonitor();
-        if (!monitor || monitor === this._lastMonitor)
+        if (monitor === this._lastMonitor)
             return;
         if (this._morph.active) {
             this._morph.sync();
@@ -509,8 +483,6 @@ class Island extends St.Widget {
         }
         const [w, h] = this._currentGoalSize();
         const layout = this._computeLayout(w, h);
-        if (!layout)
-            return;
         this.ease({x: layout.x, y: layout.y, duration: 280, mode: A.EASE_OUT_CUBIC});
         this._easeSplit(layout, 280, A.EASE_OUT_CUBIC);
     }
@@ -537,12 +509,8 @@ class Island extends St.Widget {
         this._targetSize = [width, height];
         const layout = this._computeLayout(width, height);
         const [duration, mode] = growing ? this._style().grow : this._style().shrink;
-        if (layout) {
-            this.ease({x: layout.x, width, height, duration, mode});
-            this._easeSplit(layout, duration, mode);
-        } else {
-            this.ease({width, height, duration, mode});
-        }
+        this.ease({x: layout.x, width, height, duration, mode});
+        this._easeSplit(layout, duration, mode);
     }
 
     _reposition() {
@@ -552,8 +520,6 @@ class Island extends St.Widget {
             return;
         }
         const layout = this._computeLayout(w, h);
-        if (!layout)
-            return;
         this.remove_transition('x');
         this.remove_transition('y');
         this.set_position(layout.x, layout.y);
@@ -563,21 +529,16 @@ class Island extends St.Widget {
     }
 
     destroy() {
-        this._destroyed = true;
         this._pageActions = null;
         this._clearPressTimer();
-        for (const [obj, id] of this._signals)
-            obj.disconnect(id);
-        this._signals = [];
+        this._signals.destroy();
         for (const dot of Object.values(this._privacyDotMap))
             dot.remove_all_transitions();
         this._fade.clear();
         this._morph.destroy();
         this.remove_all_transitions();
-        this._ears?.destroy();
-        this._ears = null;
-        this._split?.destroy();
-        this._split = null;
+        this._ears.destroy();
+        this._split.destroy();
         Main.layoutManager.removeChrome(this);
         super.destroy();
     }

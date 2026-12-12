@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 //
-// Row helpers (hover tracking, a row that is never shorter
-// than it wants, wrapping titles).
+// Row widgets for the reminders tab.
 
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';

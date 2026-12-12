@@ -3,6 +3,8 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {SignalTracker} from '../core/signals.js';
+
 const EAR_SIZE = 14;
 const MIN_EAR_SIZE = 4;
 const FADE_MS = 250;
@@ -24,7 +26,8 @@ export class NotchEars {
         this._island = island;
         this._enabled = false;
         this._barSolid = false;
-        this._signals = [];
+        this._signals = new SignalTracker();
+        this._batching = false;
 
         this._left = this._createEar(true);
         this._right = this._createEar(false);
@@ -33,9 +36,22 @@ export class NotchEars {
         // came apart from its top corners.
         for (const prop of ['x', 'y', 'width', 'height', 'opacity', 'visible', 'translation-y',
             'scale-x', 'scale-y', 'pivot-point'])
-            this._track(island, `notify::${prop}`, () => this.sync());
+            this._signals.connect(island, `notify::${prop}`, () => this._onIslandChanged());
         // The corner radius comes from CSS (:notch / :expanded), so restyling resizes the ears.
-        this._track(island, 'style-changed', () => this.sync());
+        this._signals.connect(island, 'style-changed', () => this._onIslandChanged());
+    }
+
+    _onIslandChanged() {
+        if (!this._batching)
+            this.sync();
+    }
+
+    // The morph moves the island every frame, which fires several notifies; sync once at the end.
+    batch(fn) {
+        this._batching = true;
+        fn();
+        this._batching = false;
+        this.sync();
     }
 
     _createEar(isLeft) {
@@ -77,10 +93,6 @@ export class NotchEars {
         } finally {
             cr.$dispose();
         }
-    }
-
-    _track(obj, signal, callback) {
-        this._signals.push([obj, obj.connect(signal, callback)]);
     }
 
     setEnabled(enabled) {
@@ -168,9 +180,7 @@ export class NotchEars {
     destroy() {
         if (!this._island)
             return;
-        for (const [obj, id] of this._signals)
-            obj.disconnect(id);
-        this._signals = [];
+        this._signals.destroy();
         for (const ear of [this._left, this._right]) {
             ear.remove_all_transitions();
             Main.layoutManager.removeChrome(ear);

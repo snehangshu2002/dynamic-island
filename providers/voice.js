@@ -1,11 +1,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import Meta from 'gi://Meta';
-import Shell from 'gi://Shell';
-
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Priority} from '../core/activityQueue.js';
+import {rebindKey} from '../core/keybinding.js';
 import {SignalTracker} from '../core/signals.js';
 
 const ACTIVITY_ID = 'voice';
@@ -18,7 +15,7 @@ const SIGNALS = {toggle: 10 /* SIGUSR1 */, cancel: 12 /* SIGUSR2 */};
 
 // Runs tools/voice-agent.js (recording, whisper, `claude -p`, Piper) as a child process and turns
 // its JSON-lines states into island activities. The agent starts on the first shortcut press and
-// keeps running so the Claude session can be resumed; it is killed on disable. No UI here.
+// keeps running so the Claude session can be resumed; it is killed on disable.
 export class VoiceProvider {
     constructor(queue, settings, toolPath) {
         this._queue = queue;
@@ -45,17 +42,9 @@ export class VoiceProvider {
 
     _sync() {
         const on = this._settings.get_boolean('enable-voice-agent');
-        if (this._keybound) {
-            Main.wm.removeKeybinding(SHORTCUT_KEY);
-            this._keybound = false;
-        }
-        if (!on) {
+        this._keybound = rebindKey(this._keybound, SHORTCUT_KEY, this._settings, on, () => this.toggle());
+        if (!on)
             this._stopAgent();
-            return;
-        }
-        this._keybound = Main.wm.addKeybinding(SHORTCUT_KEY, this._settings, Meta.KeyBindingFlags.NONE,
-            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP,
-            () => this.toggle()) !== Meta.KeyBindingAction.NONE;
     }
 
     // Start/stop talking. While the agent is working, the same key cancels it.
@@ -165,10 +154,10 @@ export class VoiceProvider {
                 this._send(cmd);
             return;
         }
+        const prev = this._queue.get(ACTIVITY_ID)?.data ?? {};
         if (state === 'listening')
             this._startedUs = GLib.get_monotonic_time();
         if (WORKING.has(state)) {
-            const prev = this._queue.all.find(a => a.id === ACTIVITY_ID)?.data ?? {};
             this._push({
                 ...prev,
                 state,
@@ -180,7 +169,6 @@ export class VoiceProvider {
                 lang: msg.lang ?? prev.lang ?? null,
             }, 0);
         } else if (state === 'done') {
-            const prev = this._queue.all.find(a => a.id === ACTIVITY_ID)?.data ?? {};
             this._push({state, heard: prev.heard ?? null, text: msg.text || 'Done', denied: msg.denied ?? []}, DONE_SHOW_MS);
         } else if (state === 'error') {
             this._showError(msg.msg);
@@ -207,9 +195,7 @@ export class VoiceProvider {
 
     destroy() {
         this._signals.destroy();
-        if (this._keybound)
-            Main.wm.removeKeybinding(SHORTCUT_KEY);
-        this._keybound = false;
+        this._keybound = rebindKey(this._keybound, SHORTCUT_KEY, this._settings, false);
         this._stopAgent();
         this._queue.remove(ACTIVITY_ID);
     }

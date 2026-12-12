@@ -4,7 +4,7 @@ import GLib from 'gi://GLib';
 import {BUS_NAME} from './tasks.js';
 import {normalizeUri} from '../core/uris.js';
 
-export const SHELF_OBJECT_PATH = '/io/github/snehangshu2002/DynamicIsland/Shelf';
+const SHELF_OBJECT_PATH = '/io/github/snehangshu2002/DynamicIsland/Shelf';
 const IFACE_NAME = `${BUS_NAME}.Shelf`;
 // The helper's GApplication id; extension.js matches the helper window on it.
 export const HELPER_APP_ID = 'io.github.snehangshu2002.DynamicIsland.ShelfHelper';
@@ -48,15 +48,15 @@ function acceptableUri(raw) {
 // Session D-Bus service for the File Drop Shelf, plus the lifecycle of the GTK4 helper
 // (tools/shelf-dnd.js) that does real Wayland drag-and-drop: GNOME Shell's ui/dnd.js only
 // sees Shell actors, never a text/uri-list drag from Nautilus or a browser.
-// No UI here: the item list lives in the view and is reached through `store` callbacks.
+// The item list lives in the view and is reached through `store` callbacks.
 //
 // The bus name itself is owned by TasksProvider; we only export an object on the same
 // connection, so it is reachable as BUS_NAME or org.gnome.Shell alike.
 export class ShelfProvider {
-    // store: {addUris(uris) -> number added, getUris() -> string[], onUrisAdded?(added, uris),
-    //         getOverlayLayout?() -> object, onDragHover?(hover)}
+    // store: {addUris(uris) -> number added, getUris() -> string[], onUrisAdded(added, uris),
+    //         getOverlayLayout() -> object, onDragHover(hover), onDraggingChanged(dragging)}
     // onHelperChanged(running): called when the helper starts or exits.
-    constructor(extensionPath, store, onHelperChanged = () => {}) {
+    constructor(extensionPath, store, onHelperChanged) {
         this._toolPath = GLib.build_filenamev([extensionPath, 'tools', 'shelf-dnd.js']);
         this._store = store;
         this._onHelperChanged = onHelperChanged;
@@ -78,23 +78,22 @@ export class ShelfProvider {
         const clean = uris.slice(0, MAX_URIS_PER_CALL).map(acceptableUri).filter(Boolean);
         if (!clean.length)
             return 0;
-        const added = this._store?.addUris(clean) ?? 0;
+        const added = this._store.addUris(clean);
         if (added > 0)
-            this._store?.onUrisAdded?.(added, clean);
+            this._store.onUrisAdded(added, clean);
         return added;
     }
 
     GetUris() {
-        return this._store?.getUris() ?? [];
+        return this._store.getUris();
     }
 
     GetOverlayLayout() {
-        const layout = this._store?.getOverlayLayout?.() ?? null;
-        return JSON.stringify(layout ?? {visible: false, x: 0, y: 0, width: 0, height: 0, rows: []});
+        return JSON.stringify(this._store.getOverlayLayout());
     }
 
     SetDragHover(hover) {
-        this._store?.onDragHover?.(Boolean(hover));
+        this._store.onDragHover(Boolean(hover));
     }
 
     SetDragging(dragging) {
@@ -102,7 +101,7 @@ export class ShelfProvider {
         if (this._dragging === next)
             return;
         this._dragging = next;
-        this._store?.onDraggingChanged?.(next);
+        this._store.onDraggingChanged(next);
         if (!next && this._pendingClose) {
             this._pendingClose = false;
             this.closeDropHelper();
@@ -140,36 +139,20 @@ export class ShelfProvider {
         return Boolean(this._helper);
     }
 
-    toggleHelper() {
-        if (this._helper)
-            this.stopHelper();
-        else
-            this.startHelper();
-    }
-
-    startHelper() {
-        return this.openDropHelper({mode: 'drop'});
-    }
-
-    openNotchDropHelper() {
-        return this.openDropHelper({mode: 'notch'});
-    }
-
     openDropHelper({mode = 'drop'} = {}) {
         if (!this._dbusImpl)
             return false;
-        const resolvedMode = mode === 'notch' ? 'notch' : 'drop';
         if (this._helper) {
-            if (this._helperMode === resolvedMode)
+            if (this._helperMode === mode)
                 return true;
             this.stopHelper();
         }
-        const extraArgs = resolvedMode === 'notch' ? ['--notch-drop'] : ['--drag-overlay'];
+        const extraArgs = mode === 'notch' ? ['--notch-drop'] : ['--drag-overlay'];
         const proc = this._spawn(extraArgs);
         if (!proc)
             return false;
         this._helper = proc;
-        this._helperMode = resolvedMode;
+        this._helperMode = mode;
         this._helperCancellable = new Gio.Cancellable();
         proc.wait_async(this._helperCancellable, (p, res) => {
             try {
@@ -187,7 +170,7 @@ export class ShelfProvider {
             this._pendingClose = false;
             this._helperCancellable = null;
             if (wasDragging)
-                this._store?.onDraggingChanged?.(false);
+                this._store.onDraggingChanged(false);
             this._onHelperChanged?.(false);
         });
         this._onHelperChanged?.(true);
@@ -231,13 +214,13 @@ export class ShelfProvider {
         // Run through gjs rather than the file's exec bit: packed zips may drop it.
         const gjs = GLib.find_program_in_path('gjs');
         if (!gjs) {
-            console.warn('dynamic-island: gjs not found; shelf drop mode unavailable');
+            console.warn('notchbar: gjs not found; shelf drop mode unavailable');
             return null;
         }
         try {
             return Gio.Subprocess.new([gjs, '-m', this._toolPath, ...extraArgs], Gio.SubprocessFlags.NONE);
         } catch (e) {
-            console.warn(`dynamic-island: could not start shelf helper: ${e.message}`);
+            console.warn(`notchbar: could not start shelf helper: ${e.message}`);
             return null;
         }
     }
@@ -250,6 +233,5 @@ export class ShelfProvider {
         this._pickers.clear();
         this._dbusImpl?.unexport();
         this._dbusImpl = null;
-        this._store = null;
     }
 }

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
-// Adapted for Dynamic Island: trimmed to what providers/call.js uses.
 
 // Telling a call app or a web call's window apart by names and titles. Pure: needs nothing of
 // GNOME, so it can be tested anywhere.
@@ -29,7 +28,11 @@ const ENGINE_NAMES = /webrtc|voice ?engine/i;
 
 /** Apps made for calls, by their names or ids: holding the microphone, they are in one (or recording a voice
  * note). Anything else that holds it (dictation, a voice assistant, a recorder) is no call. */
-const CALL_APPS = /discord|vesktop|webcord|legcord|armcord|zoom|slack|teams|skype|telegram|signal|whatsapp|zapzap|whatsie|wasistlos|\belement\b|mumble|teamspeak|jitsi|webex|viber|jami|linphone|org\.gnome\.calls|ferdium|rambox|beeper|mattermost|rocket\.chat|\bwire\b|nextcloud|caprine|\bdino\b|nheko|neochat|zoiper/i;
+const CALL_APPS = new RegExp([
+    'discord|vesktop|webcord|legcord|armcord|zoom|slack|teams|skype|telegram|signal|whatsapp|zapzap',
+    'whatsie|wasistlos|\\belement\\b|mumble|teamspeak|jitsi|webex|viber|jami|linphone|org\\.gnome\\.calls',
+    'ferdium|rambox|beeper|mattermost|rocket\\.chat|\\bwire\\b|nextcloud|caprine|\\bdino\\b|nheko|neochat|zoiper',
+].join('|'), 'i');
 
 /** Browsers, whose tabs hold web calls (Meet, Zoom, Teams on the web...). */
 export const BROWSERS = /chrom|firefox|brave|edge|vivaldi|opera|epiphany|librewolf|zen/i;
@@ -39,12 +42,10 @@ export function isEngineName(name) {
     return ENGINE_NAMES.test(name ?? '');
 }
 
-/** Whether an app named `name` (or with id `id`) is made for calls. */
 export function isCallApp(name, id) {
     return CALL_APPS.test(name ?? '') || CALL_APPS.test(id ?? '');
 }
 
-/** The call service a window title names, or null. */
 export function serviceOf(title) {
     return SERVICES.find(([pattern]) => pattern.test(title ?? ''))?.[1] ?? null;
 }

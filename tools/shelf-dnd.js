@@ -98,40 +98,40 @@ window.di-shelf-helper:backdrop {
 .di-helper-chip-all:hover { background-color: #253042; border-color: rgba(120, 180, 255, 0.55); }
 `;
 
-function callShelf(method, params, cb) {
+function callShelf(method, params, cb = () => {}) {
     Gio.DBus.session.call(BUS_NAME, OBJECT_PATH, IFACE, method, params, null,
         Gio.DBusCallFlags.NO_AUTO_START, 5000, null, (conn, res) => {
             try {
-                cb?.(conn.call_finish(res));
+                cb(conn.call_finish(res));
             } catch (e) {
                 // Never print URIs; the method name is enough to debug with.
                 printerr(`shelf-dnd: ${method} failed: ${e.message}`);
-                cb?.(null);
+                cb(null);
             }
         });
 }
 
-function sendUris(uris, done) {
+function sendUris(uris, done = () => {}) {
     const clean = uris.filter(u => typeof u === 'string' && u.length > 0);
     if (!clean.length) {
-        done?.();
+        done();
         return;
     }
-    callShelf('AddUris', new GLib.Variant('(as)', [clean]), () => done?.());
+    callShelf('AddUris', new GLib.Variant('(as)', [clean]), () => done());
 }
 
 function fetchLayout(cb) {
     callShelf('GetOverlayLayout', null, reply => {
         if (!reply) {
-            cb?.(null);
+            cb(null);
             return;
         }
         try {
             const json = reply.deepUnpack()[0];
-            cb?.(JSON.parse(json));
+            cb(JSON.parse(json));
         } catch (e) {
             printerr(`shelf-dnd: GetOverlayLayout parse failed: ${e.message}`);
-            cb?.(null);
+            cb(null);
         }
     });
 }
@@ -168,12 +168,7 @@ function urisFromValue(value) {
 }
 
 function basename(uri) {
-    try {
-        const file = Gio.File.new_for_uri(uri);
-        return file.get_basename() || uri;
-    } catch {
-        return uri;
-    }
+    return Gio.File.new_for_uri(uri).get_basename() || uri;
 }
 
 function fileListProvider(uris) {

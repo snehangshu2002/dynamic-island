@@ -8,7 +8,7 @@ import {VERTICAL} from '../../../core/compat.js';
 
 const WEEKS = 6;
 
-function setClass(actor, name, on) {
+export function setClass(actor, name, on) {
     if (on)
         actor.add_style_class_name(name);
     else

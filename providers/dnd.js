@@ -6,7 +6,7 @@ const SOURCE = 'dnd';
 const SCHEMA = 'org.gnome.desktop.notifications';
 
 // Do Not Disturb toggled. GNOME 46 keeps it as `show-banners = false` in this schema
-// (ui/messageTray.js reads the same key). No UI here.
+// (ui/messageTray.js reads the same key).
 export class DndProvider {
     constructor(queue, settings) {
         this._queue = queue;

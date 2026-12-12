@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
-// easeTo and icon helpers, with an animation guard.
+// Shared easing and icon helpers for the dashboard views.
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';

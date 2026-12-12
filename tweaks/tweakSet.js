@@ -28,7 +28,7 @@ export class TweakSet {
         } catch (e) {
             // GNOME internals move between releases; a broken tweak must not take the
             // extension down with it.
-            logError(e, `dynamic-island: tweak ${key} failed`);
+            logError(e, `notchbar: tweak ${key} failed`);
             this._reset(key, true);
         }
     }
@@ -40,7 +40,7 @@ export class TweakSet {
         try {
             this._tweaks[key].reset();
         } catch (e) {
-            logError(e, `dynamic-island: undoing tweak ${key} failed`);
+            logError(e, `notchbar: undoing tweak ${key} failed`);
         }
     }
 

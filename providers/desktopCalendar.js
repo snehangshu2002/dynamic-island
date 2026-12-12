@@ -33,7 +33,7 @@ export class DesktopCalendar {
             typeof source.connect !== 'function')
             return;
         this._source = source;
-        this._changedId = source.connect('changed', () => this._onChanged?.());
+        this._changedId = source.connect('changed', () => this._onChanged());
         const [begin, end] = [source._lastRequestBegin, source._lastRequestEnd];
         if (begin && end && end - begin <= GRID_SPAN_MS)
             this._shellRange = [begin, end];
@@ -84,13 +84,8 @@ export class DesktopCalendar {
         try {
             this._original.call(this._source, begin, end);
         } catch (e) {
-            console.warn(`dynamic-island: could not ask for calendar events: ${e.message}`);
+            console.warn(`notchbar: could not ask for calendar events: ${e.message}`);
         }
-    }
-
-    get available() {
-        this._bind();
-        return Boolean(this._source);
     }
 
     // [begin, end) Dates the island wants events for.
@@ -106,7 +101,7 @@ export class DesktopCalendar {
         try {
             return this._source?.getEvents(begin, end) ?? [];
         } catch (e) {
-            console.warn(`dynamic-island: could not read calendar events: ${e.message}`);
+            console.warn(`notchbar: could not read calendar events: ${e.message}`);
             return [];
         }
     }

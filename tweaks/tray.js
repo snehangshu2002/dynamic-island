@@ -86,18 +86,8 @@ function trayTweak(getTrayBox) {
             const toRestore = moved.slice().sort((a, b) => a.index - b.index);
             moved = [];
             for (const {actor, index, destroyId} of toRestore) {
-                try {
-                    if (destroyId)
-                        actor.disconnect(destroyId);
-                } catch {
-                    // Actor may already be finalized.
-                }
-                let parent = null;
-                try {
-                    parent = actor.get_parent();
-                } catch {
-                    continue;
-                }
+                actor.disconnect(destroyId);
+                const parent = actor.get_parent();
                 // An indicator destroyed meanwhile (its extension turned off) has no parent.
                 if (!parent || !right)
                     continue;

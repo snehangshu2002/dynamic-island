@@ -23,7 +23,6 @@ export class TimerTab {
             y_expand: true,
         });
 
-        // Current timer status card
         this._statusCard = new St.BoxLayout({
             style_class: 'di-dash-timer-card',
             x_expand: true,
@@ -37,27 +36,25 @@ export class TimerTab {
         this._statusCard.add_child(statusInfo);
 
         this._controls = new St.BoxLayout({style_class: 'di-dash-timer-controls', y_align: Clutter.ActorAlign.CENTER, visible: false});
-        this._pauseBtn = this._btn('Pause', () => this._actions.toggleTimerPause?.());
-        this._addBtn = this._btn('+1m', () => this._actions.addTimerMinutes?.(1));
-        this._resetBtn = this._btn('Reset', () => this._actions.resetTimer?.());
+        this._pauseBtn = this._btn('Pause', () => this._actions.toggleTimerPause());
+        this._addBtn = this._btn('+1m', () => this._actions.addTimerMinutes(1));
+        this._resetBtn = this._btn('Reset', () => this._actions.resetTimer());
         this._controls.add_child(this._pauseBtn);
         this._controls.add_child(this._addBtn);
         this._controls.add_child(this._resetBtn);
         this._statusCard.add_child(this._controls);
         this.actor.add_child(this._statusCard);
 
-        // Preset buttons
         this.actor.add_child(label('Presets', 'di-dash-timer-section'));
         const presets = new St.BoxLayout({style_class: 'di-dash-timer-presets', x_expand: true});
         for (const p of [...EXTRA_PRESETS, ...TIMER_PRESETS]) {
             const title = p.name ? `${p.label} ${p.name}` : p.label;
-            const btn = this._btn(title, () => this._actions.startTimer?.(p.sec, p.name ?? p.label), 'di-dash-timer-preset');
+            const btn = this._btn(title, () => this._actions.startTimer(p.sec, p.name ?? p.label), 'di-dash-timer-preset');
             btn.x_expand = true;
             presets.add_child(btn);
         }
         this.actor.add_child(presets);
 
-        // Custom duration picker
         this.actor.add_child(label('Custom timer', 'di-dash-timer-section'));
         const custom = new St.BoxLayout({style_class: 'di-dash-timer-custom', x_align: Clutter.ActorAlign.START});
         const minus5 = this._btn('-5m', () => this._adjustCustom(-300));
@@ -65,7 +62,7 @@ export class TimerTab {
         this._customLabel = label(formatCountdown(this._customSec), 'di-dash-timer-custom-val');
         const plus1 = this._btn('+1m', () => this._adjustCustom(60));
         const plus5 = this._btn('+5m', () => this._adjustCustom(300));
-        const startCustom = this._btn('Start', () => this._actions.startTimer?.(this._customSec, 'Custom'), 'di-dash-button di-dash-timer-start');
+        const startCustom = this._btn('Start', () => this._actions.startTimer(this._customSec, 'Custom'), 'di-dash-button di-dash-timer-start');
         [minus5, minus1, this._customLabel, plus1, plus5, startCustom].forEach(c => custom.add_child(c));
         this.actor.add_child(custom);
     }

@@ -1,6 +1,7 @@
 import Gio from 'gi://Gio';
 
 import {pushAlert, removeAlertFrom} from '../core/alerts.js';
+import {isCancelled} from '../core/signals.js';
 
 const SOURCE = 'power';
 const LOW_LEVELS = [20, 10];
@@ -37,7 +38,7 @@ function batteryIcon(percent, charging) {
 // Decides which alert, if any, a change from `prev` to `cur` ({present, percent, state})
 // deserves. Pure, so every case can be tested without a real battery or charger.
 // The first reading after enable (prev null) never alerts: nothing *changed*.
-export function powerAlertFor(prev, cur) {
+function powerAlertFor(prev, cur) {
     if (!prev || !cur?.present || !prev.present)
         return null;
     const percent = Math.round(cur.percent);
@@ -58,7 +59,7 @@ export function powerAlertFor(prev, cur) {
 }
 
 // Charger plugged/unplugged, fully charged, battery crossing 20% and 10%. Desktops without
-// a battery report IsPresent false and never alert. No UI here.
+// a battery report IsPresent false and never alert.
 export class PowerProvider {
     constructor(queue, settings) {
         this._queue = queue;
@@ -70,8 +71,8 @@ export class PowerProvider {
         new DeviceProxy(Gio.DBus.system, BUS_NAME, OBJECT_PATH, (proxy, error) => {
             if (error) {
                 // No UPower (some VMs/containers): the feature stays quiet.
-                if (!error.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                    console.debug(`dynamic-island: UPower unavailable: ${error.message}`);
+                if (!isCancelled(error))
+                    console.debug(`notchbar: UPower unavailable: ${error.message}`);
                 return;
             }
             if (!this._cancellable || this._cancellable.is_cancelled())

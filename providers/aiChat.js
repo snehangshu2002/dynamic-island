@@ -10,19 +10,14 @@ const OPENAI_API = 'https://api.openai.com/v1/chat/completions';
 // AI chat without the Shell ever holding a login: the web popup is a separate GTK process
 // (tools/ai-popup.js) with its own persistent WebKit session, the CLI backends run the
 // user's own `gemini` / `ollama`, and the API backend is only used if the user stored a key.
-// No UI here. Prompts and replies are never logged.
+// Prompts and replies are never logged.
 export class AiChatProvider {
     constructor(settings, toolPath) {
         this._settings = settings;
         this._toolPath = toolPath;
         this._popup = null;
         this._popupCancellable = null;
-        this._onPopupChanged = null;
         this._job = null; // {proc|session, cancellable, timeoutId}
-    }
-
-    set onPopupChanged(cb) {
-        this._onPopupChanged = cb;
     }
 
     get popupRunning() {
@@ -44,19 +39,12 @@ export class AiChatProvider {
         };
     }
 
-    togglePopup(service = null) {
-        if (this._popup)
-            this.stopPopup();
-        else
-            this.startPopup(service);
-    }
-
     startPopup(service = null) {
         if (this._popup)
             return;
         const gjs = GLib.find_program_in_path('gjs');
         if (!gjs) {
-            console.warn('dynamic-island: gjs not found; AI popup unavailable');
+            console.warn('notchbar: gjs not found; AI popup unavailable');
             return;
         }
         const svc = service ?? this._settings.get_string('ai-web-service');
@@ -64,7 +52,7 @@ export class AiChatProvider {
         try {
             proc = Gio.Subprocess.new([gjs, '-m', this._toolPath, '--service', svc], Gio.SubprocessFlags.NONE);
         } catch (e) {
-            console.warn(`dynamic-island: could not start the AI popup: ${e.message}`);
+            console.warn(`notchbar: could not start the AI popup: ${e.message}`);
             return;
         }
         this._popup = proc;
@@ -79,9 +67,7 @@ export class AiChatProvider {
                 return;
             this._popup = null;
             this._popupCancellable = null;
-            this._onPopupChanged?.(false);
         });
-        this._onPopupChanged?.(true);
     }
 
     stopPopup() {
@@ -92,7 +78,6 @@ export class AiChatProvider {
         this._popupCancellable?.cancel();
         this._popupCancellable = null;
         proc.force_exit();
-        this._onPopupChanged?.(false);
     }
 
     // backend: 'cli' or 'api'. done(error|null, text|null). One question at a time: a new one
@@ -215,7 +200,6 @@ export class AiChatProvider {
     }
 
     destroy() {
-        this._onPopupChanged = null;
         this.cancel();
         this.stopPopup();
         this._settings = null;

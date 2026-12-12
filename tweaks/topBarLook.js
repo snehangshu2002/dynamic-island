@@ -19,7 +19,7 @@ function topBarLookTweak(onSolidChanged) {
         if (next === solid)
             return;
         solid = next;
-        onSolidChanged?.(solid);
+        onSolidChanged(solid);
     };
     let overviewOpen = false;
     let watchedWs = null;
@@ -36,24 +36,14 @@ function topBarLookTweak(onSolidChanged) {
         if (!ids)
             return;
         winSignals.delete(win);
-        for (const id of ids) {
-            try {
-                win.disconnect(id);
-            } catch {
-                // Window may already be finalized after 'unmanaged'.
-            }
-        }
+        for (const id of ids)
+            win.disconnect(id);
     };
 
     const unwatchAllWindows = () => {
         for (const [win, ids] of winSignals) {
-            for (const id of ids) {
-                try {
-                    win.disconnect(id);
-                } catch {
-                    // Ignore finalized windows during teardown.
-                }
-            }
+            for (const id of ids)
+                win.disconnect(id);
         }
         winSignals.clear();
     };
@@ -65,7 +55,7 @@ function topBarLookTweak(onSolidChanged) {
         const primaryIndex = Main.layoutManager.primaryMonitor?.index ??
             Main.layoutManager.primaryIndex ?? -1;
         return ws.list_windows().some(win => {
-            if (win.minimized || win.is_hidden?.())
+            if (win.minimized || win.is_hidden())
                 return false;
             if (win.window_type === Meta.WindowType.DESKTOP ||
                 win.window_type === Meta.WindowType.DOCK)
@@ -84,14 +74,10 @@ function topBarLookTweak(onSolidChanged) {
         for (const actor of targets) {
             if (!actor)
                 continue;
-            try {
-                if (enable)
-                    actor.add_style_class_name('di-topbar-right-clean');
-                else
-                    actor.remove_style_class_name('di-topbar-right-clean');
-            } catch {
-                // Actor may already be disposed on shell shutdown.
-            }
+            if (enable)
+                actor.add_style_class_name('di-topbar-right-clean');
+            else
+                actor.remove_style_class_name('di-topbar-right-clean');
         }
     };
 
@@ -175,7 +161,7 @@ function topBarLookTweak(onSolidChanged) {
             displayIds = [
                 global.display.connect('notify::focus-window', sync),
                 global.display.connect('window-entered-monitor', (_d, _m, win) => {
-                    if (watchedWs && win?.located_on_workspace?.(watchedWs))
+                    if (watchedWs && win?.located_on_workspace(watchedWs))
                         watchWindow(win);
                     sync();
                 }),
@@ -221,22 +207,18 @@ function topBarLookTweak(onSolidChanged) {
 }
 
 export class TopBarLookTweaks {
-    constructor(settings, onSolidChanged = null) {
-        if (settings?.settings_schema && !settings.settings_schema.has_key('tweak-macos-topbar')) {
-            this._set = null;
-            return;
-        }
+    constructor(settings, onSolidChanged) {
         this._set = new TweakSet(settings, {
             'tweak-macos-topbar': topBarLookTweak(onSolidChanged),
         });
     }
 
     get active() {
-        return this._set ? this._set.active : [];
+        return this._set.active;
     }
 
     destroy() {
-        this._set?.destroy();
+        this._set.destroy();
         this._set = null;
     }
 }

@@ -20,7 +20,7 @@ export function formatRate(bytesPerSec) {
     return `${num(bytesPerSec / MIB)} MB/s`;
 }
 
-export function formatGiB(bytes) {
+function formatGiB(bytes) {
     return num(bytes / GIB);
 }
 
@@ -45,6 +45,20 @@ export function formatUptime(sec) {
     if (hours > 0)
         return `${hours} h ${mins} m`;
     return `${mins} m`;
+}
+
+// Seconds as "m:ss", or "h:mm:ss" from an hour on.
+export function formatClock(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const h = Math.floor(s / 3600);
+    const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${m}:${ss}` : `${Number(m)}:${ss}`;
+}
+
+// Like formatClock, but a bare "12s" under a minute.
+export function formatDuration(sec) {
+    return sec < 60 ? `${Math.max(0, Math.floor(sec))}s` : formatClock(sec);
 }
 
 export function formatPercent(value) {

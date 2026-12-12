@@ -4,8 +4,8 @@
 // GPU busy % and CPU temperature for the System tab. Sensor discovery (which sysfs file
 // reports what) follows a common sysfs layout; the reader is written for this provider.
 // All reads are async and go through the `read(path)` function the owner passes in (text or
-// null), so cancellation stays with the owner. No UI here, and no nvidia-smi: running a
-// helper binary every 2 s is not worth it.
+// null), so cancellation stays with the owner. No nvidia-smi: running a helper binary every
+// 2 s is not worth it.
 
 import GLib from 'gi://GLib';
 
@@ -13,25 +13,23 @@ const CARDS = 10;
 const HWMONS = 16;
 const range = n => Array.from({length: n}, (_, i) => i);
 
-// Pure parsers, exported so tests can feed them canned text.
-
 // A DRM sysfs file such as AMD's gpu_busy_percent -> 0..100, or null.
-export function parseGpuBusy(text) {
-    if (typeof text !== 'string')
+function parseGpuBusy(text) {
+    if (text === null)
         return null;
     const m = /-?\d+(?:\.\d+)?/.exec(text);
     return m ? Math.min(100, Math.max(0, Math.round(Number(m[0])))) : null;
 }
 
 // A counter file holding one whole number, or null.
-export function parseCounter(text) {
-    const m = typeof text === 'string' ? /^\s*(\d+)\s*$/.exec(text) : null;
+function parseCounter(text) {
+    const m = text === null ? null : /^\s*(\d+)\s*$/.exec(text);
     return m ? Number(m[1]) : null;
 }
 
 // Use (0..100) from two readings of Intel's sleep counter (ms) `ms` apart: the time the GPU
 // was not asleep. Null when the counter went backwards (driver reloaded) or no time passed.
-export function idleBusy(previous, current, ms) {
+function idleBusy(previous, current, ms) {
     if (!(ms > 0))
         return null;
     const slept = current - previous;
@@ -40,7 +38,7 @@ export function idleBusy(previous, current, ms) {
 
 // hwmon/thermal files hold thousandths of a degree. A reading of 0 or below, or one past what
 // silicon survives, is a broken sensor, not a temperature.
-export function parseTemperature(text) {
+function parseTemperature(text) {
     const value = parseCounter(text);
     if (value === null)
         return null;
@@ -54,9 +52,9 @@ const THERMAL_CPU = ['x86_pkg_temp', 'cpu-thermal', 'cpu_thermal', 'soc_thermal'
 const PACKAGE_LABEL = /^(package id 0|tctl)$/i;
 
 // First index whose name is the best (earliest) of `wanted`, or -1.
-export function pickSensor(names, wanted) {
+function pickSensor(names, wanted) {
     for (const want of wanted) {
-        const i = names.findIndex(n => typeof n === 'string' && n.trim().toLowerCase() === want);
+        const i = names.findIndex(n => n !== null && n.trim().toLowerCase() === want);
         if (i >= 0)
             return i;
     }

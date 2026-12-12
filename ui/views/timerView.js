@@ -13,7 +13,6 @@ export const TIMER_PRESETS = Object.freeze([
     {label: '45m', sec: 45 * 60},
 ]);
 
-/** Formats seconds as MM:SS (e.g. 25:00, 00:09). */
 export function formatCountdown(sec) {
     const s = Math.max(0, Math.floor(sec || 0));
     const m = Math.floor(s / 60);
@@ -21,12 +20,9 @@ export function formatCountdown(sec) {
     return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 }
 
-/**
- * Timer / Pomodoro island view. Receives `actions`:
- * `{start(sec, label), togglePause(), addMinutes(mins), reset(), dismiss()}`.
- */
+// actions: {start(sec, label), togglePause(), addMinutes(mins), reset(), dismiss()}
 export class TimerView {
-    constructor(actions = {}) {
+    constructor(actions) {
         this.compactSize = [115, 32];
         this.badgeSize = [34, 34];
         this._actions = actions;
@@ -123,7 +119,7 @@ export class TimerView {
             y_align: Clutter.ActorAlign.CENTER,
             child: new St.Icon({icon_name: 'window-close-symbolic', icon_size: 14}),
         });
-        closeBtn.connect('clicked', () => this._actions?.dismiss?.());
+        closeBtn.connect('clicked', () => this._actions.dismiss());
 
         header.add_child(this._timeLabel);
         header.add_child(this._nameLabel);
@@ -148,9 +144,9 @@ export class TimerView {
             style_class: 'di-timer-controls',
             x_align: Clutter.ActorAlign.CENTER,
         });
-        this._pauseBtn = this._makeBtn('Pause', () => this._actions?.togglePause?.());
-        this._addBtn = this._makeBtn('+1m', () => this._actions?.addMinutes?.(1));
-        this._resetBtn = this._makeBtn('Reset', () => this._actions?.reset?.());
+        this._pauseBtn = this._makeBtn('Pause', () => this._actions.togglePause());
+        this._addBtn = this._makeBtn('+1m', () => this._actions.addMinutes(1));
+        this._resetBtn = this._makeBtn('Reset', () => this._actions.reset());
         controls.add_child(this._pauseBtn);
         controls.add_child(this._addBtn);
         controls.add_child(this._resetBtn);
@@ -162,7 +158,7 @@ export class TimerView {
             y_expand: true,
             visible: false,
         });
-        this._finishedBtn.connect('clicked', () => this._actions?.dismiss?.());
+        this._finishedBtn.connect('clicked', () => this._actions.dismiss());
         const doneBox = new St.BoxLayout({
             style_class: 'di-timer-finished-box',
             x_expand: true,
@@ -180,7 +176,7 @@ export class TimerView {
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._doneText.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        const dismissBtn = this._makeBtn('Dismiss', () => this._actions?.dismiss?.());
+        const dismissBtn = this._makeBtn('Dismiss', () => this._actions.dismiss());
         doneBox.add_child(this._doneIcon);
         doneBox.add_child(this._doneText);
         doneBox.add_child(dismissBtn);
@@ -271,8 +267,6 @@ export class TimerView {
     }
 
     destroy() {
-        this._data = null;
-        this._actions = null;
         this.actor.destroy();
         this.compactActor.destroy();
         this.badgeActor.destroy();

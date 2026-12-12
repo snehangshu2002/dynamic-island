@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {Priority} from '../core/activityQueue.js';
+import {isCancelled} from '../core/signals.js';
 
 const MPRIS_PREFIX = 'org.mpris.MediaPlayer2.';
 const PLAYERCTLD = `${MPRIS_PREFIX}playerctld`;
@@ -12,7 +13,7 @@ const ACTIVITY_ID = 'media';
 const PAUSED_GRACE_MS = 10000;
 
 // Watches MPRIS players on the session bus and pushes one 'media' activity for the
-// player the island should show. No UI here: views call the control methods below.
+// player the island should show; views call the control methods below.
 export class MprisProvider {
     constructor(queue) {
         this._queue = queue;
@@ -44,8 +45,8 @@ export class MprisProvider {
                 try {
                     [names] = bus.call_finish(res).deep_unpack();
                 } catch (e) {
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        logError(e, 'dynamic-island: ListNames failed');
+                    if (!isCancelled(e))
+                        logError(e, 'notchbar: ListNames failed');
                     return;
                 }
                 names.filter(n => n.startsWith(MPRIS_PREFIX)).forEach(n => this._addPlayer(n));
@@ -70,32 +71,50 @@ export class MprisProvider {
                 try {
                     proxy = Gio.DBusProxy.new_for_bus_finish(res);
                 } catch (e) {
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        logError(e, `dynamic-island: proxy for ${busName} failed`);
+                    if (!isCancelled(e))
+                        logError(e, `notchbar: proxy for ${busName} failed`);
                     return;
                 }
                 // The player may have vanished while the proxy was being built.
                 if (this._players.get(busName) !== entry)
                     return;
                 entry.proxy = proxy;
-                entry.signalId = proxy.connect('g-properties-changed', () => this._onChanged(busName));
+                // Volume, Rate and the like change often and are not shown.
+                entry.signalId = proxy.connect('g-properties-changed', (_p, changed, invalidated) => {
+                    const names = [...Object.keys(changed.deep_unpack()), ...invalidated];
+                    if (names.some(k => k === 'PlaybackStatus' || k === 'Metadata' || k.startsWith('Can')))
+                        this._onChanged(busName);
+                });
                 this._fetchIdentity(busName, entry);
                 this._onChanged(busName);
             });
     }
 
-    _fetchIdentity(busName, entry) {
+    // Calls back with the property value, or null when the read failed (not when cancelled).
+    _getProperty(busName, iface, name, callback) {
         this._bus.call(busName, MPRIS_PATH, 'org.freedesktop.DBus.Properties', 'Get',
-            new GLib.Variant('(ss)', [ROOT_IFACE, 'Identity']), new GLib.VariantType('(v)'),
+            new GLib.Variant('(ss)', [iface, name]), new GLib.VariantType('(v)'),
             Gio.DBusCallFlags.NONE, -1, this._cancellable, (bus, res) => {
+                let value;
                 try {
-                    const [v] = bus.call_finish(res).deep_unpack();
-                    entry.identity = v.deep_unpack();
-                    this._update();
+                    [value] = bus.call_finish(res).deep_unpack();
                 } catch (e) {
-                    // Identity is optional decoration; players without it still work.
+                    if (!isCancelled(e))
+                        callback(null);
+                    return;
                 }
+                callback(value.deep_unpack());
             });
+    }
+
+    _fetchIdentity(busName, entry) {
+        // Identity is optional decoration; players without it still work.
+        this._getProperty(busName, ROOT_IFACE, 'Identity', identity => {
+            if (identity === null)
+                return;
+            entry.identity = identity;
+            this._update();
+        });
     }
 
     _removePlayer(busName) {
@@ -239,14 +258,14 @@ export class MprisProvider {
         this._update();
     }
 
-    _callPlayer(busName, method) {
+    _callPlayer(busName, method, params = null) {
         const entry = this._players.get(busName);
-        entry?.proxy?.call(method, null, Gio.DBusCallFlags.NONE, -1, this._cancellable, (p, res) => {
+        entry?.proxy?.call(method, params, Gio.DBusCallFlags.NONE, -1, this._cancellable, (p, res) => {
             try {
                 p.call_finish(res);
             } catch (e) {
-                if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                    logError(e, `dynamic-island: ${method} on ${busName} failed`);
+                if (!isCancelled(e))
+                    logError(e, `notchbar: ${method} on ${busName} failed`);
             }
         });
     }
@@ -264,42 +283,15 @@ export class MprisProvider {
     }
 
     setPosition(busName, trackId, positionUs) {
-        if (!busName || !trackId || typeof trackId !== 'string' || !trackId.startsWith('/'))
+        if (!busName || typeof trackId !== 'string' || !GLib.Variant.is_object_path(trackId) || !Number.isFinite(positionUs))
             return;
-        if (GLib.Variant.is_object_path && !GLib.Variant.is_object_path(trackId))
-            return;
-        if (!Number.isFinite(positionUs))
-            return;
-        const entry = this._players.get(busName);
-        entry?.proxy?.call(
-            'SetPosition',
-            new GLib.Variant('(ox)', [trackId, Math.max(0, Math.round(positionUs))]),
-            Gio.DBusCallFlags.NONE,
-            -1,
-            this._cancellable,
-            (p, res) => {
-                try {
-                    p.call_finish(res);
-                } catch (e) {
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        logError(e, `dynamic-island: SetPosition on ${busName} failed`);
-                }
-            });
+        this._callPlayer(busName, 'SetPosition',
+            new GLib.Variant('(ox)', [trackId, Math.max(0, Math.round(positionUs))]));
     }
 
     // Position isn't signalled by MPRIS, so views poll this while visible.
     getPosition(busName, callback) {
-        this._bus.call(busName, MPRIS_PATH, 'org.freedesktop.DBus.Properties', 'Get',
-            new GLib.Variant('(ss)', [PLAYER_IFACE, 'Position']), new GLib.VariantType('(v)'),
-            Gio.DBusCallFlags.NONE, -1, this._cancellable, (bus, res) => {
-                try {
-                    const [v] = bus.call_finish(res).deep_unpack();
-                    callback(Number(v.deep_unpack()));
-                } catch (e) {
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        callback(null);
-                }
-            });
+        this._getProperty(busName, PLAYER_IFACE, 'Position', position => callback(position === null ? null : Number(position)));
     }
 
     destroy() {

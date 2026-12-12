@@ -2,9 +2,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 // URI helpers shared by the Shelf view, its D-Bus service and the clipboard code.
-// No UI and no I/O here.
 
-export const MAX_URI_LEN = 4096;
+const MAX_URI_LEN = 4096;
 
 export function normalizeUri(raw) {
     if (typeof raw !== 'string')
@@ -19,10 +18,7 @@ export function normalizeUri(raw) {
     if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed))
         return null;
     // Canonical escaping, so 'a b' and 'a%20b' dedupe to one shelf item.
-    if (/^file:\/\//i.test(trimmed)) {
-        try { return Gio.File.new_for_uri(trimmed).get_uri(); } catch { return null; }
-    }
-    return trimmed;
+    return /^file:\/\//i.test(trimmed) ? Gio.File.new_for_uri(trimmed).get_uri() : trimmed;
 }
 
 export function splitUriLines(text) {
@@ -61,12 +57,4 @@ export function extractUris(source, depth = 0) {
 // file:// URIs are the only ones a file manager or GSConnect can act on.
 export function isFileUri(uri) {
     return typeof uri === 'string' && uri.startsWith('file://');
-}
-
-export function uriToPath(uri) {
-    try {
-        return Gio.File.new_for_uri(uri).get_path();
-    } catch {
-        return null;
-    }
 }

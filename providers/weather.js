@@ -2,6 +2,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 
+import {isCancelled} from '../core/signals.js';
+
 const REFRESH_SEC = 30 * 60;
 const RETRY_SEC = 5 * 60;
 const GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search';
@@ -22,7 +24,7 @@ function describe(code) {
 }
 
 // Current weather for one place from Open-Meteo (no API key). Opt-in: nothing touches the
-// network unless `enable-weather` is on and a location is set. No UI here.
+// network unless `enable-weather` is on and a location is set.
 // onUpdate(data|null): {place, temp, high, low, unit, label, icon}
 export class WeatherProvider {
     constructor(settings, onUpdate) {
@@ -41,7 +43,7 @@ export class WeatherProvider {
         this._stop();
         const location = this._settings.get_string('weather-location').trim();
         if (!this._settings.get_boolean('enable-weather') || !location) {
-            this._onUpdate?.(null);
+            this._onUpdate(null);
             return;
         }
         this._session = new Soup.Session({timeout: 20, user_agent: 'dynamic-island-gnome-extension'});
@@ -85,7 +87,7 @@ export class WeatherProvider {
             if (session !== this._session)
                 return;
             const [label, icon] = describe(fc.current?.weather_code ?? 0);
-            this._onUpdate?.({
+            this._onUpdate({
                 place: this._geo.place,
                 temp: Math.round(fc.current?.temperature_2m),
                 high: Math.round(fc.daily?.temperature_2m_max?.[0]),
@@ -96,9 +98,9 @@ export class WeatherProvider {
             });
             this._schedule(REFRESH_SEC);
         } catch (e) {
-            if (session !== this._session || e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+            if (session !== this._session || isCancelled(e))
                 return;
-            console.debug(`dynamic-island: weather update failed: ${e.message}`);
+            console.debug(`notchbar: weather update failed: ${e.message}`);
             this._schedule(RETRY_SEC);
         }
     }
@@ -136,7 +138,6 @@ export class WeatherProvider {
     }
 
     destroy() {
-        this._onUpdate = null;
         this._ids.forEach(id => this._settings.disconnect(id));
         this._ids = [];
         this._stop();

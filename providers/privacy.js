@@ -2,20 +2,14 @@ import GLib from 'gi://GLib';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-function isVisible(actor) {
-    try {
-        return Boolean(actor?.visible);
-    } catch {
-        return false;
-    }
-}
+const isVisible = actor => actor?.visible === true;
 
 // Observes GNOME Shell's own privacy indicators (microphone, camera, screen recording /
 // sharing) via Main.panel.statusArea and emits plain `{mic, camera, screen}` state
-// whenever any boolean changes. No UI actors are created here.
+// whenever any boolean changes.
 export class PrivacyProvider {
     constructor(onChange) {
-        this._onChange = typeof onChange === 'function' ? onChange : null;
+        this._onChange = onChange;
         this._state = null;
         this._watched = new Map(); // actor -> {visId, destroyId}
         this._rightBox = null;
@@ -31,10 +25,6 @@ export class PrivacyProvider {
         // QuickSettings._setupIndicators() is async in GNOME 46, so re-scan on idle in
         // case _camera, _volumeInput or _remoteAccess attach right after enable().
         this._scheduleRescan();
-    }
-
-    get state() {
-        return this._state ? {...this._state} : {mic: false, camera: false, screen: false};
     }
 
     _scheduleRescan() {
@@ -76,18 +66,14 @@ export class PrivacyProvider {
     }
 
     _watch(target) {
-        if (!target || this._watched.has(target) || typeof target.connect !== 'function')
+        if (!target || this._watched.has(target))
             return;
-        try {
-            const visId = target.connect('notify::visible', () => this._sync());
-            const destroyId = target.connect('destroy', () => {
-                this._watched.delete(target);
-                this._sync();
-            });
-            this._watched.set(target, {visId, destroyId});
-        } catch {
-            // Target may not emit notify::visible or destroy if shell internals differ.
-        }
+        const visId = target.connect('notify::visible', () => this._sync());
+        const destroyId = target.connect('destroy', () => {
+            this._watched.delete(target);
+            this._sync();
+        });
+        this._watched.set(target, {visId, destroyId});
     }
 
     _bindIndicators() {
@@ -149,7 +135,7 @@ export class PrivacyProvider {
             this._state.screen === next.screen)
             return;
         this._state = next;
-        this._onChange?.({...next});
+        this._onChange({...next});
     }
 
     destroy() {
@@ -157,40 +143,20 @@ export class PrivacyProvider {
             GLib.source_remove(this._idleId);
             this._idleId = 0;
         }
-        if (this._rightBox && this._rightBoxId) {
-            try {
-                this._rightBox.disconnect(this._rightBoxId);
-            } catch {
-                // Ignore disposed panel box.
-            }
-        }
+        if (this._rightBox && this._rightBoxId)
+            this._rightBox.disconnect(this._rightBoxId);
         this._rightBox = null;
         this._rightBoxId = 0;
 
-        if (this._qsIndicators && this._qsIndicatorsId) {
-            try {
-                this._qsIndicators.disconnect(this._qsIndicatorsId);
-            } catch {
-                // Ignore disposed indicators box.
-            }
-        }
+        if (this._qsIndicators && this._qsIndicatorsId)
+            this._qsIndicators.disconnect(this._qsIndicatorsId);
         this._qsIndicators = null;
         this._qsIndicatorsId = 0;
 
         for (const [target, {visId, destroyId}] of this._watched) {
-            try {
-                target.disconnect(visId);
-            } catch {
-                // Ignore disposed actor.
-            }
-            try {
-                target.disconnect(destroyId);
-            } catch {
-                // Ignore disposed actor.
-            }
+            target.disconnect(visId);
+            target.disconnect(destroyId);
         }
         this._watched.clear();
-        this._onChange = null;
-        this._state = null;
     }
 }

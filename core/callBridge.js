@@ -18,12 +18,10 @@ export class CallBridge {
     }
 
     get _view() {
-        return this._host?.getDashboard() ?? null;
+        return this._host?.getDashboard();
     }
 
     _sync() {
-        if (!this._host)
-            return;
         const on = this._host.settings.get_boolean('enable-call-tab');
         if (on && !this._provider) {
             this._provider = new CallProvider(state => this._onState(state));

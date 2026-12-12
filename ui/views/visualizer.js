@@ -24,7 +24,6 @@ class AudioVisualizer extends St.BoxLayout {
         this._playing = false;
         this._active = false;
         this._animating = false;
-        this._destroyed = false;
         this._colorKey = null;
 
         this._bars = BAR_CONFIGS.map(() => {
@@ -58,8 +57,6 @@ class AudioVisualizer extends St.BoxLayout {
     }
 
     setColor(rgb) {
-        if (this._destroyed)
-            return;
         const valid = Array.isArray(rgb) && rgb.length >= 3;
         const key = valid ? `${rgb[0]},${rgb[1]},${rgb[2]}` : null;
         if (key === this._colorKey)
@@ -71,8 +68,6 @@ class AudioVisualizer extends St.BoxLayout {
     }
 
     _syncAnimation() {
-        if (this._destroyed)
-            return;
         const want = this._playing && this._active;
         if (want === this._animating)
             return;
@@ -111,7 +106,6 @@ class AudioVisualizer extends St.BoxLayout {
     }
 
     destroy() {
-        this._destroyed = true;
         this._playing = false;
         this._active = false;
         this._animating = false;

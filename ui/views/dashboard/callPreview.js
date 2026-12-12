@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
-// Adapted for Dynamic Island from a call page (WindowPreview): same crop maths and corner mask,
-// written as a plain wrapper instead of a GObject subclass.
+// Live copy of the call's window, cropped to a rounded rectangle.
 
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';

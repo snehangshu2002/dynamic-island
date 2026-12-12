@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {pushAlert, removeAlertFrom} from '../core/alerts.js';
+import {isCancelled} from '../core/signals.js';
 
 const SOURCE = 'bluetooth';
 const BLUEZ_BUS = 'org.bluez';
@@ -86,7 +87,7 @@ function findUpowerBattery(upowerMap, address, bluezPath) {
 
 /**
  * Watches BlueZ devices (and UPower battery fallback) on the system bus and pushes
- * AirPods-style connect/disconnect alerts to the island. No UI here.
+ * AirPods-style connect/disconnect alerts to the island.
  */
 export class BluetoothProvider {
     constructor(queue, settings) {
@@ -101,7 +102,7 @@ export class BluetoothProvider {
         try {
             this._bus = Gio.DBus.system;
         } catch (e) {
-            console.debug(`dynamic-island: system bus unavailable: ${e.message}`);
+            console.debug(`notchbar: system bus unavailable: ${e.message}`);
             this._bus = null;
             this._ready = true;
             return;
@@ -145,8 +146,8 @@ export class BluetoothProvider {
                 try {
                     [objects] = conn.call_finish(res).recursiveUnpack();
                 } catch (e) {
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        console.debug(`dynamic-island: BlueZ unavailable: ${e.message}`);
+                    if (!isCancelled(e))
+                        console.debug(`notchbar: BlueZ unavailable: ${e.message}`);
                     this._ready = true;
                     return;
                 }
@@ -166,8 +167,8 @@ export class BluetoothProvider {
                 try {
                     [paths] = conn.call_finish(res).recursiveUnpack();
                 } catch (e) {
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        console.debug(`dynamic-island: UPower enumerate failed: ${e.message}`);
+                    if (!isCancelled(e))
+                        console.debug(`notchbar: UPower enumerate failed: ${e.message}`);
                     return;
                 }
                 if (this._cancellable && !this._cancellable.is_cancelled())
@@ -183,7 +184,9 @@ export class BluetoothProvider {
                     const [props] = conn.call_finish(res).recursiveUnpack();
                     if (this._cancellable && !this._cancellable.is_cancelled())
                         this._onUpowerPropsChanged(path, props);
-                } catch {}
+                } catch {
+                    // A device that vanished or was cancelled mid-call just has no battery to report.
+                }
             });
     }
 
@@ -264,14 +267,9 @@ export class BluetoothProvider {
             this._maybeAlert(prev, next);
     }
 
-    _isEnabled() {
-        const s = this._settings;
-        return s?.settings_schema?.has_key?.('alert-bluetooth') ? s.get_boolean('alert-bluetooth') : true;
-    }
-
     _maybeAlert(prev, cur) {
         const alert = bluetoothAlertFor(prev, cur);
-        if (alert && this._isEnabled())
+        if (alert && this._settings.get_boolean('alert-bluetooth'))
             pushAlert(this._queue, SOURCE, alert);
     }
 

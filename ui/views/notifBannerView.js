@@ -5,13 +5,10 @@ import {VERTICAL} from '../../core/compat.js';
 
 const FALLBACK_ICON = 'dialog-information-symbolic';
 
-/**
- * Notification banner peek view. Shows an incoming notification briefly in the
- * island with click-to-activate and dismiss controls. Never logs notification contents.
- * actions: {activate(id), dismiss()}
- */
+// Peeks an incoming notification in the island with click-to-activate and dismiss controls.
+// Never logs notification contents. actions: {activate(id), dismiss()}
 export class NotifBannerView {
-    constructor(actions = {}) {
+    constructor(actions) {
         this.autoExpand = true;
         this.expandedSize = [360, 74];
         this.compactSize = [120, 32];
@@ -33,8 +30,8 @@ export class NotifBannerView {
         });
         this._mainBtn.connect('clicked', () => {
             if (this._id !== null)
-                this._actions?.activate?.(this._id);
-            this._actions?.dismiss?.();
+                this._actions.activate(this._id);
+            this._actions.dismiss();
         });
 
         const content = new St.BoxLayout({
@@ -79,7 +76,7 @@ export class NotifBannerView {
             y_align: Clutter.ActorAlign.START,
             child: new St.Icon({icon_name: 'window-close-symbolic', icon_size: 14}),
         });
-        this._closeBtn.connect('clicked', () => this._actions?.dismiss?.());
+        this._closeBtn.connect('clicked', () => this._actions.dismiss());
 
         this.actor.add_child(this._mainBtn);
         this.actor.add_child(this._closeBtn);
@@ -108,8 +105,6 @@ export class NotifBannerView {
     }
 
     destroy() {
-        this._id = null;
-        this._actions = null;
         this.actor.destroy();
     }
 }

@@ -37,7 +37,6 @@ export class MediaView {
         this._data = null;
         this._artUrl = null;
         this._pollId = 0;
-        this._destroyed = false;
         this._active = false;
         this._expanded = false;
         this._seeking = false;
@@ -136,13 +135,13 @@ export class MediaView {
         const corner = new St.BoxLayout({style_class: 'di-media-corner', y_align: Clutter.ActorAlign.START});
         this._expandedViz = new AudioVisualizer();
         this._playerButton = new St.Button({style_class: 'di-media-player', visible: false, y_align: Clutter.ActorAlign.CENTER});
-        this._playerButton.connect('clicked', () => this._actions.nextPlayer?.());
+        this._playerButton.connect('clicked', () => this._actions.nextPlayer());
         this._dashButton = new St.Button({
             style_class: 'di-media-dash-btn',
             child: new St.Icon({icon_name: 'view-grid-symbolic', icon_size: 14}),
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this._dashButton.connect('clicked', () => this._actions.openDashboard?.());
+        this._dashButton.connect('clicked', () => this._actions.openDashboard());
         corner.add_child(this._expandedViz);
         corner.add_child(this._playerButton);
         corner.add_child(this._dashButton);
@@ -197,7 +196,7 @@ export class MediaView {
             const frac = this._bar.width > 0 ? Math.min(1, Math.max(0, (stageX - barX) / this._bar.width)) : 0;
             this._updateTimeDisplay(frac * this._data.lengthUs, this._data.lengthUs);
             if (commit)
-                this._actions.setPosition?.(this._data.busName, this._data.trackId, frac * this._data.lengthUs);
+                this._actions.setPosition(this._data.busName, this._data.trackId, frac * this._data.lengthUs);
         };
         this._bar.connect('button-press-event', (_a, event) => {
             if (event.get_button() !== Clutter.BUTTON_PRIMARY)
@@ -333,10 +332,10 @@ export class MediaView {
             GLib.source_remove(this._peekId);
         this._peekId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PEEK_MS, () => {
             this._peekId = 0;
-            this._actions.relayout?.();
+            this._actions.relayout();
             return GLib.SOURCE_REMOVE;
         });
-        this._actions.relayout?.();
+        this._actions.relayout();
     }
 
     _stopPeek() {
@@ -344,14 +343,14 @@ export class MediaView {
             return;
         GLib.source_remove(this._peekId);
         this._peekId = 0;
-        this._actions.relayout?.();
+        this._actions.relayout();
     }
 
     _applyTint(color) {
         this._tintColor = color;
         this._compactViz.setColor(color);
         this._expandedViz.setColor(color);
-        this._actions.relayout?.();
+        this._actions.relayout();
     }
 
     // Album colour for the island's glow while something plays; the default glow colour
@@ -390,17 +389,14 @@ export class MediaView {
         if (!data || data.lengthUs <= 0 || this._seeking)
             return;
         this._actions.getPosition(data.busName, us => {
-            if (this._destroyed || us === null || this._data?.busName !== data.busName || this._seeking)
+            if (us === null || this._data?.busName !== data.busName || this._seeking)
                 return;
             this._updateTimeDisplay(us, data.lengthUs);
         });
     }
 
     destroy() {
-        this._destroyed = true;
         this._active = false;
-        this._expanded = false;
-        this._seeking = false;
         this._tint.cancel();
         if (this._peekId) {
             GLib.source_remove(this._peekId);

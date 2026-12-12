@@ -7,10 +7,8 @@ const SOURCE = 'timer';
 const VIEW = 'timer';
 const FINISH_DISMISS_SEC = 10;
 
-/**
- * Built-in countdown / Pomodoro timer provider. Pushes a sticky 'timer' activity
- * at Priority.TIMER (15) so it coexists with Media in the Split Pill. No UI here.
- */
+// Countdown timer. Pushes a sticky 'timer' activity at Priority.TIMER so it coexists with
+// Media in the split pill.
 export class TimerProvider {
     constructor(queue) {
         this._queue = queue;
@@ -127,9 +125,7 @@ export class TimerProvider {
         this._state.state = 'finished';
         this._state.remainingSec = 0;
         this._push();
-        try {
-            global.display.get_sound_player().play_from_theme('complete', 'Timer finished', null);
-        } catch {}
+        global.display.get_sound_player().play_from_theme('complete', 'Timer finished', null);
         this._stopDismiss();
         this._dismissId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, FINISH_DISMISS_SEC, () => {
             this._dismissId = 0;
@@ -144,7 +140,7 @@ export class TimerProvider {
         this._queue.push({
             id: ACTIVITY_ID,
             source: SOURCE,
-            priority: Priority.TIMER ?? 15,
+            priority: Priority.TIMER,
             view: VIEW,
             data: {...this._state},
             timeoutMs: 0,

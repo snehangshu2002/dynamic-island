@@ -5,7 +5,7 @@ import {pushAlert, removeAlertFrom} from '../core/alerts.js';
 const SOURCE = 'lock-keys';
 
 // Caps Lock / Num Lock changes. Same keymap API GNOME Shell 46 uses for its own
-// "Caps lock is on" hint (ui/shellEntry.js). No UI here.
+// "Caps lock is on" hint (ui/shellEntry.js).
 export class LockKeysProvider {
     constructor(queue, settings) {
         this._queue = queue;

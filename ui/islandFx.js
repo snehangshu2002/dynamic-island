@@ -22,7 +22,7 @@ function luminance(rgb) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export function glowAlpha(rgb) {
+function glowAlpha(rgb) {
     for (let a = GLOW_MAX_ALPHA; a > GLOW_MIN_ALPHA; a -= 0.01) {
         const overlap = 1 - (1 - a) ** 2;
         const bg = rgb.map(c => c * overlap);
@@ -46,7 +46,6 @@ class IslandFx extends St.Widget {
             y_expand: true,
             clip_to_allocation: true,
         });
-        this._destroyed = false;
         this._glowColor = null;
         this._blobs = [0, 1].map(i => {
             const blob = new St.Widget({style_class: `di-island-blob di-island-blob-${i}`, opacity: 0});
@@ -95,7 +94,7 @@ class IslandFx extends St.Widget {
     // A wide oval of light travels left to right, brightest halfway.
     shine() {
         const w = this.width;
-        if (w <= 0 || this._destroyed)
+        if (w <= 0)
             return;
         for (const [actor, alpha] of [[this._shineHalo, 200], [this._shineCore, 230]]) {
             actor.remove_all_transitions();
@@ -110,23 +109,17 @@ class IslandFx extends St.Widget {
                 opacity: alpha,
                 duration: SHINE_MS * 0.35,
                 mode: Clutter.AnimationMode.EASE_OUT_SINE,
-                onComplete: () => {
-                    if (this._destroyed)
-                        return;
-                    actor.ease({
-                        opacity: 0,
-                        duration: SHINE_MS * 0.65,
-                        mode: Clutter.AnimationMode.EASE_IN_SINE,
-                    });
-                },
+                onComplete: () => actor.ease({
+                    opacity: 0,
+                    duration: SHINE_MS * 0.65,
+                    mode: Clutter.AnimationMode.EASE_IN_SINE,
+                }),
             });
         }
     }
 
     // rgb array, `true` for the default blue, or null for no glow.
     setGlow(color) {
-        if (this._destroyed)
-            return;
         const rgb = color === true ? DEFAULT_GLOW : color;
         const key = rgb ? rgb.join(',') : null;
         if (key === this._glowColor)
@@ -182,7 +175,6 @@ class IslandFx extends St.Widget {
     }
 
     destroy() {
-        this._destroyed = true;
         for (const actor of [...this._blobs, this._shineHalo, this._shineCore])
             actor.remove_all_transitions();
         super.destroy();

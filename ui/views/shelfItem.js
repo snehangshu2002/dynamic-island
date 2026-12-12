@@ -4,14 +4,14 @@ import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {isCancelled} from '../../core/signals.js';
+
 const FALLBACK_ICON = 'text-x-generic-symbolic';
 
 function fallbackName(uri) {
-    try {
-        const base = Gio.File.new_for_uri(uri).get_basename();
-        if (base)
-            return base;
-    } catch {}
+    const base = Gio.File.new_for_uri(uri).get_basename();
+    if (base)
+        return base;
     const part = uri.split('/').pop() || uri;
     return GLib.uri_unescape_string(part, null) || part;
 }
@@ -45,7 +45,7 @@ export class ShelfItem {
         this.main.set_child(content);
         this.main.connect('clicked', () => {
             try { Gio.AppInfo.launch_default_for_uri(uri, null); } catch (e) {
-                console.warn(`dynamic-island: open shelf item failed: ${e.message}`);
+                console.warn(`notchbar: open shelf item failed: ${e.message}`);
             }
         });
 
@@ -56,8 +56,7 @@ export class ShelfItem {
     }
 
     _queryFileInfo() {
-        let file;
-        try { file = Gio.File.new_for_uri(this.uri); } catch { return; }
+        const file = Gio.File.new_for_uri(this.uri);
         // Web links have no local info; skip them rather than wake gvfs over the network.
         if (!file.is_native())
             return;
@@ -67,8 +66,8 @@ export class ShelfItem {
                 try {
                     info = f.query_info_finish(res);
                 } catch (e) {
-                    if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        console.debug(`dynamic-island: shelf info failed: ${e.message}`);
+                    if (!isCancelled(e))
+                        console.debug(`notchbar: shelf info failed: ${e.message}`);
                     return;
                 }
                 if (!this._cancellable)
@@ -83,12 +82,11 @@ export class ShelfItem {
     }
 
     get name() {
-        return this._label?.text ?? '';
+        return this._label.text;
     }
 
     setPassthrough(on) {
-        if (this.main)
-            this.main.reactive = !on;
+        this.main.reactive = !on;
     }
 
     // Cancels pending I/O; the row actor itself is destroyed by whoever owns the list.

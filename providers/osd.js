@@ -43,7 +43,7 @@ function kindFromIcon(icon) {
 }
 
 // Intercepts level OSDs (volume, brightness) and turns them into island activities.
-// No UI here. With `replace: false` it only observes and GNOME's OSD still shows.
+// With `replace: false` it only observes and GNOME's OSD still shows.
 // `canShow()` lets the caller hand an OSD back to GNOME when the island can't be seen
 // (it is hidden over fullscreen windows, where GNOME's OSD still appears).
 export class OsdProvider {
@@ -57,7 +57,7 @@ export class OsdProvider {
         // Safeguard: if GNOME changed this API, leave it alone and GNOME's OSD keeps working.
         const shape = osdShape(this._manager);
         if (!shape) {
-            console.warn('dynamic-island: OsdWindowManager API not as expected; leaving GNOME OSD untouched');
+            console.warn('notchbar: OsdWindowManager API not as expected; leaving GNOME OSD untouched');
             return;
         }
 
@@ -85,7 +85,7 @@ export class OsdProvider {
             try {
                 handled = provider._onShow(...toOsd(...args));
             } catch (e) {
-                logError(e, 'dynamic-island: OSD intercept failed, falling back');
+                logError(e, 'notchbar: OSD intercept failed, falling back');
             }
             if (!handled || !provider._replace)
                 orig.apply(this, args);
@@ -102,9 +102,9 @@ export class OsdProvider {
 
     // Returns true when the island takes this OSD; false sends it to GNOME's own.
     _onShow(icon, label, level, maxLevel) {
-        if (typeof level !== 'number' || !Number.isFinite(level) || !this._canShow())
+        if (!Number.isFinite(level) || !this._canShow())
             return false;
-        const max = typeof maxLevel === 'number' && maxLevel > 0 ? maxLevel : 1;
+        const max = maxLevel > 0 ? maxLevel : 1;
         this._queue.push({
             id: ACTIVITY_ID,
             source: 'osd',
