@@ -51,6 +51,7 @@ const NOTIF_BANNER_MS = 4500;
 
 export default class DynamicIslandExtension extends Extension {
     enable() {
+        this._disabling = false;
         this._settings = this.getSettings();
         this._signals = new SignalTracker();
         this._queue = new ActivityQueue();
@@ -692,6 +693,10 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     _applyState() {
+        // Providers torn down in disable() change the queue; reacting would animate the island
+        // while it is being destroyed.
+        if (this._disabling)
+            return;
         const island = this._island;
         const primary = this._displayed();
         const view = this._activeView;
@@ -748,6 +753,15 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     disable() {
+        // Before any provider goes: drop the grab and empty the island at once. Tearing down
+        // with the dashboard still open and grabbed swapped it out mid-teardown, which aborts
+        // GNOME Shell 51 (checked 51.1: clutter_actor_destroy_all_children assertion).
+        this._disabling = true;
+        if (this._grab) {
+            Main.popModal(this._grab);
+            this._grab = null;
+        }
+        this._island?.clearContent();
         // First: it kills the drop helper and unexports the Shelf object while the view lives.
         this._shelf?.destroy();
         this._shelf = null;
@@ -798,7 +812,7 @@ export default class DynamicIslandExtension extends Extension {
         this._mirrors = [];
         if (this._island) {
             this._island._delegate = null;
-            this._island.setContent(null);
+            this._island.clearContent();
             this._island.setSecondary(null);
         }
         for (const view of Object.values(this._views ?? {}))
@@ -813,5 +827,6 @@ export default class DynamicIslandExtension extends Extension {
         this._island?.destroy();
         this._island = null;
         this._settings = null;
+        this._disabling = false;
     }
 }

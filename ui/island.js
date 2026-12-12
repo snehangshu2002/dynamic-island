@@ -214,6 +214,12 @@ class Island extends St.Widget {
         this._fade.detach(actor);
     }
 
+    // Empties the island at once, without a fade, for disable(): an animated swap of an open,
+    // grabbed dashboard during teardown aborts GNOME Shell 51 (checked 51.1; 46 tolerated it).
+    clearContent() {
+        this._fade.clear();
+    }
+
     // Called after expand()/collapse(), so the slide follows the way the shape just moved.
     setContent(actor) {
         this._fade.show(actor, this._growing, this._style().content);

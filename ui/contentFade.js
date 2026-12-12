@@ -86,8 +86,10 @@ export class ContentFade {
         });
     }
 
-    /** Ends every fade and empties both bins. */
+    /** Ends every fade and empties both bins. Safe to call twice (disable, then destroy). */
     clear() {
+        if (!this._outgoing)
+            return;
         const out = this._outgoing.get_child();
         if (out)
             out.remove_all_transitions();
