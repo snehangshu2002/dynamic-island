@@ -5,7 +5,7 @@
 U=$UUID
 X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island; const d=e._views?.dashboard;'
 state="$X JSON.stringify({main:e._displayed()?.view, exp:i.expanded, tab:d._tab})"
-dev="$X global._diDev = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); 'ok'"
+dev="$X global._diDev = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); 'ok'"
 posOf() { ev "$X const a=$1; const [x,y]=a.get_transformed_position(); JSON.stringify([Math.round(x+a.width/2), Math.round(y+a.height/2)])" | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr ',' ' '; }
 moveTo() { ev "$X global._diDev.notify_absolute_motion(GLib.get_monotonic_time(), $1, $2); 'ok'" >/dev/null; sleep 0.3; }
 # swipe DX DY (pixels, like libinput; Clutter divides by 10): 15 small events (like a touchpad), then the finger-lift event.

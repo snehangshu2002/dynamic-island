@@ -16,7 +16,7 @@ ev "$X e._settings.set_string('island-style', 'notch'); 'ok'" >/dev/null; sleep 
 echo "-- 3: auto-hide-idle with Dashboard: fades out when idle, reveals on edge hover, wakes on OSD"
 ev "$X e._settings.set_boolean('auto-hide-idle', true); 'ok'" >/dev/null; sleep 0.5
 ev "$X JSON.stringify({idleHidden:i.isHiddenBy('idle'), op:i.opacity, reactive:i.reactive, edgeVis:e._revealEdge.visible, earL:ears._left.visible})"
-ev "$X const C=imports.gi.Clutter; global._diPtr = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global._diPtr.notify_absolute_motion(GLib.get_monotonic_time(), 960, 1); 'ok'" >/dev/null; sleep 0.5
+ev "$X const C=imports.gi.Clutter; global._diPtr = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global._diPtr.notify_absolute_motion(GLib.get_monotonic_time(), 960, 1); 'ok'" >/dev/null; sleep 0.5
 ev "$X JSON.stringify({edgeHoverRevealOp:i.opacity, reactive:i.reactive, idleHidden:i.isHiddenBy('idle')})"
 ev "$X global._diPtr.notify_absolute_motion(GLib.get_monotonic_time(), 960, 500); 'ok'" >/dev/null; sleep 0.8
 ev "$X JSON.stringify({afterEdgeLeaveOp:i.opacity, idleHidden:i.isHiddenBy('idle')})"

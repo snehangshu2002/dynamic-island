@@ -13,7 +13,7 @@ if [ "${1:-}" = all ]; then set -- $(cd "$REPO" && ls tests/nested/t_*.sh); fi
 # One test at a time, never in parallel (see tests/nested/run.sh).
 for t in "$@"; do
     echo "################ $t (fedora $FEDORA)"
-    podman run --rm -v "$REPO":/src:ro,Z -e DI_NO_VERSION_CHECK=1 -e DI_TIMEOUT="${DI_TIMEOUT:-150}" \
+    podman run --rm -v "$REPO":/src:ro,Z -e DI_NO_VERSION_CHECK=1 -e DI_FORCE_ANIMATIONS=1 -e DI_TIMEOUT="${DI_TIMEOUT:-150}" \
         -e XDG_RUNTIME_DIR=/tmp/xdg -w /src "$IMAGE" \
         bash -c 'mkdir -p -m 700 /tmp/xdg /run/dbus /run/systemd; dbus-uuidgen --ensure; dbus-daemon --system --fork; /usr/lib/systemd/systemd-logind >/dev/null 2>&1 & sleep 1; tests/nested/run.sh "$0"' "$t"
 done

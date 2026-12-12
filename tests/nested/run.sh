@@ -31,6 +31,12 @@ timeout "${DI_TIMEOUT:-150}" dbus-run-session -- bash -c '
   done
   sleep 2
   gnome-extensions enable helper@di-test; sleep 1
+  # GNOME 47+ inhibits animations on software rendering (the container has no GPU); a real
+  # desktop animates, so the container runner asks for them back.
+  [ "${DI_FORCE_ANIMATIONS:-}" = 1 ] && gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval "const s=imports.gi.St.Settings.get(); if (!s.enable_animations) s.uninhibit_animations()" >/dev/null
+  # The pointer starts at (0,0), inside the hot corner; GNOME 51 keeps virtual absolute moves
+  # behind the hot-corner barrier, so start tests from the screen centre like a real mouse.
+  gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval "(imports.gi.Clutter.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat().warp_pointer(960, 540)" >/dev/null
   ev() { gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval "$1"; }
   wait_active() { for i in $(seq 20); do gnome-extensions info $UUID | grep -q ACTIVE && return; sleep 0.5; done; echo "NOT ACTIVE"; }
   export -f ev wait_active

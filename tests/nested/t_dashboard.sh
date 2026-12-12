@@ -5,7 +5,7 @@ U=$UUID
 X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const C=imports.gi.Clutter; const i=e._island; const v=e._views?.dashboard;'
 state="$X JSON.stringify({main:e._displayed()?.view ?? null, exp:i.expanded, w:Math.round(i.width), h:Math.round(i.height), reactive:i.reactive, time:v._compact._time.text, cpu:v._compact._cpuText.text, ram:v._compact._ramText.text, tab:v._tab, detail:v._detail, sysDetail: JSON.stringify({provDetail: e._dashboard?._sysmon?._detail, cores: e._dashboard?._data.sysmon?.cores?.length ?? null, procs: e._dashboard?._data.sysmon?.procs?.length ?? null})})"
 # Real pointer input through a virtual device (moves first, then clicks, like a person).
-dev="$X global._diDev = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); 'ok'"
+dev="$X global._diDev = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); 'ok'"
 clickAt() { ev "$X const t=GLib.get_monotonic_time(); global._diDev.notify_absolute_motion(t, $1, $2); 'ok'" >/dev/null; sleep 0.3; ev "$X const t=GLib.get_monotonic_time(); global._diDev.notify_button(t, C.BUTTON_PRIMARY, C.ButtonState.PRESSED); global._diDev.notify_button(t+1000, C.BUTTON_PRIMARY, C.ButtonState.RELEASED); 'ok'" >/dev/null; sleep 0.8; }
 centre="$X const [x,y]=i.get_transformed_position(); JSON.stringify([Math.round(x+i.width/2), Math.round(y+i.height/2)])"
 xy() { ev "$centre" | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr ',' ' '; }

@@ -2,7 +2,7 @@
 U=$UUID
 X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const v=e._views?.task;'
 call() { gdbus call --session -d io.github.snehangshu2002.DynamicIsland -o /io/github/snehangshu2002/DynamicIsland/Tasks -m io.github.snehangshu2002.DynamicIsland.Tasks.$1 "${@:2}" >/dev/null; }
-state="$X const c=e._island._content.get_child(); JSON.stringify({exp:e._island.expanded, w:e._island.width, h:e._island.height, child:c?.style_class ?? null, elapsed:v._compactElapsed.text, cmd:v._command.text, detail:v._detail.text, bar:v._bar.visible ? Math.round(v._fill.scale_x*100)/100 : null, icon:v._iconBin.get_child() === v._spinner ? 'spinner' : v._statusIcon.icon_name, cls:['di-task-success','di-task-failure'].filter(k=>v.actor.has_style_class_name(k)), tick:v._tickId>0, spin:v._compactSpinner._isPlaying ?? null})"
+state="$X const c=e._island._content.get_child(); JSON.stringify({exp:e._island.expanded, w:e._island.width, h:e._island.height, child:c?.style_class ?? null, elapsed:v._compactElapsed.text, cmd:v._command.text, detail:v._detail.text, bar:v._bar.visible ? Math.round(v._fill.scale_x*100)/100 : null, icon:v._iconBin.get_child() === v._spinner ? 'spinner' : v._statusIcon.icon_name, cls:['di-task-success','di-task-failure'].filter(k=>v.actor.has_style_class_name(k)), tick:v._tickId>0, spin:v._compactSpinner._isPlaying ?? v._compactSpinner._playing ?? null})"
 gnome-extensions enable $U; wait_active; sleep 1
 ev "$X e._settings.set_int('task-threshold-sec', 1); 'ok'"
 echo "-- running: compact spinner + elapsed"; call Start t1 "cargo build --release"; sleep 3.3; ev "$state"

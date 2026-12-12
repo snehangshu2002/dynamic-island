@@ -6,7 +6,7 @@
 # Never touches the network: weather stays off; the popup's page load may fail headless.
 U=$UUID
 X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const i=e._island; const d=e._views?.dashboard; const C=imports.gi.Clutter;'
-kb="$X global._diKb ??= C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); 'ok'"
+kb="$X global._diKb ??= (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); 'ok'"
 key() { ev "$X const t=GLib.get_monotonic_time(); for (const k of [$1]) global._diKb.notify_keyval(t, k, C.KeyState.PRESSED); for (const k of [$1].reverse()) global._diKb.notify_keyval(t+2000, k, C.KeyState.RELEASED); 'ok'" >/dev/null; sleep 0.4; }
 typeText() { for ch in $(echo "$1" | grep -o .); do key "C.KEY_$ch"; done; }
 mascot="$X const m=d.mascot; JSON.stringify({vis:m.actor.visible, mapped:m.actor.mapped, ticking:m.ticking, shape:m._shape, w:d.compactSize[0], iw:Math.round(i.width), cpu:d._compact._cpu.visible})"
@@ -49,7 +49,7 @@ ev "$X e._settings.reset('mascot-layout'); 'ok'" >/dev/null; sleep 0.8
 ev "$X const c=d._compact; c.update('12:59 PM', null, 'Wed 30 Sep'); JSON.stringify({layout:e._settings.get_string('mascot-layout'), date:c._date.visible, cpu:c._cpu.visible, need:Math.round(c.actor.get_preferred_width(-1)[1]), box:d.compactSize[0]-24, iw:Math.round(i.width)})"
 shot datetime 810 0 300 40
 echo "-- 1d: eyes follow the pointer (left of the bot -> negative x offset)"
-ev "$X global._diPtr = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global._diPtr.notify_absolute_motion(GLib.get_monotonic_time(), 50, 600); 'ok'" >/dev/null; sleep 1
+ev "$X global._diPtr = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global._diPtr.notify_absolute_motion(GLib.get_monotonic_time(), 50, 600); 'ok'" >/dev/null; sleep 1
 ev "$X JSON.stringify({eyeX: Math.round(d.mascot._eye[0]*10)/10, eyeY: Math.round(d.mascot._eye[1]*10)/10, tilt: Math.round(d.mascot._area.rotation_angle_z)})"
 echo "-- 1e: a finished task bounces it (deferred while the task view owns the island)"
 task() { gdbus call --session -d io.github.snehangshu2002.DynamicIsland -o /io/github/snehangshu2002/DynamicIsland/Tasks -m io.github.snehangshu2002.DynamicIsland.Tasks.$1 "${@:2}" >/dev/null; }

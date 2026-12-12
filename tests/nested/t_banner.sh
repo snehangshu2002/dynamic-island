@@ -14,7 +14,7 @@ for i in $(seq 60); do
   case $r in *'"true"'*) break ;; esac; sleep 0.5
 done
 notify() { python3 "$HERE/fake_notify.py" "$@"; sleep 0.6; }
-tray='JSON.stringify({banner: Main.messageTray._banner !== null, state: Main.messageTray._notificationState, queued: Main.messageTray._notificationQueue.length})'
+tray='JSON.stringify({banner: Main.messageTray._banner !== null, shown: Main.messageTray._notification?.title ?? null, state: Main.messageTray._notificationState, queued: Main.messageTray._notificationQueue.length})'
 peek="$X JSON.stringify(e._queue.all.filter(a=>a.id==='notif-banner').map(a=>a.data.title))"
 listed="$X JSON.stringify((e._queue.all.find(a=>a.id==='dashboard')?.data.notifications.items ?? []).map(i=>i.title))"
 # Headless there is no user activity, so GNOME never expires a shown banner on its own;
@@ -25,7 +25,8 @@ waitHidden() {
 }
 
 gnome-extensions enable $U; wait_active; sleep 1
-echo "-- clear the helper's 'unsafe mode' banner so the tray starts idle"
+echo "-- clear the helper's 'unsafe mode' banner (and, on GNOME 51, 'Screen Lock disabled') so the tray starts idle"
+ev "Main.messageTray._notificationQueue.slice().forEach(n => n.destroy()); 'x'" >/dev/null
 waitHidden; ev "$tray"
 ev "$X e._settings.set_boolean('notification-peek', true); 'peek on'"
 echo "-- patched as an instance property"

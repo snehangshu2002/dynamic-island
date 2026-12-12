@@ -2,7 +2,8 @@
 # Copies a PNG several times, opens/closes the Clipboard tab repeatedly, then checks the
 # Shell is alive and a hidden tray indicator stays hidden in the island.
 U=$UUID
-PNG='/usr/share/pixmaps/Zoom.png'
+PNG=/usr/share/pixmaps/Zoom.png
+[ -f "$PNG" ] || PNG=/usr/share/icons/hicolor/256x256/apps/fedora-logo-icon.png
 X='const e=Main.extensionManager.lookup("notchbar@snehangshu2002.github.io").stateObj; const d=e._views?.dashboard; const St=imports.gi.St; const Gio=imports.gi.Gio;'
 gnome-extensions enable $U; wait_active; sleep 2
 ev "$X e._settings.set_boolean('enable-clipboard-history', true); 'ok'" >/dev/null; sleep 0.5
