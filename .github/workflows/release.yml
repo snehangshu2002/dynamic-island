@@ -1,15 +1,16 @@
 name: Release
 
-# Pushing a tag like v0.1.1 builds the extension zip, attaches it to a GitHub
-# release and submits it to extensions.gnome.org. Every EGO upload becomes a
-# new version in the review queue, so this runs on tags only, never on every push.
+# Pushing a tag like v0.1.1 builds the extension zip and attaches it to a GitHub
+# release. It does not upload to extensions.gnome.org. A manual run from the
+# Actions tab with "publish" ticked also submits the zip to EGO; every upload is
+# a new version in the review queue, so only do that for a build meant for review.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Also submit to extensions.gnome.org'
+        description: 'Also submit to extensions.gnome.org (only for a build meant for EGO review)'
         type: boolean
         default: false
 
@@ -75,7 +76,7 @@ jobs:
       # Ticking shell_license_compliant / tos_compliant here is the maintainer
       # agreeing to EGO's terms, exactly as on https://extensions.gnome.org/upload/.
       - name: Submit to extensions.gnome.org
-        if: github.ref_type == 'tag' || inputs.publish
+        if: inputs.publish
         env:
           EGO_USERNAME: ${{ secrets.EGO_USERNAME }}
           EGO_PASSWORD: ${{ secrets.EGO_PASSWORD }}

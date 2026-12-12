@@ -136,11 +136,11 @@ git commit -am "Bump version to X.Y.Z" && git push
 git tag vX.Y.Z && git push origin vX.Y.Z
 ```
 
-A `v*` tag push checks the tag equals `v` + `version-name` (fails first otherwise), validates the schema, builds the zip with plain `zip` (same file set as `gnome-extensions pack`; no `gschemas.compiled`), attaches it to a GitHub release, then uploads to extensions.gnome.org with the `EGO_USERNAME` / `EGO_PASSWORD` repo secrets (skipped if missing). A manual run from the Actions tab builds only, unless **publish** is ticked.
+A `v*` tag push checks the tag equals `v` + `version-name` (fails first otherwise), validates the schema, builds the zip with plain `zip` (same file set as `gnome-extensions pack`; no `gschemas.compiled`) and attaches it to a GitHub release. It does **not** upload to extensions.gnome.org (EGO rejected the extension; releases are GitHub-only for now). EGO upload happens only from a manual run in the Actions tab with **publish** ticked, using the `EGO_USERNAME` / `EGO_PASSWORD` repo secrets (skipped if missing), and only for a build meant for EGO review. A manual run without **publish** builds only.
 
-- Every EGO upload is a new version in the review queue: tag only real releases, never on every push.
+- Every EGO upload is a new version in the review queue: tick **publish** only for a build meant for review, never for routine releases.
 - If you add a new top-level source folder, add it to both the `zip` line in the workflow and the `pack` command above.
-- Never tag or push a tag without the user asking; it publishes to extensions.gnome.org. Never set the EGO secrets yourself; the user enters them (`gh secret set`).
+- Never tag or push a tag without the user asking; it publishes a GitHub release. Never set the EGO secrets yourself; the user enters them (`gh secret set`).
 - A tag that failed the version check can be moved: bump, then `git push origin :refs/tags/vX.Y.Z && git tag -f vX.Y.Z && git push origin vX.Y.Z`.
 
 ## Testing checklist (before every commit)
