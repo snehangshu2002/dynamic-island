@@ -1,18 +1,11 @@
 name: Release
 
 # Pushing a tag like v0.1.1 builds the extension zip and attaches it to a GitHub
-# release. It does not upload to extensions.gnome.org. A manual run from the
-# Actions tab with "publish" ticked also submits the zip to EGO; every upload is
-# a new version in the review queue, so only do that for a build meant for review.
+# release. A manual run from the Actions tab only builds the zip.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Also submit to extensions.gnome.org (only for a build meant for EGO review)'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -71,49 +64,3 @@ jobs:
           else
             gh release create "$TAG" "$ZIP" --title "Notchbar $TAG" --generate-notes
           fi
-
-      # Login returns a token; the upload is the same form as the web page.
-      # Ticking shell_license_compliant / tos_compliant here is the maintainer
-      # agreeing to EGO's terms, exactly as on https://extensions.gnome.org/upload/.
-      - name: Submit to extensions.gnome.org
-        if: inputs.publish
-        env:
-          EGO_USERNAME: ${{ secrets.EGO_USERNAME }}
-          EGO_PASSWORD: ${{ secrets.EGO_PASSWORD }}
-          ZIP: ${{ steps.pack.outputs.zip }}
-        run: |
-          if [ -z "$EGO_USERNAME" ] || [ -z "$EGO_PASSWORD" ]; then
-            echo "::warning::EGO_USERNAME / EGO_PASSWORD secrets not set; skipping upload"
-            exit 0
-          fi
-
-          token=$(curl -sS --fail --max-time 60 \
-              -H 'Accept: application/json' \
-              --data-urlencode "login=$EGO_USERNAME" \
-              --data-urlencode "password=$EGO_PASSWORD" \
-              https://extensions.gnome.org/api/v1/accounts/login/ \
-            | jq -r '.token.token // empty')
-          if [ -z "$token" ]; then
-            echo "::error::EGO login failed; check the EGO_USERNAME / EGO_PASSWORD secrets"
-            exit 1
-          fi
-          echo "::add-mask::$token"
-
-          status=$(curl -sS --max-time 120 -o ego_response.json -w '%{http_code}' \
-              -H "Authorization: Token $token" \
-              -F "source=@$ZIP;type=application/zip" \
-              -F shell_license_compliant=true \
-              -F tos_compliant=true \
-              https://extensions.gnome.org/api/v1/extensions)
-
-          curl -sS --max-time 30 -o /dev/null -X POST \
-              -H "Authorization: Token $token" \
-              -F revoke_token=true \
-              https://extensions.gnome.org/api/v1/accounts/logout/ || true
-
-          if [ "$status" != 201 ]; then
-            echo "::error::EGO upload failed (HTTP $status)"
-            cat ego_response.json
-            exit 1
-          fi
-          echo "Submitted to extensions.gnome.org; it now waits for review."

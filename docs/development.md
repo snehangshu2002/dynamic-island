@@ -72,9 +72,9 @@ hand. Pushing a version tag:
 
 1. checks that the tag matches `version-name` in `metadata.json`,
 2. validates the settings schema and builds `notchbar@snehangshu2002.github.io.shell-extension.zip`,
-3. attaches the zip to a GitHub release,
+3. attaches the zip to a GitHub release.
 
-It does not upload to extensions.gnome.org; releases are GitHub-only for now. Tag only real releases.
+Releases are GitHub-only; nothing is uploaded to extensions.gnome.org. Tag only real releases.
 
 To make a release:
 
@@ -97,13 +97,7 @@ To make a release:
    git push origin :refs/tags/v0.1.2 && git tag -f v0.1.2 && git push origin v0.1.2
    ```
 
-To submit a build to extensions.gnome.org, run the workflow by hand from the **Actions** tab with
-**publish** ticked. Only do this for a build meant for EGO review: every upload is a new version in
-the review queue. It needs two repository secrets, `EGO_USERNAME` and `EGO_PASSWORD` (your
-extensions.gnome.org login); without them the upload is skipped. The upload agrees to
-extensions.gnome.org's upload terms, as ticking the boxes on its upload page does.
-
-To build the zip in CI without publishing, run the workflow by hand and leave **publish** unticked.
+To build the zip in CI without making a release, run the workflow by hand from the **Actions** tab.
 
 ## Contributing
 

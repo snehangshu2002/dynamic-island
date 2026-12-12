@@ -264,7 +264,7 @@ maximized, is on by default and can be turned off on the Island page.
 | AI chat window | | WebKitGTK 6.0 (`gir1.2-webkit-6.0` on Debian/Ubuntu); otherwise your browser opens |
 | Voice agent | | PipeWire (`pw-record`), Claude Code, and the files from `tools/voice-setup.sh` |
 
-### Option 1: from the GitHub release (recommended for now)
+### Option 1: from the GitHub release (recommended)
 
 1. Download `notchbar@snehangshu2002.github.io.shell-extension.zip` from the
    [latest release](https://github.com/snehangshu2002/notchbar/releases/latest).
@@ -284,14 +284,7 @@ maximized, is on by default and can be turned off on the Island page.
 
    Or use the **Extensions** app or **Extension Manager**, where it now shows up as Notchbar.
 
-### Option 2: Extension Manager / extensions.gnome.org
-
-Notchbar has been submitted to [extensions.gnome.org](https://extensions.gnome.org) and is
-waiting for review. Once it is approved you will be able to search for **Notchbar** in
-[Extension Manager](https://flathub.org/apps/com.mattjakeman.ExtensionManager) and install it with
-one click. Until then, use Option 1.
-
-### Option 3: from source
+### Option 2: from source
 
 ```bash
 git clone https://github.com/snehangshu2002/notchbar.git
