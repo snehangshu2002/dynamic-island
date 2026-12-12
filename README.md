@@ -427,6 +427,14 @@ the release process are in [docs/development.md](docs/development.md).
 | X11 | Expected to work, not fully tested |
 | Multi-monitor | Primary, active or all monitors |
 
+> [!WARNING]
+> GNOME Shell 47–51 support was tested only in isolated test sessions (headless GNOME in
+> containers, with simulated media players, batteries and devices), not yet on a real desktop.
+> If something doesn't work or looks wrong on your GNOME version, please
+> [open an issue](https://github.com/snehangshu2002/notchbar/issues/new) with your GNOME version
+> (`gnome-shell --version`), your distribution, and the log from
+> `journalctl -b -o cat /usr/bin/gnome-shell | grep -i notchbar`.
+
 Parts of the extension use GNOME Shell internals (OSD, message tray, top bar), which change
 between releases. Newer GNOME versions are added after the full test suite passes on them.
 On GNOME 50 and later, GNOME's own Super+V (notification list) wins over the island's clipboard
@@ -459,7 +467,8 @@ Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island
 
 ### 0.2.1 (2026-12-12)
 
-- **GNOME 47, 48, 49, 50 and 51 support** (full test suite on 47.10, 48.8, 49.10, 50.6 and 51.1).
+- **GNOME 47, 48, 49, 50 and 51 support** (full test suite on 47.10, 48.8, 49.10, 50.6 and 51.1,
+  in isolated test sessions; please report any problem on a real desktop as an issue).
 - Fixed a GNOME Shell 51 crash when the extension was disabled (for example by the screen lock)
   while the dashboard was open.
 - Shortcut settings warn when GNOME itself uses the same keys. On GNOME 50 and later GNOME's shortcut wins,
