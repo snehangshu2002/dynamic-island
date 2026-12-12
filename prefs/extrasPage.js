@@ -2,6 +2,8 @@ import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
+import {gnomeConflicts} from './shortcutConflict.js';
+
 const SHAPES = [
     ['pixel', 'Pixel critter (walks)'],
     ['cloud', 'Cloud'],
@@ -78,10 +80,19 @@ export function buildExtrasPage(settings) {
         return row;
     };
 
-    // Accelerator entry for an 'as' key; invalid text snaps back to the stored value.
+    // Accelerator entry for an 'as' key; invalid text snaps back to the stored value. A note
+    // below it names any GNOME action using the same keys, so the user can pick another.
     const addShortcut = (grp, key, title) => {
         const row = new Adw.EntryRow({title, use_markup: false, show_apply_button: true});
-        const sync = () => (row.text = settings.get_strv(key)[0] ?? '');
+        const clash = new Adw.ActionRow({use_markup: false, visible: false});
+        clash.add_prefix(new Gtk.Image({icon_name: 'dialog-warning-symbolic'}));
+        const sync = () => {
+            row.text = settings.get_strv(key)[0] ?? '';
+            const names = gnomeConflicts(row.text);
+            clash.visible = names.length > 0;
+            clash.title = `GNOME also uses this shortcut: ${names.join(', ')}`;
+            clash.subtitle = "On GNOME 51, GNOME's shortcut wins over the island's. Choose another one above, or clear it in GNOME Settings → Keyboard.";
+        };
         sync();
         const id = settings.connect(`changed::${key}`, sync);
         row.connect('destroy', () => settings.disconnect(id));
@@ -93,6 +104,7 @@ export function buildExtrasPage(settings) {
                 sync();
         });
         grp.add(row);
+        grp.add(clash);
     };
 
     const mascot = group('Mascot Bot', 'A small companion in the idle island. Its eyes follow the pointer; click it to open AI chat.');
