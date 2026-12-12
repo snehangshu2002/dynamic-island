@@ -8,7 +8,7 @@ A small black pill at the top of your screen that expands for what matters right
 that is playing, the volume you just changed, the build that just finished, or the one-time code
 that just arrived on your phone.
 
-[![GNOME Shell 46](https://img.shields.io/badge/GNOME%20Shell-46-4a86cf?logo=gnome&logoColor=white)](#compatibility)
+[![GNOME Shell 46 | 51](https://img.shields.io/badge/GNOME%20Shell-46%20%7C%2051-4a86cf?logo=gnome&logoColor=white)](#compatibility)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/snehangshu2002/notchbar?label=release)](https://github.com/snehangshu2002/notchbar/releases/latest)
 
@@ -421,13 +421,16 @@ the release process are in [docs/development.md](docs/development.md).
 | | Status |
 | --- | --- |
 | GNOME Shell 46 | Tested |
-| GNOME Shell 47 and later | Not tested yet; not listed in `metadata.json` |
+| GNOME Shell 47–50 | Not tested yet; not listed in `metadata.json` |
+| GNOME Shell 51 | Tested (51.1) |
 | Wayland | Tested |
 | X11 | Expected to work, not fully tested |
 | Multi-monitor | Primary, active or all monitors |
 
 Parts of the extension use GNOME Shell internals (OSD, message tray, top bar), which change
-between releases. Support for newer GNOME versions will be added after testing on them.
+between releases. Support for other GNOME versions will be added after testing on them.
+On GNOME 51, GNOME's own Super+V (notification list) wins over the island's clipboard
+shortcut; the Extras page warns about this and lets you pick another shortcut.
 
 ## Troubleshooting
 
@@ -440,7 +443,7 @@ between releases. Support for newer GNOME versions will be added after testing o
 - **No OTPs.** Check that phone notifications reach your desktop through GSConnect at all, and
   that the message mentions a code, OTP, PIN or verification.
 - **Super+I or Super+V does nothing.** Another extension or GNOME itself may use the same
-  shortcut. Change it on the Extras page.
+  shortcut. The Extras page shows a warning under a shortcut GNOME also uses; change it there.
 
 ## Uninstall
 
@@ -453,6 +456,14 @@ Remove the `source` line from `~/.bashrc` / `~/.zshrc`, the `~/.local/bin/island
 `~/.local/share/dynamic-island`.
 
 ## Changelog
+
+### 0.2.1 (2026-12-12)
+
+- **GNOME 51 support** (tested on 51.1).
+- Fixed a GNOME Shell 51 crash when the extension was disabled (for example by the screen lock)
+  while the dashboard was open.
+- Shortcut settings warn when GNOME itself uses the same keys. On GNOME 51 GNOME's shortcut wins,
+  so the default Super+V for clipboard history may need changing.
 
 ### 0.2.0 (2026-12-11)
 

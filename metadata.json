@@ -3,9 +3,10 @@
   "name": "Notchbar",
   "description": "A dynamic island for GNOME Shell. A small pill at the top of the screen that expands for media, volume and brightness, developer task alerts (long terminal commands finish with a success or failure flash) and one-tap copy of OTP codes mirrored from your phone through GSConnect. Clicking it opens a dashboard with a calendar, system monitor and notifications.",
   "shell-version": [
-    "46"
+    "46",
+    "51"
   ],
   "settings-schema": "org.gnome.shell.extensions.notchbar",
   "url": "https://github.com/snehangshu2002/notchbar",
-  "version-name": "0.2.0"
+  "version-name": "0.2.1"
 }
