@@ -180,7 +180,8 @@ use GNOME's own banner, and so does everything while a fullscreen window is open
 
 ### Dashboard
 
-Click the idle island to open the dashboard. Scroll or swipe on the tab bar to switch tabs.
+Click the idle island to open the dashboard. Its tabs are icons along the top; scroll or swipe on
+the tab bar to switch tabs.
 
 | Calendar | System |
 | --- | --- |
@@ -190,8 +191,8 @@ Click the idle island to open the dashboard. Scroll or swipe on the tab bar to s
 
 | Tab | What it has |
 | --- | --- |
-| **Calendar** | Large clock, month grid, today button, optional weather |
-| **System** | CPU graph and per-core bars, RAM / swap / disk, network up and down, uptime, load, top processes. Detailed sampling runs only while this tab is on screen. |
+| **Calendar** | Large clock, month grid, today button, your own events (type "Dinner 20:00" and press Enter), optional weather |
+| **System** | CPU graph and per-core bars, RAM / swap / disk, GPU and temperature when the machine reports them, network up and down, uptime, load, top processes. Detailed sampling runs only while this tab is on screen. |
 | **Notifications** | Notification list with dismiss, Clear all and a Do Not Disturb switch |
 | **Timer** | Countdown and Pomodoro timer; the island shows a ring while it runs |
 | **Shelf** | A tray for files: drop, paste or pick them, then drag them out, copy them or send them to your phone ([details](#file-drop-shelf)) |
